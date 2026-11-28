@@ -166,6 +166,20 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok(`[${f}] varianty háčku: aspoň 2, stejně titulků jako háček, nejvýš 8 slov, čísla slovy, text háčku z titulků`, vs.length >= 2 && vs.every(([, v]) => v.chunks.length === spec.lines.hook.chunks.length && v.say.split(/\s+/).length <= 8 && !/\d/.test(v.say)) &&
     /t: L\.hook\.chunks\[\d\]\.text/.test(src) && ["series/variant.sh", "series/zoom.sh", "tools/variant_timeline.py"].every(x => fs.existsSync(path.join(KIT, x))), vs.map(v => v[0]).join(", "));
 }
+// skilly pro ComfyUI (MCKRUZ/ComfyUI-Expert, MIT, prověřené SkillSpectorem a schválené autorem 28. 11. 2026): 12 skillů
+// comfyui-*, každý se SKILL.md (name, description), licencí a podklady, na které odkazuje; bez skriptů; profil hardwaru = RTX 3060
+{ const SK = path.join(__dirname, "..", ".claude", "skills"), names = fs.readdirSync(SK).filter(n => n.startsWith("comfyui-")), gaps = ["references/keyframe-generation.md", "references/validation.md"];
+  const bad = [];
+  for (const n of names) {
+    const d = path.join(SK, n), md = fs.readFileSync(path.join(d, "SKILL.md"), "utf8");
+    if (!new RegExp("^---[\\s\\S]*?name: " + n + "[\\s\\S]*?description: [\\s\\S]*?---").test(md)) bad.push(n + ": frontmatter");
+    if (!fs.existsSync(path.join(d, "LICENSE"))) bad.push(n + ": LICENSE");
+    for (const r of new Set(md.match(/(references|foundation)\/[A-Za-z_-]+\.(md|yaml|json)/g) || [])) if (!fs.existsSync(path.join(d, r)) && !gaps.includes(r)) bad.push(n + ": chybí " + r);
+    const walk = x => fs.readdirSync(x, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(x, e.name)) : [path.join(x, e.name)]);
+    for (const f of walk(d)) if (/\.(sh|ps1|py|bat|exe|wav|mp3|mp4)$/i.test(f) || /[\\/]eval[\\/]/.test(f)) bad.push(n + ": nepatří sem " + path.relative(d, f));
+  }
+  const hw = fs.readFileSync(path.join(SK, "comfyui-troubleshooter/foundation/hardware-profile.md"), "utf8");
+  ok("skilly ComfyUI: 12 skillů s licencí a podklady, bez skriptů, profil hardwaru RTX 3060 12 GB, poznámka o původu", names.length === 12 && bad.length === 0 && /\*\*GPU\*\*: NVIDIA GeForce RTX 3060, \*\*12 GB VRAM\*\*/.test(hw) && /\*\*RAM\*\*: 32 GB/.test(hw) && fs.existsSync(path.join(SK, "COMFYUI-EXPERT-NOTICE.md")), bad.join("; ") || names.length); }
 ok("motor a nástroje sady jsou na místě", ["engine/engine.js", "engine/render.js", "engine/index.html", "engine/vendor/gsap.min.js", "engine/vendor/LICENSE-gsap.txt",
   "engine/vendor/three.module.js", "engine/vendor/three.core.js", "engine/vendor/LICENSE-three.txt", "engine/vendor/MarchingCubes.js", "engine/vendor/RoomEnvironment.js", "engine/rider3d.mjs", "engine/three-boot.mjs",
   "engine/models/cyclist.json", "engine/models/cyclist.bin", "engine/models/LICENSE-makehuman-CC0.md", "tools/makehuman-cyclist.py", "tools/kokoro-page.js", "series/ride.js", "tools/tts.py", "tools/align.py", "tools/timeline.py",
