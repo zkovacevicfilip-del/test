@@ -166,6 +166,21 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok(`[${f}] varianty háčku: aspoň 2, stejně titulků jako háček, nejvýš 8 slov, čísla slovy, text háčku z titulků`, vs.length >= 2 && vs.every(([, v]) => v.chunks.length === spec.lines.hook.chunks.length && v.say.split(/\s+/).length <= 8 && !/\d/.test(v.say)) &&
     /t: L\.hook\.chunks\[\d\]\.text/.test(src) && ["series/variant.sh", "series/zoom.sh", "tools/variant_timeline.py"].every(x => fs.existsSync(path.join(KIT, x))), vs.map(v => v[0]).join(", "));
 }
+// skilly pro Instagram (ig-audit z instagram-agent-skill, post-mortem z AttentionOS, MIT, prověřené SkillSpectorem a schválené
+// autorem 29. 11. 2026): jen návody s licencí, post-mortem nečeká nástroje AttentionOS, odkazy do repozitáře existují
+{ const SK = path.join(__dirname, "..", ".claude", "skills"), bad = [];
+  for (const n of ["ig-audit", "post-mortem"]) {
+    const d = path.join(SK, n), md = fs.existsSync(path.join(d, "SKILL.md")) ? fs.readFileSync(path.join(d, "SKILL.md"), "utf8") : "";
+    if (!new RegExp("^---\\s*\\nname: " + n + "\\s*\\ndescription: ").test(md)) bad.push(n + ": frontmatter");
+    if (!/MIT License/.test(fs.existsSync(path.join(d, "LICENSE")) ? fs.readFileSync(path.join(d, "LICENSE"), "utf8") : "")) bad.push(n + ": LICENSE");
+    if (fs.readdirSync(d).some(f => f !== "SKILL.md" && f !== "LICENSE")) bad.push(n + ": navíc soubory");
+    if (/learn_get_|learn_save_|brand\/lessons/.test(md)) bad.push(n + ": nástroje AttentionOS");
+    if (!/video-kit\/series\//.test(md) || !/SABLONA\.md/.test(md)) bad.push(n + ": odkaz na popisy videí");
+  }
+  const no = fs.existsSync(path.join(SK, "INSTAGRAM-SKILLS-NOTICE.md")) ? fs.readFileSync(path.join(SK, "INSTAGRAM-SKILLS-NOTICE.md"), "utf8") : "";
+  if (!/d03c56b/.test(no) || !/2ebb861/.test(no) || !/SkillSpector/.test(no)) bad.push("NOTICE: zdroj, commit nebo prověrka");
+  if (["last30days", "9arm"].some(n => fs.existsSync(path.join(SK, n)))) bad.push("nainstalováno něco neschváleného");
+  ok("skilly pro Instagram: ig-audit a post-mortem jen jako návody s licencí MIT, upravené na naše videa", bad.length === 0, bad.join("; ")); }
 // skilly pro ComfyUI (MCKRUZ/ComfyUI-Expert, MIT, prověřené SkillSpectorem a schválené autorem 28. 11. 2026): 12 skillů
 // comfyui-*, každý se SKILL.md (name, description), licencí a podklady, na které odkazuje; bez skriptů; profil hardwaru = RTX 3060
 { const SK = path.join(__dirname, "..", ".claude", "skills"), names = fs.readdirSync(SK).filter(n => n.startsWith("comfyui-")), gaps = ["references/keyframe-generation.md", "references/validation.md"];
