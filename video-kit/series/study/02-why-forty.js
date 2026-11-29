@@ -25,7 +25,7 @@ const ride = function (t, a) {
     sil: { id: 'A', k: front * tw(t, tF - 0.2, 0.5) * (1 - tw(t, tB - 0.4, 0.4)), ghost: { pose: 0, grip: 'base' } } };
   scene3d(VIEW, st, () => air3d('A', t, lerp(760, 960, eff(t)), lerp(1, 0.4, clamp(pose)), pose, 0.95 * (1 - front)));
   const tag = (s, at, out, c, size) => tag3d('A', pose, s, t, at, out, { c, size });
-  tag('30 KM/H · 142 W', T('price:0'), T('price:3') - 0.1, null, 40); tag('40 KM/H · 309 W', T('price:3'), T('price:5') - 0.1, 'pu', 44);
+  // (čísla 30 a 40 km/h ukazuje karta; štítky nad helmou by pod ní zajížděly)
   tag('AIR', T('air:1'), T('cube:0') - 0.4, 'pu', 44);
   const H = L.hook.chunks.map(c => c.text);
   classicUI(t, a, {
