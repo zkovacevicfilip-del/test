@@ -567,6 +567,11 @@ Kamera mezi kapitolami jen pomalu dotáčí (`orbitDur: 3`, malé úhly `orbit`)
   další větou, hlas se zrychlí nejvýš 1,15×; delší háček skript odmítne – zkrátit větu.
 - **Zoom bez renderu:** `bash video-kit/series/zoom.sh <video.mp4> 1.05 <výstup.mp4>` (přiblížení) nebo `0.95` (oddálení,
   okraj vyplní rozmazaná kopie).
+- **Oprava jen části hotového videa (29. 11. 2026):** když render nahlásí „PŘETÉKÁ MIMO OBRAZ“ nebo je chyba jen v obraze
+  pár scén, oprav popis a spusť `bash video-kit/series/fix.sh video-kit/series/<popis>.js <akt> [akt …]`: přerenderuje jen
+  ty akty (± 1 s), zbytek snímků nechá a zkontroluje napojení (rozdíl 0,00 = stejné). Hlas ani časy se nemění.
+  Pozor na zoom: push (1,05) × punch (1,07) × 1,2 zvětší i karty a nadpisy, takže karta má být nejvýš 700 px široká
+  (x 190–890) a dlouhý nadpis menší (`tsize: 50`).
 - Háčky podle typů, které podle zdrojů o krátkých videích fungují: bolest a identita („Stuck at the same bike split?“),
   proti proudu, ale podložené videem („More easy miles won't raise your ceiling.“), konkrétní jednoduchost („Four minutes,
   four times.“). Proti proudu jen to, co video opravdu dokáže.
