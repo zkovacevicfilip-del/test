@@ -16,6 +16,8 @@ Kontext a pravidla spolupráce s Claude jsou v [CLAUDE.md](CLAUDE.md).
 
 Z fotek a videí ze čtyř pohledů (levá strana, pravá strana, zepředu, zezadu) automaticky najít klíčové body těla, spočítat úhly, ověřit je proti vlastní mobilitě a navrhnout malé úpravy pozice a vybavení. Hlídá se komfort a to, aby pozice neomezovala výkon z nohou. Navíc spočítat watty z CdA a CdA změřit z jízdy.
 
+**Ideální zákazník** (pro koho aplikaci a obsah děláme, jeho problémy, přesvědčení a slova na háčky): [docs/idealni-zakaznik.md](docs/idealni-zakaznik.md), stav 29. 11. 2026. Vychází z veřejných zdrojů a výpočtů, rozhovory se zákazníky zatím chybí.
+
 ## Co aplikace dnes umí
 
 ### Část Pozice a mobilita (`index.html`)
