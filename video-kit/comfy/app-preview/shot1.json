@@ -1,0 +1,128 @@
+{
+ "37": {
+  "inputs": {
+   "weight_dtype": "default",
+   "unet_name": "wan2.2_ti2v_5B_fp16.safetensors"
+  },
+  "class_type": "UNETLoader"
+ },
+ "38": {
+  "inputs": {
+   "device": "default",
+   "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+   "type": "wan"
+  },
+  "class_type": "CLIPLoader"
+ },
+ "39": {
+  "inputs": {
+   "vae_name": "wan2.2_vae.safetensors"
+  },
+  "class_type": "VAELoader"
+ },
+ "48": {
+  "inputs": {
+   "model": [
+    "37",
+    0
+   ],
+   "shift": 8.0
+  },
+  "class_type": "ModelSamplingSD3"
+ },
+ "6": {
+  "inputs": {
+   "text": "Cinematic side tracking shot of a time trial cyclist in a purple skinsuit and a blue aero helmet riding fast on a quiet countryside road at golden hour. He is low on the aero bars, legs pedaling smoothly. Hay bales, a wooden fence and green fields pass behind him, warm low sunlight, motion blur on the asphalt, realistic, sharp details, 35mm film look.",
+   "clip": [
+    "38",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode"
+ },
+ "7": {
+  "inputs": {
+   "text": "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走",
+   "clip": [
+    "38",
+    0
+   ]
+  },
+  "class_type": "CLIPTextEncode"
+ },
+ "55": {
+  "inputs": {
+   "batch_size": 1,
+   "width": 704,
+   "vae": [
+    "39",
+    0
+   ],
+   "height": 1280,
+   "length": 57
+  },
+  "class_type": "Wan22ImageToVideoLatent"
+ },
+ "3": {
+  "inputs": {
+   "denoise": 1.0,
+   "seed": 101,
+   "negative": [
+    "7",
+    0
+   ],
+   "cfg": 5.0,
+   "sampler_name": "uni_pc",
+   "latent_image": [
+    "55",
+    0
+   ],
+   "model": [
+    "48",
+    0
+   ],
+   "scheduler": "simple",
+   "steps": 20,
+   "positive": [
+    "6",
+    0
+   ]
+  },
+  "class_type": "KSampler"
+ },
+ "8": {
+  "inputs": {
+   "samples": [
+    "3",
+    0
+   ],
+   "vae": [
+    "39",
+    0
+   ]
+  },
+  "class_type": "VAEDecode"
+ },
+ "57": {
+  "inputs": {
+   "images": [
+    "8",
+    0
+   ],
+   "fps": 24.0
+  },
+  "class_type": "CreateVideo"
+ },
+ "58": {
+  "inputs": {
+   "format": "mp4",
+   "format.codec": "auto",
+   "filename_prefix": "wattif/preview_shot1",
+   "video": [
+    "57",
+    0
+   ]
+  },
+  "class_type": "SaveVideo"
+ }
+}

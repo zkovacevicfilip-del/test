@@ -180,6 +180,22 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   }
   const hw = fs.readFileSync(path.join(SK, "comfyui-troubleshooter/foundation/hardware-profile.md"), "utf8");
   ok("skilly ComfyUI: 12 skillů s licencí a podklady, bez skriptů, profil hardwaru RTX 3060 12 GB, poznámka o původu", names.length === 12 && bad.length === 0 && /\*\*GPU\*\*: NVIDIA GeForce RTX 3060, \*\*12 GB VRAM\*\*/.test(hw) && /\*\*RAM\*\*: 32 GB/.test(hw) && fs.existsSync(path.join(SK, "COMFYUI-EXPERT-NOTICE.md")), bad.join("; ") || names.length); }
+// náhled aplikace z ComfyUI (autor 29. 11. 2026): 3 svislé workflowy Wan 2.2 5B (stejné modely jako ověřený test autora),
+// délka 4n+1 snímků, dohromady se dvěma prolnutími asi 7 s; queue.py je pošle do ComfyUI a počká; assemble.sh složí 1080×1920 s logem
+{ const A = path.join(KIT, "comfy/app-preview"), ws = ["shot1", "shot2", "shot3"].map(n => JSON.parse(fs.readFileSync(path.join(A, n + ".json"), "utf8")));
+  const lens = ws.map(w => w["55"].inputs.length), tot = lens.reduce((q, l) => q + l / 24, 0) - 2 * 0.3;
+  ok("náhled aplikace: 3 svislé workflowy 704×1280, délka 4n+1, různé seedy, modely Wan 2.2 5B, dohromady 6,5 až 8 s",
+    ws.every(w => w["55"].inputs.width === 704 && w["55"].inputs.height === 1280 && (w["55"].inputs.length - 1) % 4 === 0 && w["37"].inputs.unet_name === "wan2.2_ti2v_5B_fp16.safetensors" && /^wattif\//.test(w["58"].inputs.filename_prefix)) &&
+    new Set(ws.map(w => w["3"].inputs.seed)).size === 3 && tot >= 6.5 && tot <= 8, tot.toFixed(2) + " s");
+  const { spawnSync } = require("child_process");
+  const q = spawnSync("python3", [path.join(__dirname, "comfy-queue-mock.py"), path.join(A, "queue.py")], { encoding: "utf8", timeout: 90000 });
+  ok("náhled aplikace: queue.py pošle 3 workflowy do ComfyUI a dočká se výsledků", q.status === 0, (q.stdout + q.stderr).trim().split("\n").pop());
+  const T = fs.mkdtempSync(path.join(require("os").tmpdir(), "prev-")), clips = [1, 2, 3].map(i => path.join(T, i + ".mp4"));
+  clips.forEach((c, i) => spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `testsrc2=size=704x1280:rate=24:duration=2.375`, "-vf", `hue=h=${i * 90}`, "-pix_fmt", "yuv420p", c]));
+  const out = path.join(T, "out.mp4"), r = spawnSync("bash", [path.join(A, "assemble.sh"), ...clips, out], { encoding: "utf8", timeout: 180000 });
+  const pr = r.status === 0 ? spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height", "-show_entries", "format=duration", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout : "";
+  ok("náhled aplikace: assemble.sh složí 3 klipy do 1080×1920 s logem a zvukem (asi 6,5 s)", /h264,1080,1920/.test(pr) && /aac/.test(pr) && Math.abs(parseFloat(pr.trim().split("\n").pop()) - 6.525) < 0.2, (r.stderr || pr).trim().slice(-200));
+  fs.rmSync(T, { recursive: true, force: true }); }
 ok("motor a nástroje sady jsou na místě", ["engine/engine.js", "engine/render.js", "engine/index.html", "engine/vendor/gsap.min.js", "engine/vendor/LICENSE-gsap.txt",
   "engine/vendor/three.module.js", "engine/vendor/three.core.js", "engine/vendor/LICENSE-three.txt", "engine/vendor/MarchingCubes.js", "engine/vendor/RoomEnvironment.js", "engine/rider3d.mjs", "engine/three-boot.mjs",
   "engine/models/cyclist.json", "engine/models/cyclist.bin", "engine/models/LICENSE-makehuman-CC0.md", "tools/makehuman-cyclist.py", "tools/kokoro-page.js", "series/ride.js", "tools/tts.py", "tools/align.py", "tools/timeline.py",
