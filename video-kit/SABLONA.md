@@ -565,7 +565,9 @@ Kamera mezi kapitolami jen pomalu dotáčí (`orbitDur: 3`, malé úhly `orbit`)
   `bash video-kit/series/variant.sh video-kit/series/<popis>.js <id>`: namluví jen nový háček (asi 30–40 znaků), přerenderuje
   jen první akt (asi 190 z 1 400 snímků, 7–10 min místo 40) a zbytek vezme ze základního videa; zkontroluje napojení
   (rozdíl snímku proti základu musí být malý). Háček se musí vejít do úvodu: druhá věta se smí posunout jen do mezery před
-  další větou, hlas se zrychlí nejvýš 1,15×; delší háček skript odmítne – zkrátit větu.
+  další větou a nejvýš do konce prvního aktu, hlas se zrychlí nejvýš 1,15×; delší háček skript odmítne – zkrátit větu.
+  Když je druhá věta až v dalším aktu (VO2 max: úvod = jen háček), neposune se vůbec a háček musí doznít 0,3 s před koncem
+  prvního aktu, jinak by se hlas rozešel s obrazem převzatým ze základu (oprava 29. 11. 2026).
 - **Zoom bez renderu:** `bash video-kit/series/zoom.sh <video.mp4> 1.05 <výstup.mp4>` (přiblížení) nebo `0.95` (oddálení,
   okraj vyplní rozmazaná kopie).
 - **Oprava jen části hotového videa (29. 11. 2026):** když render nahlásí „PŘETÉKÁ MIMO OBRAZ“ nebo je chyba jen v obraze

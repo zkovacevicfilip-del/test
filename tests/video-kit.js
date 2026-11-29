@@ -166,12 +166,12 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok(`[${f}] varianty háčku: aspoň 2, stejně titulků jako háček, nejvýš 8 slov, čísla slovy, text háčku z titulků`, vs.length >= 2 && vs.every(([, v]) => v.chunks.length === spec.lines.hook.chunks.length && v.say.split(/\s+/).length <= 8 && !/\d/.test(v.say)) &&
     /t: L\.hook\.chunks\[\d\]\.text/.test(src) && ["series/variant.sh", "series/zoom.sh", "tools/variant_timeline.py"].every(x => fs.existsSync(path.join(KIT, x))), vs.map(v => v[0]).join(", "));
 }
-// varianty úvodu VO2 max (autor 29. 11. 2026 po rozboru /post-mortem): číslo hned v první větě, délka jako základ (akt úvodu
-// zůstává 5,3 s, kratší háček by nechal ticho), čísla slovy, každá varianta i základ má v obraze vlastní nápis (HOOK)
+// varianty úvodu VO2 max (autor 29. 11. 2026 po rozboru /post-mortem): číslo hned v první větě, nejvýš tak dlouhé jako základ
+// (akt úvodu zůstává 5,3 s, háček musí doznít v něm), čísla slovy, každá varianta i základ má v obraze vlastní nápis (HOOK)
 { const f = "tips/02-vo2max.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8"), vs = Object.entries(spec.variants || {});
   const first = l => { const c = l.chunks[0]; return Array.isArray(c) ? c[0] : c; }, nw = s => s.split(/\s+/).length, bw = nw(spec.lines.hook.say);
-  ok(`[${f}] varianty úvodu: aspoň 2, číslo v první větě, délka jako základ, čísla slovy, nápis v obraze pro každou`, vs.length >= 2 &&
-    vs.every(([, v]) => !/\d/.test(v.say) && /^(Plus|Just|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten)\b/.test(v.say) && Math.abs(nw(v.say) - bw) <= 3 && src.includes(`'${first(v)}': [`)) &&
+  ok(`[${f}] varianty úvodu: aspoň 2, číslo v první větě, nejvýš tolik slov jako základ, čísla slovy, nápis v obraze pro každou`, vs.length >= 2 &&
+    vs.every(([, v]) => !/\d/.test(v.say) && /^(Plus|Just|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten)\b/.test(v.say) && nw(v.say) <= bw && src.includes(`'${first(v)}': [`)) &&
     src.includes(`'${first(spec.lines.hook)}': [`) && /items: HOOK\[L\.hook\.chunks\[0\]\.text\]/.test(src), vs.map(([k, v]) => `${k} ${nw(v.say)} slov`).join(", ") + ` (základ ${bw})`); }
 { const sab = fs.readFileSync(path.join(KIT, "SABLONA.md"), "utf8"), i = sab.indexOf("## 18. Lekce z výsledků");
   ok("šablona, oddíl 18: lekce z výsledků (karta k uložení, číslo v první větě, otázka na konci), označené jako odhad", i > 0 &&

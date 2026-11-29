@@ -5,7 +5,7 @@
 # Na posunu nezáleží pro snímky za koncem prvního aktu: animace v něm jen přesune, ne změní (stejné délky úseků).
 import copy, json, re, subprocess, sys
 
-GAP, MIN_GAP, MAX_TEMPO = 0.15, 0.15, 1.15
+GAP, MIN_GAP, MAX_TEMPO, ACT_END = 0.15, 0.15, 1.15, 0.3
 
 
 def chunk_times(chunks, words, dur):
@@ -26,9 +26,16 @@ def build(base, chunks, words, dur):
     h, nxt, after = L[order[0]], L[order[1]], L[order[2]]
     room = after["start"] - MIN_GAP - nxt["end"]                       # o kolik se smí druhá věta posunout
     need = h["start"] + dur + GAP - nxt["start"]
+    # druhá věta až v dalším aktu (oprava 29. 11. 2026, VO2 max): snímky dalších aktů se berou ze základu, takže se nesmí
+    # posunout (hlas by se rozešel s obrazem) a háček musí doznít ještě v prvním aktu (nápis úvodu mizí 0,36 s před koncem aktu)
+    a0 = (tl.get("acts") or [{}])[0].get("end")
+    if a0 is not None and nxt["start"] >= a0 - 1e-6:
+        room = 0.0; need = max(need, h["start"] + dur - (a0 - ACT_END))
+    elif a0 is not None:
+        room = min(room, a0 - nxt["end"])                              # druhá věta v prvním aktu: nesmí přetéct přes jeho konec
     tempo = 1.0
     if need > room:
-        tempo = (dur) / (nxt["start"] + room - GAP - h["start"])
+        tempo = (dur) / (dur - (need - room))
         if tempo > MAX_TEMPO: raise SystemExit(f"varianta: háček je moc dlouhý ({dur:.2f} s), ani zrychlení {MAX_TEMPO}× nestačí – zkrať větu")
         words = [[w[0], w[1] / tempo] for w in words]; dur = dur / tempo; need = h["start"] + dur + GAP - nxt["start"]
     d = max(0.0, need)

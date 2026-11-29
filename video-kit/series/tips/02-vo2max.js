@@ -27,8 +27,8 @@ const ride = function (t, a) {
   // nápis úvodu podle první části titulků (základ a varianty pro trial reels, autor 29. 11. 2026: číslo hned v první větě)
   const HOOK = {
     '3 interval sessions': [{ mark: [['3 ', 'ink'], ['SESSIONS', 'pu']], i: 0, size: 130 }, { t: 'to raise your', i: 1, size: 56 }, { t: 'VO2 max', i: 2, size: 56, gap: 14 }, { t: '#3 matters most', i: 3, big: true, size: 92 }],
-    '+8.7% VO2 max': [{ mark: [['+8.7% ', 'pu'], ['VO2 MAX', 'ink']], i: 0, size: 120 }, { t: 'in 10 weeks', i: 1, size: 56 }, { t: '3 sessions', i: 2, size: 56, gap: 14 }, { t: '#3 did that', i: 3, big: true, size: 92 }],
-    'Just 4 minutes': [{ mark: [['4 ', 'pu'], ['MINUTES', 'ink']], i: 0, size: 130 }, { t: 'raised VO2 max', i: 1, size: 56 }, { t: 'by 7 points', i: 2, size: 56, gap: 14 }, { t: "Don't skip #3", i: 4, big: true, size: 92 }]
+    '+8.7% VO2 max': [{ mark: [['+8.7% ', 'pu'], ['VO2 MAX', 'ink']], i: 0, size: 120 }, { t: 'in 10 weeks', i: 1, size: 56, gap: 14 }, { t: '#3 did it', i: 2, big: true, size: 92 }],
+    '4 minutes': [{ mark: [['4 ', 'pu'], ['MINUTES', 'ink']], i: 0, size: 130 }, { t: 'raised VO2 max', i: 1, size: 56 }, { t: '7 points', i: 2, size: 56, gap: 14 }, { t: "Don't skip #3", i: 3, big: true, size: 92 }]
   };
   classicUI(t, a, {
     hook: { line: 'hook', cy: 440, items: HOOK[L.hook.chunks[0].text] },
@@ -60,12 +60,12 @@ module.exports = {
   about: 'Tři intervalové tréninky na VO2 max ve formátu reference: Tabata +7 ml/kg/min za 6 týdnů, 4×4 min +7,2 % za 8 týdnů, 30/15 s +8,7 % za 10 týdnů u cyklistů. U každého je vidět, jak trénink přesně vypadá.',
   style: { look: 'golden', ui: 'classic', camera: 'orbit', lean: 1, grade: { sat: 1.5, con: 1.12 }, orbit: [0, 0.14, -0.1, 0.12, 0], orbitDur: 3, words: { v: 2 } },
   // varianty úvodu pro trial reels (autor 29. 11. 2026 po rozboru: během 5s úvodu odešla polovina lidí → číslo hned v první větě);
-  // délka jako základ (akt úvodu zůstává 5,3 s). Video: bash video-kit/series/variant.sh video-kit/series/tips/02-vo2max.js <id>
+  // nejvýš tak dlouhé jako základ: akt úvodu zůstává 5,3 s a háček musí doznít do 5 s (variant_timeline.py jinak odmítne). Video: bash video-kit/series/variant.sh video-kit/series/tips/02-vo2max.js <id>
   variants: {
-    result: { say: 'Plus eight point seven percent V O two max in ten weeks. Three sessions, and number three did that.',
-      chunks: [['+8.7% VO2 max', 'PLUS'], ['in 10 weeks.', 'IN'], ['3 sessions,', 'THREE'], ['and number 3', 'AND'], ['did that.', 'DID']] },
-    minutes: { say: "Just four minutes raised V O two max by seven points. Three sessions. Don't skip number three.",
-      chunks: [['Just 4 minutes', 'JUST'], ['raised VO2 max', 'RAISED'], ['by 7 points.', 'BY'], ['3 sessions.', 'THREE'], ["Don't skip #3.", "DON'T|DONT|DON|DO"]] }
+    result: { say: 'Plus eight point seven percent V O two max in ten weeks. Number three did it.',
+      chunks: [['+8.7% VO2 max', 'PLUS'], ['in 10 weeks.', 'IN'], ['Number 3 did it.', 'NUMBER']] },
+    minutes: { say: "Four minutes raised V O two max seven points. Don't skip number three.",
+      chunks: [['4 minutes', 'FOUR'], ['raised VO2 max', 'RAISED'], ['7 points.', 'SEVEN'], ["Don't skip #3.", "DON'T|DONT|DON|DO"]] }
   },
   acts: [['hook', 'hook'], ['one', 'one'], ['two', 'two'], ['three', 'three'], ['cta', 'cta']],
   lines: {
