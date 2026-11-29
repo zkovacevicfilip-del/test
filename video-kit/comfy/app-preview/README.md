@@ -12,3 +12,6 @@ náhledu 1080×1920 s logem wattIF a heslem na konci.
 Záběry: 1) z boku za zlaté hodinky, nízko v aero pozici; 2) zepředu, hlava dolů a ramena k sobě; 3) zezadu, disk a zapadající
 slunce. Každý 57 snímků (2,4 s při 24 fps). Změna textu záběru = pole `text` v uzlu `6`, seed v uzlu `3`.
 Testy: `tests/video-kit.js` (workflowy, queue.py proti falešnému ComfyUI, složení ze zkušebních klipů).
+
+**První verze (29. 11. 2026):** v záběru 1 jezdec po 1 s vyjede ze záběru, proto se použil jen začátek:
+`assemble.sh "shot1.mp4#0-1.05@0.85" "shot2.mp4@0.85" "shot3.mp4@0.7" out.mp4` → 6,9 s.

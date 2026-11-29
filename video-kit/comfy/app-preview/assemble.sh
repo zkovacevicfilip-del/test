@@ -2,14 +2,20 @@
 # Složí 7s náhled aplikace wattIF ze tří klipů z ComfyUI (autor 29. 11. 2026): svisle 1080×1920, 30 fps, krátké prolnutí mezi
 # záběry, na konci logo wattIF s heslem, jemný zvuk (šustnutí na střizích a „ding“ u loga).
 #   bash video-kit/comfy/app-preview/assemble.sh <shot1.mp4> <shot2.mp4> <shot3.mp4> <výstup.mp4> [heslo]
+# U klipu jde volitelně zadat úsek a zpomalení: klip.mp4#od-do@rychlost (např. shot1.mp4#0-1.05@0.85 = první 1,05 s,
+# zpomaleně na 85 %; zpomalení prolíná snímky, ať pohyb necuká).
 set -euo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"; KIT="$(cd "$D/../.." && pwd)"; PY="$KIT/work/env/bin/python"; [ -x "$PY" ] || PY=python3
 A="$1"; B="$2"; C="$3"; OUT="$4"; TAG="${5:-Find your free speed}"; T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 X=0.3   # délka prolnutí (s)
 dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1"; }
 for i in 1 2 3; do f=$([ $i = 1 ] && echo "$A" || ([ $i = 2 ] && echo "$B" || echo "$C"))
+  # volitelně úsek (#od-do) a rychlost (@0.85): zpomalení s prolínáním snímků
+  SPD=1; CUT=(); case "$f" in *@*) SPD="${f##*@}"; f="${f%@*}";; esac
+  case "$f" in *#*) R="${f##*#}"; f="${f%#*}"; CUT=(-ss "${R%-*}" -to "${R#*-}");; esac
+  SLOW=""; [ "$SPD" != 1 ] && SLOW="setpts=PTS/$SPD,"
   # na 1080×1920 (oříznutí na střed, kdyby klip nebyl 9:16), 30 fps, mírně sytější barvy jako v našich videích
-  ffmpeg -v error -y -i "$f" -an -vf "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,eq=saturation=1.15:contrast=1.05,format=yuv420p" -c:v libx264 -crf 16 -preset fast "$T/s$i.mp4"; done
+  ffmpeg -v error -y "${CUT[@]}" -i "$f" -an -vf "${SLOW}scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,framerate=fps=30,eq=saturation=1.15:contrast=1.05,format=yuv420p" -c:v libx264 -crf 16 -preset fast "$T/s$i.mp4"; done
 d1=$(dur "$T/s1.mp4"); d2=$(dur "$T/s2.mp4"); d3=$(dur "$T/s3.mp4")
 o1=$(python3 -c "print(round($d1-$X,3))"); o2=$(python3 -c "print(round($d1+$d2-2*$X,3))"); TOT=$(python3 -c "print(round($d1+$d2+$d3-2*$X,3))")
 LS=$(python3 -c "print(round(max(0,$TOT-1.7),3))")   # logo naskočí 1,7 s před koncem
