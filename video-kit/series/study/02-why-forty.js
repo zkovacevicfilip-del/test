@@ -70,6 +70,11 @@ module.exports = {
   title: 'study-why-forty',
   about: 'Proč neudržíš 40 km/h na rovině (předělávka reference Peakfy, vlastní text): 30 km/h stojí asi 142 W, 40 km/h asi 309 W, 4 z 5 wattů jde do vzduchu, výkon roste s rychlostí na třetí, Evenepoel jel časovku 55,7 km/h (v silniční pozici by to stálo asi 784 W), časovkářská pozice má o 31 % menší odpor, pokrčené lokty na silničním kole vrátí 34 W.',
   style: { look: 'golden', ui: 'classic', camera: 'orbit', lean: 1, grade: { sat: 1.5, con: 1.12 }, orbit: [0, 0.25, -0.2, 0.15, -0.25, 0.3, 1.2, 0.2, -0.15, 0], orbitDur: 2.2, push: 1.05, punch: PUNCH, words: { v: 2 } },
+  // „Thiis“ (autor 29. 11. 2026): delší a výraznější první slovo, „This“ trvá asi 0,3 s místo 0,12 s; titulky dál „This“.
+  // Video: bash video-kit/series/variant.sh video-kit/series/study/02-why-forty.js thiis (přerenderuje jen úvod)
+  variants: {
+    thiis: { say: "Thiis is why you can't hold forty kilometers per hour on a flat road.", chunks: [['This is why', 'THIS'], ["you can't hold", 'YOU'], ['40 km/h', 'FORTY'], ['on a flat road.', 'ON']] }
+  },
   acts: [['hook', 'hook', 'promise'], ['price', 'price'], ['air', 'air'], ['cube', 'cube'], ['sunday', 'sunday'], ['pro', 'pro'], ['fold', 'fold'], ['trick', 'trick'], ['outro', 'outro'], ['cta', 'cta']],
   lines: {
     hook: { say: "This is why you can't hold forty kilometers per hour on a flat road.", captions: false, gain: 4, punch: 7, voice: { stability: 0.2, style: 0.85 },

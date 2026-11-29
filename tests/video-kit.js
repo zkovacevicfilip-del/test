@@ -211,6 +211,10 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   const ot = { tsize: +((/title: 'Before you push harder', tsize: (\d+)/.exec(src) || [])[1] || 0) };
   ok(`[${f}] karta s křivkou i nadpis na konci se vejdou do obrazu i při největším zoomu`, !!cx && 540 - (540 - +cx[1]) * zm >= 10 && 540 + (+cx[2] - 540) * zm <= 1070 &&
     !/txt\('WATTS', PX0 - /.test(rs) && ot.tsize && ot.tsize <= 52, cx ? `X0 ${cx[1]}, X1 ${cx[2]}, zoom ${zm.toFixed(2)}` : "cubeCard nenalezena");
+  // autor 29. 11.: „This“ má být delší a výraznější → varianta „Thiis“ (hlas), na obrazovce i v titulcích dál „This“
+  const th = (spec.variants || {}).thiis;
+  ok(`[${f}] varianta „Thiis“: delší první slovo jen v hlase, titulky stejné jako háček, zbytek věty beze změny`, !!th && /^Thiis /.test(th.say) &&
+    th.say.replace(/^Thiis /, "This ") === h.say && JSON.stringify(th.chunks) === JSON.stringify(h.chunks) && /L\.hook\.chunks\.map\(c => c\.text\)/.test(src));
   ok("oprava hotového videa: fix.sh přerenderuje jen vybrané akty a kontroluje napojení", fs.existsSync(path.join(KIT, "series/fix.sh")) &&
     /fix_ranges\.py/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8")) && /NAPOJENÍ/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8"))); }
 { const { spawnSync } = require("child_process"), r = spawnSync("python3", [path.join(__dirname, "fix-ranges.py"), path.join(KIT, "tools/fix_ranges.py")], { encoding: "utf8" });
