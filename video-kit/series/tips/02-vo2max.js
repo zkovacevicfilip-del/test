@@ -63,7 +63,7 @@ module.exports = {
   // nejvýš tak dlouhé jako základ: akt úvodu zůstává 5,3 s a háček musí doznít do 5 s (variant_timeline.py jinak odmítne). Video: bash video-kit/series/variant.sh video-kit/series/tips/02-vo2max.js <id>
   variants: {
     result: { say: 'Plus eight point seven percent V O two max in ten weeks. Number three did it.',
-      chunks: [['+8.7% VO2 max', 'PLUS'], ['in 10 weeks.', 'IN'], ['Number 3 did it.', 'NUMBER']] },
+      chunks: [['+8.7% VO2 max', 'PLUS'], ['in 10 weeks.', 'IN'], ['Number 3', 'NUMBER'], ['did it.', 'DID']] },
     minutes: { say: "Four minutes raised V O two max seven points. Don't skip number three.",
       chunks: [['4 minutes', 'FOUR'], ['raised VO2 max', 'RAISED'], ['7 points.', 'SEVEN'], ["Don't skip #3.", "DON'T|DONT|DON|DO"]] }
   },

@@ -172,7 +172,9 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   const first = l => { const c = l.chunks[0]; return Array.isArray(c) ? c[0] : c; }, nw = s => s.split(/\s+/).length, bw = nw(spec.lines.hook.say);
   ok(`[${f}] varianty úvodu: aspoň 2, číslo v první větě, nejvýš tolik slov jako základ, čísla slovy, nápis v obraze pro každou`, vs.length >= 2 &&
     vs.every(([, v]) => !/\d/.test(v.say) && /^(Plus|Just|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten)\b/.test(v.say) && nw(v.say) <= bw && src.includes(`'${first(v)}': [`)) &&
-    src.includes(`'${first(spec.lines.hook)}': [`) && /items: HOOK\[L\.hook\.chunks\[0\]\.text\]/.test(src), vs.map(([k, v]) => `${k} ${nw(v.say)} slov`).join(", ") + ` (základ ${bw})`); }
+    src.includes(`'${first(spec.lines.hook)}': [`) && /items: HOOK\[L\.hook\.chunks\[0\]\.text\]/.test(src) &&
+    // zvuky na úvod (hook:N) musí mít svou část titulků i ve variantě (29. 11.: „result“ se 3 částmi spadl na hook:3)
+    spec.sfx.filter(e => /^hook:\d/.test(e.at)).every(e => vs.every(([, v]) => v.chunks.length > +/^hook:(\d+)/.exec(e.at)[1])), vs.map(([k, v]) => `${k} ${nw(v.say)} slov`).join(", ") + ` (základ ${bw})`); }
 { const sab = fs.readFileSync(path.join(KIT, "SABLONA.md"), "utf8"), i = sab.indexOf("## 18. Lekce z výsledků");
   ok("šablona, oddíl 18: lekce z výsledků (karta k uložení, číslo v první větě, otázka na konci), označené jako odhad", i > 0 &&
     ["Trénink jako kartička k uložení", "Číslo v první větě", "otázka pro komentáře", "zatím odhad"].every(k => sab.slice(i).includes(k))); }
