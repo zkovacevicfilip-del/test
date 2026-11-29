@@ -81,7 +81,7 @@ module.exports = {
     air: { say: "It's not your legs. It's the air. Even at thirty, four of every five watts already go into pushing air aside.",
       chunks: [["It's not your legs.", "IT'S|ITS|IT"], ["It's the air.", "IT'S|ITS|IT"], ['Even at 30,', 'EVEN'], ['4 of every 5 watts', 'FOUR'], ['already go into', 'ALREADY'], ['pushing air aside.', 'PUSHING']] },
     cube: { say: 'And air gets expensive fast. Go faster, and you hit more air every second, and you hit it harder. So the power grows with speed, times speed, times speed.',
-      chunks: [['And air gets', 'AND'], ['expensive fast.', 'EXPENSIVE'], ['Go faster,', 'GO'], ['and you hit more air', 'AND'], ['every second,', 'EVERY'], ['and you hit it harder.', 'AND'], ['So the power grows', 'SO'], ['with speed,', 'WITH'], ['times speed,', 'TIMES'], ['times speed.', 'TIMES']] },
+      chunks: [['And air gets', 'AND'], ['expensive fast.', 'EXPENSIVE'], ['Go faster,', 'GO'], ['and you hit more air', 'AND'], ['every second,', 'EVERY'], ['and you hit it harder.', 'AND'], ['So the power grows', 'SO'], ['with speed,', 'WITH'], ['times speed,', 'TIMES|TIME'], ['times speed.', 'TIMES|TIME']] },
     sunday: { say: 'Picture your Sunday ride. Thirty feels easy. Push to forty, and almost nine of every ten watts just shove air out of the way.',
       chunks: [['Picture your', 'PICTURE'], ['Sunday ride.', 'SUNDAY'], ['30 feels easy.', 'THIRTY'], ['Push to 40,', 'PUSH'], ['and almost 9', 'AND'], ['of every 10 watts', 'OF'], ['just shove air', 'JUST'], ['out of the way.', 'OUT']] },
     pro: { say: 'Remco Evenepoel won a thirty kilometer time trial at almost fifty-six kilometers per hour. In your road position, that speed would cost nearly eight hundred watts.',
