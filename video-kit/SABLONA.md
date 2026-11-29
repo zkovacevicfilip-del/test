@@ -15,6 +15,7 @@ Téma: <o čem má video být>
 ```
 
 Nic dalšího není potřeba. Model má před renderem ukázat scénář a náhledové archy.
+Pro koho videa děláme, co ho trápí, čemu věří a jakými slovy mluví (na háčky): `docs/idealni-zakaznik.md`.
 Pro krátké video (asi 30 s) připiš „krátká verze“ a platí oddíl 11.
 
 **Realistický styl What if (jezdec v krajině, stav 23. 11. 2026)** – vlož tohle:
