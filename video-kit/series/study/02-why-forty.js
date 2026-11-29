@@ -32,7 +32,7 @@ const ride = function (t, a) {
     hook: { line: 'hook', cy: 520, items: [{ mark: [['THIS ', 'pu'], [H[0].replace(/^This /, ''), 'ink']], i: 0, size: 96 }, { t: H[1], i: 1, size: 54 }, { t: H[2], i: 2, big: true, size: 130 }, { t: H[3], i: 3, size: 54 }] },
     heads: {
       air: [{ at: 'air:0', title: "It's not your legs", big: "It's the AIR", bigAt: 'air:1', out: 'air:2-0.3' }],
-      outro: [{ at: 'outro:5', title: 'Before you push harder', big: 'Get lower', bigAt: 'outro:6' }]
+      outro: [{ at: 'outro:5', title: 'Before you push harder', tsize: 50, big: 'Get lower', bigAt: 'outro:6' }]
     }
   });
   const y0 = 380, end = id => ACT[id].end - 0.2;

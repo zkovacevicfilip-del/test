@@ -205,7 +205,16 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok(`[${f}] háček „This“ silný, zoomy a zvuky na existující titulky, záblesk na přechodech, pořád se něco děje`,
     /^This /.test(h.say) && h.punch >= 6 && h.voice && h.voice.stability <= 0.3 && h.voice.style >= 0.7 && spec.sfx.some(e => e.at === "hook:0" && e.kind === "bass") &&
     spec.style.punch.every(refOk) && spec.sfx.every(e => refOk(e.at) && kinds.includes(e.kind)) && spec.typing === true && spec.style.push > 1 &&
-    /flashFX\(t, ACT\[id\]\.start/.test(src) && dur / ev < 2, `${ev} událostí na asi ${dur.toFixed(0)} s`); }
+    /flashFX\(t, ACT\[id\]\.start/.test(src) && dur / ev < 2, `${ev} událostí na asi ${dur.toFixed(0)} s`);
+  // render 29. 11. hlásil přetečení: karta s křivkou a nadpis na konci přesáhly obraz při největším zoomu (1,2 × push × punch 1,07)
+  const rs = fs.readFileSync(path.join(KIT, "series/ride.js"), "utf8"), cx = /function cubeCard[\s\S]*?const X0 = (\d+), X1 = (\d+)/.exec(rs), zm = 1.2 * spec.style.push * 1.07;
+  const ot = { tsize: +((/title: 'Before you push harder', tsize: (\d+)/.exec(src) || [])[1] || 0) };
+  ok(`[${f}] karta s křivkou i nadpis na konci se vejdou do obrazu i při největším zoomu`, !!cx && 540 - (540 - +cx[1]) * zm >= 10 && 540 + (+cx[2] - 540) * zm <= 1070 &&
+    !/txt\('WATTS', PX0 - /.test(rs) && ot.tsize && ot.tsize <= 52, cx ? `X0 ${cx[1]}, X1 ${cx[2]}, zoom ${zm.toFixed(2)}` : "cubeCard nenalezena");
+  ok("oprava hotového videa: fix.sh přerenderuje jen vybrané akty a kontroluje napojení", fs.existsSync(path.join(KIT, "series/fix.sh")) &&
+    /fix_ranges\.py/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8")) && /NAPOJENÍ/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8"))); }
+{ const { spawnSync } = require("child_process"), r = spawnSync("python3", [path.join(__dirname, "fix-ranges.py"), path.join(KIT, "tools/fix_ranges.py")], { encoding: "utf8" });
+  ok("oprava hotového videa: rozsahy snímků s rezervou 1 s, spojené, neznámý akt odmítnut", r.status === 0, (r.stdout + r.stderr).trim()); }
 ok("motor a nástroje sady jsou na místě", ["engine/engine.js", "engine/render.js", "engine/index.html", "engine/vendor/gsap.min.js", "engine/vendor/LICENSE-gsap.txt",
   "engine/vendor/three.module.js", "engine/vendor/three.core.js", "engine/vendor/LICENSE-three.txt", "engine/vendor/MarchingCubes.js", "engine/vendor/RoomEnvironment.js", "engine/rider3d.mjs", "engine/three-boot.mjs",
   "engine/models/cyclist.json", "engine/models/cyclist.bin", "engine/models/LICENSE-makehuman-CC0.md", "tools/makehuman-cyclist.py", "tools/kokoro-page.js", "series/ride.js", "tools/tts.py", "tools/align.py", "tools/timeline.py",

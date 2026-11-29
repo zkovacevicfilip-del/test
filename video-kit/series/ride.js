@@ -641,16 +641,16 @@ function splitCard(t, o) {
 // karta „rychlost na třetí“: SPEED × SPEED × SPEED (díly naskakují v at[]), pak křivka výkonu podle rychlosti s body
 // o = { y0, from, to, out, at: [3× čas slova], curveAt, cda, pts: [[km/h, label, čas], …] }
 function cubeCard(t, o) {
-  const p = n44Vis(t, o.from, o.out); if (p.a <= 0 || t > o.to) return; const X0 = 140, X1 = 940, Y0 = o.y0 || 380, Y1 = Y0 + 380;
+  const p = n44Vis(t, o.from, o.out); if (p.a <= 0 || t > o.to) return; const X0 = 190, X1 = 890, Y0 = o.y0 || 380, Y1 = Y0 + 380;
   ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, Y0 + 190 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-540, -(Y0 + 190)); n44Box(X0, Y0, X1, Y1);
   ['SPEED', '×', 'SPEED', '×', 'SPEED'].forEach((w, i) => { const at = o.at[Math.floor((i + 1) / 2)] + (i % 2 ? -0.1 : 0), q = popS(t, at, null, 0.4); if (q.a <= 0) return;
-    ctx.save(); ctx.globalAlpha *= q.a; ctx.translate(250 + i * 145, Y0 + 62); ctx.scale(q.s, q.s); txt(w, 0, 0, { size: i % 2 ? 34 : 32, w: 800, f: F.U, c: i % 2 ? C.muted : (i === 4 ? C.pu : C.ink) }); ctx.restore(); });
+    ctx.save(); ctx.globalAlpha *= q.a; ctx.translate(270 + i * 135, Y0 + 62); ctx.scale(q.s, q.s); txt(w, 0, 0, { size: i % 2 ? 34 : 32, w: 800, f: F.U, c: i % 2 ? C.muted : (i === 4 ? C.pu : C.ink) }); ctx.restore(); });
   // křivka P(v) z fyziky (84 kg s kolem, Crr 0,004, účinnost 97,5 %, hustota vzduchu 1,204), 15–45 km/h
   const W = v => { const m = v / 3.6; return (0.5 * 1.204 * o.cda * m * m * m + 0.004 * 84 * 9.80665 * m) / 0.975; }, vmax = 45, Pmax = W(vmax);
-  const PX0 = 220, PX1 = 900, PB = Y1 - 50, PT = Y0 + 110, xv = v => PX0 + (PX1 - PX0) * (v - 15) / (vmax - 15), yp = w => PB - (PB - PT) * w / Pmax;
+  const PX0 = 260, PX1 = 850, PB = Y1 - 50, PT = Y0 + 110, xv = v => PX0 + (PX1 - PX0) * (v - 15) / (vmax - 15), yp = w => PB - (PB - PT) * w / Pmax;
   const k = tw(t, o.curveAt, 1.4, E.io);
   ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PX0, PT - 10); ctx.lineTo(PX0, PB); ctx.lineTo(PX1 + 10, PB); ctx.stroke();
-  txt('KM/H', PX1, PB + 30, { size: 16, w: 800, ls: 2, align: 'right', c: C.muted }); txt('WATTS', PX0 - 12, PT, { size: 16, w: 800, ls: 2, align: 'right', c: C.muted });
+  txt('KM/H', PX1, PB + 30, { size: 16, w: 800, ls: 2, align: 'right', c: C.muted }); txt('WATTS', PX0 + 12, PT - 4, { size: 16, w: 800, ls: 2, align: 'left', c: C.muted });
   if (k > 0) { ctx.strokeStyle = C.pu; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(139,61,255,0.7)'; ctx.shadowBlur = 14; ctx.beginPath();
     for (let v = 15; v <= 15 + (vmax - 15) * k; v += 0.5) { const x = xv(v), y = yp(W(v)); v === 15 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.shadowBlur = 0; }
   (o.pts || []).forEach(([v, lab, at]) => { const q = popS(t, at, null, 0.45); if (q.a <= 0) return; const x = xv(v), y = yp(W(v));
