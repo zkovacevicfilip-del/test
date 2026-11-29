@@ -36,7 +36,7 @@ function check(dir, name) {
   ok(`[${name}] titulky mají kotvu a rozumnou délku, čísla v hlase jsou slovy`, bad.length === 0, bad.join("; "));
   // krátká verze ("format": "short", asi 30 s) má jiný rozsah a hook musí být krátký a velký přímo ve scéně
   if (sc.format === "short") {
-    ok(`[${name}] krátký scénář má 55 až 150 slov (asi 25 až 55 s; delší video autor povolil 26. 11. 2026)`, words >= 55 && words <= 150, words + " slov");
+    ok(`[${name}] krátký scénář má 55 až 220 slov (asi 25 až 80 s; delší video autor povolil 26. a 29. 11. 2026)`, words >= 55 && words <= 220, words + " slov");
     const hook = sc.lines[keys[0]];
     // formát „ride“ (layout 'top'): hook ukazují titulky nahoře, ve scéně jsou jezdci
     ok(`[${name}] hook je první věta, má nejvýš 16 slov a text přímo ve scéně (nebo v titulcích nahoře)`,
@@ -196,6 +196,16 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   const pr = r.status === 0 ? spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,width,height", "-show_entries", "format=duration", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout : "";
   ok("náhled aplikace: assemble.sh složí 3 klipy do 1080×1920 s logem a zvukem (asi 6,5 s)", /h264,1080,1920/.test(pr) && /aac/.test(pr) && Math.abs(parseFloat(pr.trim().split("\n").pop()) - 6.525) < 0.2, (r.stderr || pr).trim().slice(-200));
   fs.rmSync(T, { recursive: true, force: true }); }
+// video „proč neudržíš 40“ (autor 29. 11. 2026): háček „This“ silný (punch, výraznější hlas), zoomy na klíčová slova a efekty míří
+// na existující titulky, jen známé zvuky, klávesnice u titulků, záblesk na každém přechodu, nový prvek nejvýš každých ~2 s
+{ const f = "study/02-why-forty.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8");
+  const refOk = r => { const m = /^([A-Za-z0-9_]+)(?::(\d+))?(\$)?([+-]\d*\.?\d+)?$/.exec(r); return !!m && !!spec.lines[m[1]] && (m[2] == null || !!spec.lines[m[1]].chunks[+m[2]]); };
+  const kinds = ["pop", "ding", "click", "impact", "shimmer", "riser", "bass", "metal", "flash", "type", "mouth", "swoosh", "bell"];
+  const h = spec.lines.hook, ev = spec.style.punch.length + spec.sfx.length, dur = Object.values(spec.lines).reduce((q, l) => q + l.say.split(/\s+/).length, 0) / 2.8;
+  ok(`[${f}] háček „This“ silný, zoomy a zvuky na existující titulky, záblesk na přechodech, pořád se něco děje`,
+    /^This /.test(h.say) && h.punch >= 6 && h.voice && h.voice.stability <= 0.3 && h.voice.style >= 0.7 && spec.sfx.some(e => e.at === "hook:0" && e.kind === "bass") &&
+    spec.style.punch.every(refOk) && spec.sfx.every(e => refOk(e.at) && kinds.includes(e.kind)) && spec.typing === true && spec.style.push > 1 &&
+    /flashFX\(t, ACT\[id\]\.start/.test(src) && dur / ev < 2, `${ev} událostí na asi ${dur.toFixed(0)} s`); }
 ok("motor a nástroje sady jsou na místě", ["engine/engine.js", "engine/render.js", "engine/index.html", "engine/vendor/gsap.min.js", "engine/vendor/LICENSE-gsap.txt",
   "engine/vendor/three.module.js", "engine/vendor/three.core.js", "engine/vendor/LICENSE-three.txt", "engine/vendor/MarchingCubes.js", "engine/vendor/RoomEnvironment.js", "engine/rider3d.mjs", "engine/three-boot.mjs",
   "engine/models/cyclist.json", "engine/models/cyclist.bin", "engine/models/LICENSE-makehuman-CC0.md", "tools/makehuman-cyclist.py", "tools/kokoro-page.js", "series/ride.js", "tools/tts.py", "tools/align.py", "tools/timeline.py",
@@ -215,6 +225,8 @@ ok("stránka motoru nemá skript přímo v HTML", !/<script(?![^>]*\bsrc=)[^>]*>
     ok("hlas: ořez odstraní ticho i osamocené cvaknutí na konci věty, slova nechá", r.status === 0, (r.stdout + r.stderr).trim());
     const g = spawnSync(py, [path.join(__dirname, "audio-gain.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });
     ok("zvuk: gain u věty zesílí úvod aspoň o 3 dB, špičky nepřerostou ostatní věty, ty zůstanou stejně hlasité", g.status === 0, (g.stdout + g.stderr).trim());
+    const pu = spawnSync(py, [path.join(__dirname, "audio-punch.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });
+    ok("zvuk: punch zesílí jen první slovo, nové zvuky (bass, metal, flash, mouth, swoosh, bell) a klávesnice u titulků zazní ve svůj čas", pu.status === 0, (pu.stdout + pu.stderr).trim());
     const vt = spawnSync(py, [path.join(__dirname, "variant-timeline.py"), path.join(KIT, "tools/variant_timeline.py")], { encoding: "utf8" });
     ok("varianty pro trial reels: háček se vejde, další věta se posune jen do volného místa, zrychlení nejvýš 1,15×", vt.status === 0, (vt.stdout + vt.stderr).trim());
     const fx = spawnSync(py, [path.join(__dirname, "audio-sfx.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });

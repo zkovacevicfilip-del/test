@@ -338,7 +338,7 @@ function dataCard(t, o) {
   const hd = it.head; if (hd) txt(hd, 540, Y0 + 48, fit(hd, { size: 34, w: 800, f: F.U, ls: -1, c: C.ink }, 720));
   const sub = it.recipe || o.title; txt(sub, 540, Y0 + (hd ? 84 : 44), fit(sub, { size: 22, w: 700, ls: 3, c: C.muted }, 740));
   // hodnota: čas „−m:ss“ (výchozí), nebo procenta „+7.2%“ (o.fmt = 'pct')
-  const fmtv = o.fmt === 'pct' ? (v => '+' + v.toFixed(1) + '%') : clockNeg;
+  const fmtv = o.fmt === 'pct' ? (v => '+' + v.toFixed(1) + '%') : o.fmt === 'watt' ? (v => Math.round(v) + ' W') : clockNeg;
   o.items.forEach((x, j) => {
     if (t < x.at) return; const g = tw(t, x.grow, 0.8, E.quint), v = x.value * g, on = j === cur, col = on ? C.pu : 'rgba(228,227,222,0.55)';
     const la = clamp((t - x.at) / 0.25);
@@ -467,7 +467,7 @@ function mistakeCard(t, o) {
 function resultCard(t, o) {
   const p = popS(t, o.at, o.out, 0.55); if (p.a <= 0) return;
   const X0 = 140, X1 = 940, Y0 = o.y0 || 380, Y1 = Y0 + 360, g = tw(t, o.at + 0.15, 0.9, E.quint), v = o.value * g;
-  const num = o.fmt === 'ml' ? '+' + v.toFixed(0) : o.fmt === 'w' ? '+' + v.toFixed(0) + ' W' : '+' + v.toFixed(1) + '%';
+  const num = o.fmt === 'ml' ? '+' + v.toFixed(0) : o.fmt === 'w' ? '+' + v.toFixed(0) + ' W' : o.fmt === 'W' ? '≈' + v.toFixed(0) + ' W' : o.fmt === 'pctm' ? '−' + v.toFixed(0) + '%' : o.fmt === 'kmh' ? v.toFixed(1) + '' : '+' + v.toFixed(1) + '%';
   ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, (Y0 + Y1) / 2 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-540, -(Y0 + Y1) / 2);
   ctx.fillStyle = 'rgba(23,25,27,0.84)'; ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 28); ctx.fill(); ctx.stroke();
   txt(o.label, 540, Y0 + 62, { size: 28, w: 800, ls: 4, c: C.muted });
@@ -611,6 +611,72 @@ function n44Session(t, o) {
         ctx.fillStyle = on ? C.pu : opt ? 'rgba(139,61,255,0.45)' : easyGlow ? 'rgba(228,227,222,0.34)' : 'rgba(228,227,222,0.16)'; ctx.beginPath(); ctx.arc(x2, y, 24, 0, 7); ctx.fill();
         txt(days[i], x2, y + 8, { size: 22, w: 800, c: on || opt ? '#ffffff' : C.ink }); txt(on || opt ? 'HARD' : 'EASY', x2, y + 46, { size: 14, w: 800, ls: 1, c: on || opt ? C.pu : C.muted }); }); }); }
   });
+}
+
+// ---------- VIDEO „PROČ NEUDRŽÍŠ 40“ podle reference Peakfy (autor 29. 11. 2026): pořád se něco děje ----------
+// štítek (pilulka), který vyskočí v at a zmizí v out; x, y ve scéně; c 'pu' fialový, jinak světlý
+function chipPop(t, at, out, text, x, y, c, size) {
+  const p = popS(t, at, out, 0.45); if (p.a <= 0) return; const fs = size || 30, w = width(text, { size: fs, w: 800, ls: 1 }) + fs * 1.1, h = fs * 1.5;
+  ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(x, y + p.dy); ctx.scale(p.s, p.s); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16;
+  ctx.fillStyle = c === 'pu' ? C.pu : 'rgba(23,25,27,0.86)'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowBlur = 0;
+  txt(text, 0, fs * 0.36, { size: fs, w: 800, ls: 1, c: '#ffffff' }); ctx.restore();
+}
+// záblesk při přechodu (zvuk „flash“): bílá vrstva, která za 0,25 s zmizí
+function flashFX(t, at) { const u = (t - at) / 0.25; if (u < 0 || u > 1) return; ctx.save(); ctx.globalAlpha = 0.55 * (1 - u) * (1 - u); ctx.fillStyle = '#ffffff'; ctx.fillRect(-400, -400, 1900, 2800); ctx.restore(); }
+// karta „kam jdou watty“: dva díly jednoho pruhu (vzduch fialově, valení šedě), díly se plní od at
+// o = { y0, from, to, out, title, air: podíl 0–1, at, sub }
+function splitCard(t, o) {
+  const p = n44Vis(t, o.from, o.out); if (p.a <= 0 || t > o.to) return; const X0 = 140, X1 = 940, Y0 = o.y0 || 380;
+  ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, Y0 + 120 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-540, -(Y0 + 120));
+  n44Box(X0, Y0, X1, Y0 + 250); txt(o.title, 540, Y0 + 46, { size: 22, w: 800, ls: 4, c: C.muted });
+  const g = tw(t, o.at, 1.0, E.quint), bx = X0 + 40, bw = X1 - X0 - 80, ax = bw * o.air * g;
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.beginPath(); ctx.roundRect(bx, Y0 + 80, bw, 56, 16); ctx.fill();
+  if (g > 0) { ctx.fillStyle = C.pu; ctx.beginPath(); ctx.roundRect(bx, Y0 + 80, Math.max(16, ax), 56, 16); ctx.fill();
+    ctx.fillStyle = 'rgba(228,227,222,0.45)'; ctx.beginPath(); ctx.roundRect(bx + ax + 6, Y0 + 80, Math.max(0, (bw - ax - 6) * g), 56, 16); ctx.fill(); }
+  txt('AIR ' + Math.round(o.air * 100 * g) + '%', bx + 18, Y0 + 118, { size: 30, w: 800, f: F.U, align: 'left', c: '#ffffff', a: clamp((t - o.at) / 0.3) });
+  txt('ROLLING', bx + bw - 14, Y0 + 174, { size: 20, w: 800, ls: 2, align: 'right', c: C.muted, a: clamp((t - o.at - 0.6) / 0.3) });
+  if (o.sub) txt(o.sub, 540, Y0 + 220, fit(o.sub, { size: 26, w: 800, c: C.ink, a: clamp((t - o.at - 0.4) / 0.3) }, 720));
+  ctx.restore();
+}
+// karta „rychlost na třetí“: SPEED × SPEED × SPEED (díly naskakují v at[]), pak křivka výkonu podle rychlosti s body
+// o = { y0, from, to, out, at: [3× čas slova], curveAt, cda, pts: [[km/h, label, čas], …] }
+function cubeCard(t, o) {
+  const p = n44Vis(t, o.from, o.out); if (p.a <= 0 || t > o.to) return; const X0 = 140, X1 = 940, Y0 = o.y0 || 380, Y1 = Y0 + 380;
+  ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, Y0 + 190 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-540, -(Y0 + 190)); n44Box(X0, Y0, X1, Y1);
+  ['SPEED', '×', 'SPEED', '×', 'SPEED'].forEach((w, i) => { const at = o.at[Math.floor((i + 1) / 2)] + (i % 2 ? -0.1 : 0), q = popS(t, at, null, 0.4); if (q.a <= 0) return;
+    ctx.save(); ctx.globalAlpha *= q.a; ctx.translate(250 + i * 145, Y0 + 62); ctx.scale(q.s, q.s); txt(w, 0, 0, { size: i % 2 ? 34 : 32, w: 800, f: F.U, c: i % 2 ? C.muted : (i === 4 ? C.pu : C.ink) }); ctx.restore(); });
+  // křivka P(v) z fyziky (84 kg s kolem, Crr 0,004, účinnost 97,5 %, hustota vzduchu 1,204), 15–45 km/h
+  const W = v => { const m = v / 3.6; return (0.5 * 1.204 * o.cda * m * m * m + 0.004 * 84 * 9.80665 * m) / 0.975; }, vmax = 45, Pmax = W(vmax);
+  const PX0 = 220, PX1 = 900, PB = Y1 - 50, PT = Y0 + 110, xv = v => PX0 + (PX1 - PX0) * (v - 15) / (vmax - 15), yp = w => PB - (PB - PT) * w / Pmax;
+  const k = tw(t, o.curveAt, 1.4, E.io);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PX0, PT - 10); ctx.lineTo(PX0, PB); ctx.lineTo(PX1 + 10, PB); ctx.stroke();
+  txt('KM/H', PX1, PB + 30, { size: 16, w: 800, ls: 2, align: 'right', c: C.muted }); txt('WATTS', PX0 - 12, PT, { size: 16, w: 800, ls: 2, align: 'right', c: C.muted });
+  if (k > 0) { ctx.strokeStyle = C.pu; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(139,61,255,0.7)'; ctx.shadowBlur = 14; ctx.beginPath();
+    for (let v = 15; v <= 15 + (vmax - 15) * k; v += 0.5) { const x = xv(v), y = yp(W(v)); v === 15 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.shadowBlur = 0; }
+  (o.pts || []).forEach(([v, lab, at]) => { const q = popS(t, at, null, 0.45); if (q.a <= 0) return; const x = xv(v), y = yp(W(v));
+    ctx.save(); ctx.globalAlpha *= q.a; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, PB); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.translate(x, y); ctx.scale(q.s, q.s); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, 7); ctx.fill(); txt(lab, -16, -18, { size: 26, w: 800, f: F.U, align: 'right', c: '#ffffff' }); ctx.restore(); });
+  ctx.restore();
+}
+// cyklocomputer: rychlost a výkon se dopočítají z (v0, w0) na (v1, w1) v čase at, pod tím 10 dílků: kolik z každých 10 W jde do vzduchu
+// o = { y0, from, to, out, at, v: [v0, v1], w: [w0, w1], air: [podíl0, podíl1], barAt, label }
+function computerCard(t, o) {
+  const p = n44Vis(t, o.from, o.out); if (p.a <= 0 || t > o.to) return; const X0 = 240, X1 = 840, Y0 = o.y0 || 380, Y1 = Y0 + 360;
+  ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, Y0 + 180 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-540, -(Y0 + 180));
+  ctx.fillStyle = '#0d0e10'; ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 6; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30;
+  ctx.beginPath(); ctx.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 44); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  const g = tw(t, o.at, 1.6, E.io), v = lerp(o.v[0], o.v[1], g), w = lerp(o.w[0], o.w[1], g), air = lerp(o.air[0], o.air[1], g);
+  // vlevo rychlost, vpravo výkon, pod čísly jednotky (nic se nepřekrývá)
+  txt(v.toFixed(0), X0 + 50, Y0 + 130, { size: 116, w: 800, f: F.U, align: 'left', c: '#ffffff', ls: -4 }); txt('KM/H', X0 + 54, Y0 + 172, { size: 22, w: 800, ls: 3, align: 'left', c: C.muted });
+  txt(Math.round(w).toString(), X1 - 50, Y0 + 130, { size: 78, w: 800, f: F.U, align: 'right', c: C.pu, ls: -2 }); txt('WATTS', X1 - 50, Y0 + 172, { size: 22, w: 800, ls: 3, align: 'right', c: C.muted });
+  const bk = clamp((t - o.barAt) / 0.4); if (bk > 0) {
+    txt(o.label, 540, Y0 + 218, { size: 20, w: 800, ls: 3, c: C.muted, a: bk });
+    for (let i = 0; i < 10; i++) { const x = X0 + 50 + i * 51, f = clamp(air * 10 - i), q = clamp((t - o.barAt - 0.05 * i) / 0.2);
+      ctx.save(); ctx.globalAlpha *= q; ctx.fillStyle = 'rgba(228,227,222,0.35)'; ctx.beginPath(); ctx.roundRect(x, Y0 + 244, 42, 70, 8); ctx.fill();
+      if (f > 0) { ctx.fillStyle = C.pu; ctx.beginPath(); ctx.roundRect(x, Y0 + 244 + 70 * (1 - f), 42, 70 * f, 8); ctx.fill(); } ctx.restore(); }
+    txt(Math.round(air * 10 * 10) / 10 + ' / 10 W INTO AIR', 540, Y1 - 16, { size: 22, w: 800, ls: 2, c: '#ffffff', a: bk });
+  }
+  ctx.restore();
 }
 
 // ---------- KONEC VIDEA: pošli kamarádovi + sleduj ----------

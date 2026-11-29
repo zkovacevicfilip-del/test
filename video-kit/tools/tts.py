@@ -32,7 +32,8 @@ def trim(a, sr):
 
 def eleven(i, key):
     text = sc["lines"][key]["say"]
-    body = {"text": text, "model_id": vo.get("model", "eleven_multilingual_v2"), "voice_settings": vo.get("settings", {}),
+    # nastavení hlasu jde u věty přepsat ("voice": {"stability": 0.25, "style": 0.8} = výraznější, „agresivnější“ háček)
+    body = {"text": text, "model_id": vo.get("model", "eleven_multilingual_v2"), "voice_settings": dict(vo.get("settings", {}), **(sc["lines"][key].get("voice") or {})),
             "previous_text": sc["lines"][keys[i - 1]]["say"] if i else None, "next_text": sc["lines"][keys[i + 1]]["say"] if i + 1 < len(keys) else None}
     # klíč doplní síťová proxy prostředí (uložený přes request_credential); proměnná je jen pro běh mimo ni
     req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{vo['voice_id']}?output_format=mp3_44100_128", data=json.dumps(body).encode(),
@@ -102,13 +103,14 @@ CAP = sc.get("timing", {}).get("max_pause")   # nejdelší pauza uvnitř věty v
 lines, chars, sr = [], 0, 44100
 for i, key in enumerate(keys):
     text = sc["lines"][key]["say"]; wav = f"{out_dir}/{key}.wav"
-    if key in old and old[key]["text"] == text and os.path.exists(wav):
+    lv = sc["lines"][key].get("voice") or None   # věta se znovu namluví i při změně jejího nastavení hlasu
+    if key in old and old[key]["text"] == text and old[key].get("voice") == lv and os.path.exists(wav):
         a, sr = sf.read(wav, dtype="float32"); note = "beze změny"
         t = shorten_pauses(trim(a, sr), sr, CAP)
         if len(t) < len(a): a = t; sf.write(wav, a, sr); note = "oříznuto ticho / zkráceny pauzy"
     else:
         a, sr = gen(i, key); a = shorten_pauses(trim(a, sr), sr, CAP); sf.write(wav, a, sr); chars += len(text); note = "nově"
-    lines.append({"key": key, "text": text, "dur": round(len(a) / sr, 3)})
+    lines.append(dict({"key": key, "text": text, "dur": round(len(a) / sr, 3)}, **({"voice": lv} if lv else {})))
     print(f"{key:10s} {len(a)/sr:5.2f} s  {note}", flush=True)
 json.dump({"voice": vo, "sr": sr, "lines": lines}, open(out_dir + "/vo.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(f"celkem řeči {sum(l['dur'] for l in lines):.1f} s, nově vygenerováno {chars} znaků")

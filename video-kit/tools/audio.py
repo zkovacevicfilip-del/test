@@ -16,9 +16,18 @@ for key, l in tl["lines"].items():
 sp = os.path.join(WORK, "..", "script.json"); sc = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {"lines": {}}
 gain = {k: float(sc["lines"].get(k, {}).get("gain", 0) or 0) for k in clips}
 rest = [np.abs(clips[k]).max() for k in clips if not gain[k]]; pk = max(rest) if rest else 0.89
+# "punch" (dB) u věty: první slovo ještě hlasitěji (autor 29. 11. 2026: „This“ musí být silné, ne monotónní); konec slova
+# z přepisu řeči (asr/words.json = začátek druhého slova), náběh 10 ms, doběh 80 ms, špičky měkce omezené jako u gain
+wp = os.path.join(WORK, "asr", "words.json"); WORDS = json.load(open(wp)) if os.path.exists(wp) else {}
 for key, l in tl["lines"].items():
     a = clips[key]
     if gain[key]: g = 10 ** (gain[key] / 20); a = (pk * np.tanh(g * a / pk)).astype(np.float32)
+    pu = float(sc["lines"].get(key, {}).get("punch", 0) or 0)
+    if pu and len(WORDS.get(key, [])) > 1:
+        e1 = int(max(0.12, WORDS[key][1][1] - 0.02) * SR); env = np.ones(len(a), np.float32); g = 10 ** (pu / 20)
+        r0, r1 = int(0.01 * SR), int(0.08 * SR); env[:e1] = g; env[:r0] = np.linspace(1, g, r0); env[e1:e1 + r1] = np.linspace(g, 1, len(env[e1:e1 + r1]))
+        w = (env - 1) / (g - 1) if g > 1 else env * 0   # omezení špiček jen tam, kde se zesiluje (mimo první slovo věta beze změny)
+        a = (a + (pk * np.tanh(a * env / pk) - a) * w).astype(np.float32)
     i = int(l["start"] * SR); vo[i:i + len(a)] += a[: n - i]
 vo *= 0.89 / np.abs(vo).max()
 rng = np.random.default_rng(3); fx = np.zeros(n, dtype=np.float32)
@@ -58,11 +67,47 @@ def shimmer(g=0.07):      # proměna dresu: třpytivý rychlý arpeggio nahoru
     for k, f in enumerate([1046.5, 1318.5, 1568, 2093, 2637, 3136]):
         t = T(0.5); x = np.sin(2 * np.pi * f * t) * env_exp(0.5, 9); i = int(k * 0.07 * SR); out[i:i + len(x)] += x[: len(out) - i]
     return out / 3 * g
-KINDS = {"pop": pop, "ding": ding, "click": click, "impact": impact, "shimmer": shimmer}
+# zvuky podle reference (autor 29. 11. 2026; syntetizované, žádné cizí nahrávky): bass = háček, metal = odhalení (riser kovový),
+# flash = přechod (cvak závěrky a záblesk), type = titulky (klávesa), mouth = vyskočení textu, swoosh = zoom, bell = výzva na konci
+def bass(g=0.42):
+    t = T(1.1); f = 62 * np.exp(-t * 2.5) + 38; x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env_exp(1.1, 3.2)
+    x += rng.standard_normal(len(t)) * env_exp(1.1, 60) * 0.25; return (x * g).astype(np.float32)
+def metal(d=1.2, g=0.09):
+    t = T(d); e = (t / d) ** 2.5; base = 300 * 2 ** (2.2 * t / d); x = np.zeros(len(t))
+    for k, r in enumerate([1, 2.76, 5.4, 8.93]): x += np.sin(2 * np.pi * np.cumsum(base * r) / SR) / (k + 1)
+    nz = rng.standard_normal(len(t)); X = np.fft.rfft(nz); fr = np.fft.rfftfreq(len(t), 1 / SR); X *= np.exp(-((np.log(fr + 1) - np.log(5000)) / 1.0) ** 2); nz = np.fft.irfft(X, len(t))
+    x = x / np.abs(x).max() * 0.6 + nz / np.abs(nz).max() * 0.4; f = int(0.03 * SR); e[-f:] *= np.linspace(1, 0, f); return (x * e * g).astype(np.float32)
+def flash(g=0.16):
+    out = np.zeros(int(0.5 * SR), np.float32)
+    for t0, a in [(0.0, 1.0), (0.055, 0.7)]:
+        x = rng.standard_normal(int(0.025 * SR)) * env_exp(0.025, 180) * a; i = int(t0 * SR); out[i:i + len(x)] += x
+    t = T(0.45); out[int(0.04 * SR):int(0.04 * SR) + len(t)] += (np.sin(2 * np.pi * 3600 * t) * env_exp(0.45, 9) * 0.12)[: len(out) - int(0.04 * SR)]
+    return out * g
+def type_(g=0.035):
+    x = rng.standard_normal(int(0.012 * SR)) * env_exp(0.012, 350); t = T(0.012); x += np.sin(2 * np.pi * 1800 * t) * env_exp(0.012, 300) * 0.5; return (x * g).astype(np.float32)
+def mouth(g=0.2):
+    t = T(0.12); f = 900 * np.exp(-t * 28) + 180; return (np.sin(2 * np.pi * np.cumsum(f) / SR) * env_exp(0.12, 30) * g).astype(np.float32)
+def swoosh(d=0.7, g=0.16):
+    m = int(d * SR); x = rng.standard_normal(m); t = T(d); out = np.zeros(m)
+    for k in range(8):
+        c = 600 * 2 ** (3 * k / 8); X = np.fft.rfft(x); fr = np.fft.rfftfreq(m, 1 / SR); X *= np.exp(-((np.log(fr + 1) - np.log(c)) / 0.35) ** 2)
+        seg = np.fft.irfft(X, m); w = np.exp(-((t / d - k / 8) / 0.12) ** 2); out += seg * w
+    e = np.sin(np.linspace(0, np.pi, m)) ** 1.5; return (out / np.abs(out).max() * e * g).astype(np.float32)
+def bell(g=0.12):
+    t = T(1.6); x = sum(a * np.sin(2 * np.pi * 880 * r * t) * np.exp(-t * dcy) for r, a, dcy in [(1, 1, 2.2), (2.76, 0.5, 3.5), (5.4, 0.25, 5), (8.93, 0.12, 7)])
+    return (x / 1.9 * np.minimum(1, t / 0.003) * g).astype(np.float32)
+KINDS = {"pop": pop, "ding": ding, "click": click, "impact": impact, "shimmer": shimmer, "bass": bass, "flash": flash, "type": type_, "mouth": mouth, "swoosh": swoosh, "bell": bell}
 for e in sc.get("sfx", []) or []:
     t0 = tref(e["at"])
     if e["kind"] == "riser": add(t0 - 1.3, riser())      # riser končí přesně v čase at
+    elif e["kind"] == "metal": add(t0 - 1.2, metal())    # kovový riser taky končí v čase at
+    elif e["kind"] == "swoosh": add(t0 - 0.35, swoosh()) # vrchol šustnutí v čase at (zoom)
     else: add(t0, KINDS[e["kind"]]())
+# "typing": true = tiché cvaknutí klávesy u každého titulku (kromě vět bez titulků)
+if sc.get("typing"):
+    for key, l in tl["lines"].items():
+        if l.get("captions") is False: continue
+        for c in l.get("chunks", []): add(c["start"], type_())
 bedk = int(sc.get("bed", 0) or 0)
 bed = np.zeros(n, dtype=np.float32)
 if bedk:

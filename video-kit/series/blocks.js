@@ -353,7 +353,7 @@ function makeBackground(st) {
 // kamera z GSAP: pozastavená časová osa nad obyčejným objektem {x, y, s, r}, pro snímek se posune na čas t
 function makeCamera(st, V) {
   const swipe = st.camera === 'swipe' || st.camera === 'swipe-blur';
-  let tl = null; const cam = { x: 0, y: 0, s: 1, r: 0, sx: 1, sy: 1, o: 0, p: 1, blur: 0, swipe };
+  let tl = null; const cam = { x: 0, y: 0, s: 1, r: 0, sx: 1, sy: 1, o: 0, p: 1, blur: 0, swipe, ps: 1, pz: 1 };
   const build = () => {
     tl = gsap.timeline({ paused: true });
     TL.acts.forEach((a, i) => {
@@ -379,12 +379,16 @@ function makeCamera(st, V) {
         // nový akt se otočí jako karta: scéna se roztáhne z úzkého proužku, s malým překmitem (GSAP back.out)
         tl.fromTo(cam, { sx: 0.03 }, { sx: 1, duration: 0.55, ease: 'back.out(1.4)', immediateRender: false }, a.start);
       }
+      // style.push (video podle reference Peakfy, 29. 11. 2026): pomalé přiblížení během každého aktu (např. 1.05)
+      if (st.push) tl.fromTo(cam, { ps: 1 }, { ps: st.push, duration: Math.max(0.5, a.end - a.start), ease: 'sine.inOut', immediateRender: false }, a.start);
       if (st.camera === 'whip' || st.camera === 'drift' || st.camera === 'flip') {
         // pomalé přiblížení během aktu (push-in)
         tl.fromTo(cam, { s: 1 }, { s: st.camera === 'drift' ? 1.012 : 1.018, duration: Math.max(0.5, a.end - a.start), ease: 'power1.inOut', immediateRender: false }, a.start);
       }
       if (st.camera === 'drift') tl.fromTo(cam, { y: 14 }, { y: -14, duration: Math.max(0.5, a.end - a.start), ease: 'sine.inOut', immediateRender: false }, a.start);
     });
+    // style.punch = ['věta:2', …]: rychlé přiblížení o 7 % a návrat s doběhem (zoom na klíčové slovo, „pořád se něco děje“)
+    if (Array.isArray(st.punch)) st.punch.forEach(r => tl.fromTo(cam, { pz: 1.07 }, { pz: 1, duration: 0.7, ease: 'expo.out', immediateRender: false }, TR(r)));
     if (st.camera === 'punch') {
       // „úder“ kamery ve chvíli, kdy naskočí velké číslo nebo slovo: přiblížení a pružný návrat (elastic.out)
       const hits = [];
@@ -395,6 +399,7 @@ function makeCamera(st, V) {
   return function (t) {
     if (!tl) build(); tl.seek(t, false);
     // swipe: posun o celou viditelnou šířku scény (900), předchozí akt kreslí motor o šířku vlevo; rozmazání nejsilnější uprostřed
+    if (st.push || Array.isArray(st.punch)) cam.s = cam.ps * cam.pz;
     if (swipe) { const p = cam.p; cam.x = p > 0 && p < 1 ? 900 * (1 - p) : 0; cam.blur = st.camera === 'swipe-blur' && p > 0 && p < 1 ? 70 * 4 * p * (1 - p) : 0; }
     window.CAM = cam; return cam;
   };

@@ -23,7 +23,7 @@ function facts(spec) {
 }
 function build(spec) {
   const script = { title: spec.title, format: 'short', layout: spec.style && spec.style.captions === 'top' ? 'top' : undefined, voice: (spec.voice || process.env.VOICE) === 'ours' ? OURS : VOICE, timing: TIMING,
-    acts: spec.acts.map(a => ({ id: a[0], lines: a.slice(1) })), lines: spec.lines, sfx: spec.sfx, bed: spec.bed };
+    acts: spec.acts.map(a => ({ id: a[0], lines: a.slice(1) })), lines: spec.lines, sfx: spec.sfx, bed: spec.bed, typing: spec.typing };
   const fl = facts(spec), blocks = fs.readFileSync(path.join(__dirname, 'blocks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ride.js'), 'utf8');
   const head = ["'use strict';", '// SCÉNY krátkého videa „' + spec.title + '“. ' + (spec.about || ''),
     '// Soubor je vyrobený z popisu v series/ (node series/make.js), neupravuj ho ručně.',
