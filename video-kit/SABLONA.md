@@ -576,3 +576,16 @@ Kamera mezi kapitolami jen pomalu dotáčí (`orbitDur: 3`, malé úhly `orbit`)
 - Háčky podle typů, které podle zdrojů o krátkých videích fungují: bolest a identita („Stuck at the same bike split?“),
   proti proudu, ale podložené videem („More easy miles won't raise your ceiling.“), konkrétní jednoduchost („Four minutes,
   four times.“). Proti proudu jen to, co video opravdu dokáže.
+
+## 18. Lekce z výsledků (stav 29. 11. 2026)
+
+Pravidla z rozborů zveřejněných reelsů (skill `/post-mortem`). Zapisují se jen se souhlasem autora. Dokud za pravidlem
+není aspoň 5 reelsů, je to odhad, ne zjištění.
+
+- **Trénink jako kartička k uložení** (z reelu „3 sessions VO2 max“, 35 tis. zhlédnutí, asi 25× nad normálem; zatím odhad):
+  konkrétní trénink s čísly přímo na obrazovce (`workoutCard`: 20/10 × 8, 4 × 4 min, 30/15 × 13 × 3), který si lidi uloží
+  na později. Ten reel měl 4,2 % uložení a 1,8 % sdílení.
+- **Číslo v první větě, úvod co nejkratší** (tamtéž; zatím odhad): během 5s úvodu odešla polovina lidí, míra přeskočení
+  40,8 %. Slib s číslem patří do první vteřiny („Plus 8.7% VO2 max in 10 weeks…“), ne až na konec úvodu.
+- **Na konci otázka pro komentáře** (tamtéž, 0 komentářů; zatím odhad): do výzvy na konci přidat krátkou otázku
+  („Which one do you do?“) vedle „Send this to…“ a „follow“.
