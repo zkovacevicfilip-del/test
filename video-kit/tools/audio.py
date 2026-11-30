@@ -29,7 +29,8 @@ for key, l in tl["lines"].items():
         w = (env - 1) / (g - 1) if g > 1 else env * 0   # omezení špiček jen tam, kde se zesiluje (mimo první slovo věta beze změny)
         a = (a + (pk * np.tanh(a * env / pk) - a) * w).astype(np.float32)
     i = int(l["start"] * SR); vo[i:i + len(a)] += a[: n - i]
-vo *= 0.89 / np.abs(vo).max()
+SILENT = np.abs(vo).max() < 1e-6     # video bez hlasu (jen zvuky, 30. 11. 2026)
+if not SILENT: vo *= 0.89 / np.abs(vo).max()
 rng = np.random.default_rng(3); fx = np.zeros(n, dtype=np.float32)
 def whoosh(t0, dur=0.55, gain=0.055):
     m = int(dur * SR); x = rng.standard_normal(m).astype(np.float32)
@@ -96,13 +97,55 @@ def swoosh(d=0.7, g=0.16):
 def bell(g=0.12):
     t = T(1.6); x = sum(a * np.sin(2 * np.pi * 880 * r * t) * np.exp(-t * dcy) for r, a, dcy in [(1, 1, 2.2), (2.76, 0.5, 3.5), (5.4, 0.25, 5), (8.93, 0.12, 7)])
     return (x / 1.9 * np.minimum(1, t / 0.003) * g).astype(np.float32)
-KINDS = {"pop": pop, "ding": ding, "click": click, "impact": impact, "shimmer": shimmer, "bass": bass, "flash": flash, "type": type_, "mouth": mouth, "swoosh": swoosh, "bell": bell}
+# zvuky pro video „rychlost se každou sekundu zdvojnásobí“ (autor 30. 11. 2026, bez hlasu; syntetizované): tick = tiknutí hodin
+# při každém zdvojení, boom = nadzvukový třesk (dvojitý úder N-vlny a dunění), pass = průjezd s Dopplerovým poklesem tónu
+# (hz = tón motoru, roar = šum; vrchol v čase at), horn = troubení vlaku s poklesem tónu, crackle = praskání ohně, glitch = přetížený displej
+def tick(g=0.2):
+    t = T(0.07); x = np.sin(2 * np.pi * 2400 * t) * np.exp(-t * 95) + 0.6 * np.sin(2 * np.pi * 3900 * t) * np.exp(-t * 130) + 0.4 * np.sin(2 * np.pi * 190 * t) * np.exp(-t * 60)
+    x[: int(0.003 * SR)] += rng.standard_normal(int(0.003 * SR)) * 0.8; return (x * np.minimum(1, t / 0.0008) * g / 1.6).astype(np.float32)
+def lowpass(x, hz):
+    X = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR); X *= 1 / (1 + (fr / hz) ** 4); return np.fft.irfft(X, len(x))
+def boom(g=0.55):
+    out = np.zeros(int(2.4 * SR))
+    for t0, a in [(0.0, 1.0), (0.11, -0.85)]:                         # N-vlna: přetlak a podtlak = „ba-bum“
+        t = T(0.5); body = np.sin(2 * np.pi * (48 + 30 * np.exp(-t * 18)) * t) * np.exp(-t * 7)
+        crack = lowpass(rng.standard_normal(len(t)), 1800) * np.exp(-t * 70) * 2.2; i = int(t0 * SR); out[i:i + len(t)] += a * (body + crack) * np.minimum(1, t / 0.0015)
+    t = T(2.2); rumble = lowpass(rng.standard_normal(len(t)), 140) * np.exp(-t * 1.6) * np.minimum(1, t / 0.05) * 3; i = int(0.05 * SR); out[i:i + len(t)] += rumble[: len(out) - i]
+    return (out / np.abs(out).max() * g).astype(np.float32)
+def pass_(d=1.4, hz=170, roar=0.5, g=0.22):
+    t = T(d); c = d / 2; f = hz * (1 + 0.13 * np.tanh(-(t - c) / 0.14)); ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = sum(np.sin(ph * k) / k for k in range(1, 6)); nz = rng.standard_normal(len(t)); X = np.fft.rfft(nz); fr = np.fft.rfftfreq(len(t), 1 / SR)
+    X *= np.exp(-((np.log(fr + 1) - np.log(1100)) / 0.9) ** 2); nz = np.fft.irfft(X, len(t)); nz /= np.abs(nz).max() + 1e-9
+    env = 1 / (1 + ((t - c) / 0.2) ** 2); env *= np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.1)
+    x = (tone / np.abs(tone).max() * (1 - 0.6 * roar) + nz * roar) * env; return (x / (np.abs(x).max() + 1e-9) * g).astype(np.float32)
+def horn(d=1.6, g=0.15):
+    t = T(d); c = d / 2; k = 1 + 0.09 * np.tanh(-(t - c) / 0.16); x = np.zeros(len(t))
+    for f0 in (311.1, 370.0):
+        ph = 2 * np.pi * np.cumsum(f0 * k) / SR; x += sum(np.sin(ph * h) / h for h in range(1, 7))
+    env = np.minimum(1, t / 0.06) * np.minimum(1, (d - t) / 0.25) * (0.35 + 0.65 / (1 + ((t - c) / 0.35) ** 2)); return (x / np.abs(x).max() * env * g).astype(np.float32)
+def crackle(d=2.0, g=0.12):
+    m = int(d * SR); x = lowpass(rng.standard_normal(m), 700) * 0.35
+    for _ in range(int(d * 70)):
+        i = int(rng.random() * (m - 600)); b = rng.standard_normal(400) * np.exp(-np.arange(400) / 40) * (0.3 + rng.random()); x[i:i + 400] += b
+    e = np.minimum(1, np.arange(m) / (0.15 * SR)) * np.minimum(1, (m - np.arange(m)) / (0.3 * SR)); return (x / np.abs(x).max() * e * g).astype(np.float32)
+def glitch(d=0.5, g=0.14):
+    out = np.zeros(int(d * SR)); i = 0
+    while i < len(out) - int(0.04 * SR):
+        L_ = int((0.02 + 0.03 * rng.random()) * SR); t = np.arange(L_) / SR; f = 500 + 2200 * rng.random()
+        out[i:i + L_] += np.sign(np.sin(2 * np.pi * f * t)) * 0.6; i += L_ + int(0.012 * SR * rng.random())
+    out = np.round(out * 6) / 6; return (out * g).astype(np.float32)
+KINDS = {"pop": pop, "ding": ding, "click": click, "impact": impact, "shimmer": shimmer, "bass": bass, "flash": flash, "type": type_, "mouth": mouth, "swoosh": swoosh, "bell": bell,
+         "tick": tick, "boom": boom, "pass": pass_, "horn": horn, "crackle": crackle, "glitch": glitch}
+import inspect
 for e in sc.get("sfx", []) or []:
-    t0 = tref(e["at"])
-    if e["kind"] == "riser": add(t0 - 1.3, riser())      # riser končí přesně v čase at
-    elif e["kind"] == "metal": add(t0 - 1.2, metal())    # kovový riser taky končí v čase at
-    elif e["kind"] == "swoosh": add(t0 - 0.35, swoosh()) # vrchol šustnutí v čase at (zoom)
-    else: add(t0, KINDS[e["kind"]]())
+    t0 = tref(e["at"]) if isinstance(e["at"], str) else float(e["at"])
+    fn = KINDS.get(e["kind"]) or {"riser": riser, "metal": metal}[e["kind"]]
+    kw = {k: e[k] for k in ("g", "d", "hz", "roar") if k in e and k in inspect.signature(fn).parameters}
+    x = fn(**kw); d = len(x) / SR
+    if e["kind"] in ("riser", "metal"): add(t0 - d, x)               # riser končí přesně v čase at
+    elif e["kind"] == "swoosh": add(t0 - d / 2, x)                     # vrchol šustnutí v čase at (zoom)
+    elif e["kind"] in ("pass", "horn"): add(t0 - d / 2, x)             # průjezd: nejhlasitěji (míjení) v čase at
+    else: add(t0, x)
 # "typing": true = tiché cvaknutí klávesy u každého titulku (kromě vět bez titulků)
 if sc.get("typing"):
     for key, l in tl["lines"].items():
@@ -136,5 +179,25 @@ if bedk:
     bed *= sm * 0.42
     fade = int(0.6 * SR); bed[-fade:] *= np.linspace(1, 0, fade)
 for a in tl["acts"][1:]: whoosh(a["start"], gain=0.09 if (sc.get("sfx") or bedk) else 0.055)
-sf.write(WORK + "/audio.wav", np.clip(vo + fx + bed, -1, 1), SR)
+# vítr (autor 30. 11. 2026, video bez hlasu): "wind": [{"at": "s3:0", "lvl": 0.5, "hz": 900, "rum": 0.2, "drone": 0}, …], mezi body plynule.
+# lvl = hlasitost 0–1, hz = výška šumu (čím rychleji, tím výš), rum = hluboké dunění, drone = tiché hučení (vesmír, bez vzduchu)
+wind = np.zeros(n, dtype=np.float32)
+if sc.get("wind"):
+    pts = sorted(((tref(p["at"]) if isinstance(p["at"], str) else float(p["at"])), p) for p in sc["wind"])
+    tt = np.arange(n) / SR; xs = [q[0] for q in pts]
+    lane = lambda k, dv=0.0: np.interp(tt, xs, [float(q[1].get(k, dv)) for q in pts]).astype(np.float32)
+    lvl, hz, rum, drn = lane("lvl"), lane("hz", 800), lane("rum"), lane("drone")
+    base = rng.standard_normal(n).astype(np.float32); X = np.fft.rfft(base); fr = np.fft.rfftfreq(n, 1 / SR); mix = np.zeros(n, np.float32); wsum = np.zeros(n, np.float32)
+    for fc in [150, 260, 450, 800, 1400, 2500, 4400, 7800]:
+        band = np.fft.irfft(X * np.exp(-((np.log(fr + 1) - np.log(fc)) / 0.35) ** 2), n).astype(np.float32); band /= np.sqrt((band ** 2).mean()) + 1e-9
+        w = np.exp(-((np.log(fc) - np.log(np.maximum(hz, 60))) / 0.6) ** 2).astype(np.float32); mix += band * w; wsum += w
+    mix /= wsum + 1e-6
+    gust = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * (fr < 1.5), n).astype(np.float32); gust = 1 + 0.25 * gust / (np.abs(gust).max() + 1e-9)
+    low = np.fft.irfft(X * (1 / (1 + (fr / 90) ** 4)), n).astype(np.float32); low /= np.sqrt((low ** 2).mean()) + 1e-9
+    drone = (np.sin(2 * np.pi * 55 * tt) + 0.6 * np.sin(2 * np.pi * 82.4 * tt) + 0.3 * np.sin(2 * np.pi * 110.3 * tt)) * (0.8 + 0.2 * np.sin(2 * np.pi * 0.3 * tt))
+    wind = (0.075 * lvl * mix * gust + 0.06 * rum * low + 0.05 * drn * drone).astype(np.float32)
+mixed = vo + fx + bed + wind
+if SILENT:   # bez hlasu: celé video na hlasitost jako ostatní (asi −19 dB RMS), špičky měkce omezené
+    r = np.sqrt((mixed ** 2).mean()) + 1e-9; mixed = mixed * (10 ** (-19 / 20) / r); mixed = 0.95 * np.tanh(mixed / 0.95)
+sf.write(WORK + "/audio.wav", np.clip(mixed, -1, 1), SR)
 print(f"zvuk {n / SR:.1f} s, přechodů {len(tl['acts']) - 1}" + (f", efektů {len(sc.get('sfx') or [])}" if sc.get("sfx") else "") + (f", podkres {bedk}" if bedk else ""))

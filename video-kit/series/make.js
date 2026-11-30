@@ -22,8 +22,8 @@ function facts(spec) {
   return (spec.facts ? spec.facts(P) : []).map(f => ({ label: f[0], calc: f[1], shown: f[2], tol: f[3], ok: Math.abs(f[1] - f[2]) <= f[3] }));
 }
 function build(spec) {
-  const script = { title: spec.title, format: 'short', layout: spec.style && spec.style.captions === 'top' ? 'top' : undefined, voice: (spec.voice || process.env.VOICE) === 'ours' ? OURS : VOICE, timing: TIMING,
-    acts: spec.acts.map(a => ({ id: a[0], lines: a.slice(1) })), lines: spec.lines, sfx: spec.sfx, bed: spec.bed, typing: spec.typing };
+  const script = { title: spec.title, format: 'short', layout: spec.style && spec.style.captions === 'top' ? 'top' : undefined, voice: (spec.voice || process.env.VOICE) === 'ours' ? OURS : VOICE, timing: Object.assign({}, TIMING, spec.timing || {}),
+    acts: spec.acts.map(a => ({ id: a[0], lines: a.slice(1) })), lines: spec.lines, sfx: spec.sfx, bed: spec.bed, typing: spec.typing, wind: spec.wind };
   const fl = facts(spec), blocks = fs.readFileSync(path.join(__dirname, 'blocks.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'ride.js'), 'utf8');
   const head = ["'use strict';", '// SCÉNY krátkého videa „' + spec.title + '“. ' + (spec.about || ''),
     '// Soubor je vyrobený z popisu v series/ (node series/make.js), neupravuj ho ručně.',

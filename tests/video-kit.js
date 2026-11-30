@@ -269,6 +269,10 @@ ok("stránka motoru nemá skript přímo v HTML", !/<script(?![^>]*\bsrc=)[^>]*>
     ok("zvuk: punch zesílí jen první slovo, nové zvuky (bass, metal, flash, mouth, swoosh, bell) a klávesnice u titulků zazní ve svůj čas", pu.status === 0, (pu.stdout + pu.stderr).trim());
     const vt = spawnSync(py, [path.join(__dirname, "variant-timeline.py"), path.join(KIT, "tools/variant_timeline.py")], { encoding: "utf8" });
     ok("varianty pro trial reels: háček se vejde, další věta se posune jen do volného místa, zrychlení nejvýš 1,15×", vt.status === 0, (vt.stdout + vt.stderr).trim());
+    const sv = spawnSync(py, [path.join(__dirname, "silent-video.py"), path.join(KIT, "tools")], { encoding: "utf8" });
+    ok("video bez hlasu: ticho dané délky bez znaků ElevenLabs, akty přesně za sebou, časy titulků zadané číslem", sv.status === 0, (sv.stdout + sv.stderr).trim());
+    const as = spawnSync(py, [path.join(__dirname, "audio-silent.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });
+    ok("zvuk bez hlasu: tick, nadzvukový třesk a průjezd ve svůj čas, vítr s rychlostí sílí, celkem asi −19 dB bez ořezu", as.status === 0, (as.stdout + as.stderr).trim());
     const fx = spawnSync(py, [path.join(__dirname, "audio-sfx.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });
     ok("zvuk: efekty zazní ve svůj čas, rytmus vyplní ticho, ale zůstane aspoň 10 dB pod hlasem a nic se neořízne", fx.status === 0, (fx.stdout + fx.stderr).trim());
   } else console.log("- test ořezu hlasu přeskočen (chybí python s numpy, spusť bash video-kit/build.sh setup)");

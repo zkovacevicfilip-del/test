@@ -97,12 +97,16 @@ def ours(i, key):
 
 gen = {"elevenlabs": eleven, "kokoro": kokoro, "ours": ours}[vo["provider"]]
 if vo["provider"] == "ours":
-    todo = [k for k in keys if not (k in old and old[k]["text"] == sc["lines"][k]["say"] and os.path.exists(f"{out_dir}/{k}.wav"))]
+    todo = [k for k in keys if sc["lines"][k].get("silent") is None and not (k in old and old[k]["text"] == sc["lines"][k]["say"] and os.path.exists(f"{out_dir}/{k}.wav"))]
     if todo: ours_batch(todo)
 CAP = sc.get("timing", {}).get("max_pause")   # nejdelší pauza uvnitř věty v sekundách (nepovinné)
 lines, chars, sr = [], 0, 44100
 for i, key in enumerate(keys):
-    text = sc["lines"][key]["say"]; wav = f"{out_dir}/{key}.wav"
+    text = sc["lines"][key].get("say", ""); wav = f"{out_dir}/{key}.wav"
+    # věta bez hlasu (video jen se zvuky, autor 30. 11. 2026): "silent": délka v sekundách → ticho, nic se negeneruje ani neplatí
+    if sc["lines"][key].get("silent") is not None:
+        sr = 44100; a = np.zeros(int(round(float(sc["lines"][key]["silent"]) * sr)), np.float32); sf.write(wav, a, sr)
+        lines.append({"key": key, "text": text, "dur": round(len(a) / sr, 3), "silent": True}); print(f"{key:10s} {len(a)/sr:5.2f} s  ticho", flush=True); continue
     lv = sc["lines"][key].get("voice") or None   # věta se znovu namluví i při změně jejího nastavení hlasu
     if key in old and old[key]["text"] == text and old[key].get("voice") == lv and os.path.exists(wav):
         a, sr = sf.read(wav, dtype="float32"); note = "beze změny"

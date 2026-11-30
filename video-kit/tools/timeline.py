@@ -11,14 +11,17 @@ for ai, act in enumerate(sc["acts"]):
     a_start = t - (LEAD if ai == 0 else GAP_ACT / 2)
     for ki, key in enumerate(act["lines"]):
         d, aw, out, pos = dur[key], WORDS[key], [], 0
-        for c in sc["lines"][key]["chunks"]:
+        fixed = False
+        for c in sc["lines"][key].get("chunks", []):
             text, anchor = (c, None) if isinstance(c, str) else (c[0], c[1])
+            # čas zadaný číslem (věta bez hlasu, 30. 11. 2026): sekundy od začátku věty
+            if isinstance(anchor, (int, float)) and not isinstance(anchor, bool): out.append([text, float(anchor)]); fixed = True; continue
             cands = [x.upper() for x in (anchor.split("|") if anchor else [re.sub(r"[^A-Za-z']", "", text.split()[0])])]
             if not cands[0]: sys.exit(f"script.json: titulek „{text}“ (věta {key}) nezačíná slovem. Přidej kotvu: [\"{text}\", \"SLOVO\"] = první slovo, jak ho zapíše přepis.")
             j = next((k for k in range(pos, len(aw)) if aw[k][0].upper() in cands), None)
             if j is None: bad.append(f"{key}: titulek „{text}“ – slovo {'|'.join(cands)} není v přepisu ({' '.join(w[0] for w in aw)})"); out.append([text, None])
             else: out.append([text, max(0.0, aw[j][1] - 0.09)]); pos = j + 1
-        if out[0][1] is None or out[0][1] > 0.25: out[0][1] = 0.0
+        if out and not fixed and (out[0][1] is None or out[0][1] > 0.25): out[0][1] = 0.0
         for i, o in enumerate(out):          # nenalezené dopočítat mezi sousedy
             if o[1] is None:
                 nxt = next((k for k in range(i + 1, len(out)) if out[k][1] is not None), None)
