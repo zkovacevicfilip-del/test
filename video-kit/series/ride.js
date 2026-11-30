@@ -32,6 +32,8 @@ function scene3d(cfg, state, between) {
     if (look) { R3.env = K.makeOutdoor(cfg.road || {}, st.look); st.world.add(R3.env.group); }
     const riders = {}; for (const id in cfg.riders) { const r = cfg.riders[id], m = K.makeRider(r.kit || 'white', r.over); m.root.position.z = r.z || 0; st.world.add(m.root); riders[id] = m; }
     R3.st = st; R3.road = road; R3.riders = riders;
+    // světy pro video „doubled speed“ (30. 11. 2026): prostředí, vozidla a efekty z engine/worlds3d.mjs, přepínané stavem state.world
+    if (cfg.worlds) R3.worlds = K.makeWorlds(st, { road, env: R3.env }, cfg.worlds === true ? {} : cfg.worlds);
   }
   const st = R3.st, cm = window.CAM || {};
   // kamera styl 'orbit': 3D kamera objede bod pohledu kolem svislé osy o úhel cm.o (plynulý pohyb do strany)
@@ -39,6 +41,7 @@ function scene3d(cfg, state, between) {
   { const P = cfg.cam.pos, Lk = cfg.cam.look, o = cm.o || 0, dx = P[0] - Lk[0], dz = P[2] - Lk[2], co = Math.cos(o), so = Math.sin(o);
     st.cam.position.set(Lk[0] + dx * co + dz * so, P[1], Lk[2] - dx * so + dz * co); st.cam.lookAt(...Lk); }
   R3.road.update(state.dist || 0); if (R3.env) R3.env.update(state.dist || 0); st.world.rotation.z = (state.slope || 0) * Math.PI / 180;
+  if (R3.worlds) R3.worlds.update(Object.assign({ dist: state.dist || 0, t: state.t || 0 }, state.world || {}));
   for (const id in R3.riders) { const m = R3.riders[id], s = state.riders[id] || {}; m.root.visible = s.hide !== true; m.root.position.x = s.x || 0; m.root.rotation.y = s.dir < 0 ? Math.PI : 0; m.update(s); }
   // 3D obraz 1:1 na obrazovku (scény se kreslí ve zvětšení ZOOM kolem 540, 905, proto zpětný přepočet)
   // cm.blur (swipe s rozmazáním): rozmazání pohybem, obraz víckrát s posunem
@@ -47,6 +50,17 @@ function scene3d(cfg, state, between) {
   const gr = typeof STYLE !== 'undefined' && STYLE.grade;
   const one = x => { if (b < 1) { ctx.drawImage(st.canvas, x, Y, Wv, Hv); return; } const g = ctx.globalAlpha; for (let k = 0; k < 7; k++) { ctx.globalAlpha = g / (k + 1); ctx.drawImage(st.canvas, x + (k / 6 - 0.5) * b, Y, Wv, Hv); } ctx.globalAlpha = g; };
   const put = () => { if (gr) ctx.filter = `saturate(${gr.sat || 1}) contrast(${gr.con || 1})`; one(X); ctx.filter = 'none'; };
+  // rozmazání pozadí rychlostí (state.bgBlur, video „doubled speed“): dx = šmouha do strany v px, zoom = paprsky od bodu (cx, cy);
+  // jen první průchod (silnice a svět), jezdec zůstane ostrý
+  const bb = state.bgBlur, putBg = () => {
+    if (!bb || (!(bb.dx > 1) && !(bb.zoom > 0.002))) { put(); return; }
+    if (gr) ctx.filter = `saturate(${gr.sat || 1}) contrast(${gr.con || 1})`; const g0 = ctx.globalAlpha, N = 9, cx = bb.cx ?? 540, cy = bb.cy ?? 905;
+    for (let k = 0; k < N; k++) { const u = k / (N - 1) - 0.5; ctx.save(); ctx.globalAlpha = g0 / (k + 1);
+      if (bb.zoom > 0.002) { const sc = 1 + bb.zoom * (u + 0.5); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy); }
+      ctx.drawImage(st.canvas, X + (bb.dx > 1 ? u * bb.dx : 0), Y, Wv, Hv); ctx.restore(); }
+    ctx.globalAlpha = g0; ctx.filter = 'none'; };
+  // bod světa → bod ve scéně (pro 2D efekty u jezdce), platí po vykreslení tohoto snímku
+  R3.project = (x, y, z) => { const v = new K.THREE.Vector3(x, y, z).project(st.cam); return [X + (v.x + 1) / 2 * Wv, Y + (1 - v.y) / 2 * Hv]; };
   // dva průchody: silnice (se stíny jezdců), pak proudnice (between), pak jezdci, aby proudnice byly nad silnicí a za jezdci
   // video „3 tipy“: plocha jezdce zepředu. state.sil = { id, k: síla 0 až 1, ghost: stav jezdce „předtím“ }: jezdec se nejdřív
   // vykreslí v poloze předtím do zvláštního plátna, pak ve skutečné poloze; ušetřená plocha (předtím minus teď) se vyšrafuje
@@ -56,7 +70,7 @@ function scene3d(cfg, state, between) {
     m.update(Object.assign({}, state.riders[sil.id], sil.ghost)); st.world.updateMatrixWorld(true); st.render(0);
     g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, R3.g1.width, R3.g1.height); g.drawImage(st.canvas, 0, 0); m.update(state.riders[sil.id]);
   }
-  st.world.updateMatrixWorld(true); st.render(2); put(); if (between) between(); st.render(0); put();
+  st.world.updateMatrixWorld(true); st.render(2); putBg(); if (between) between(); st.render(0); put();
   if (sil) {
     const g1 = R3.g1.getContext('2d'), g2 = R3.g2.getContext('2d'), W2 = R3.g1.width, H2 = R3.g1.height;
     g2.globalCompositeOperation = 'source-over'; g2.clearRect(0, 0, W2, H2); g2.drawImage(st.canvas, 0, 0);
@@ -622,7 +636,7 @@ function chipPop(t, at, out, text, x, y, c, size) {
   txt(text, 0, fs * 0.36, { size: fs, w: 800, ls: 1, c: '#ffffff' }); ctx.restore();
 }
 // záblesk při přechodu (zvuk „flash“): bílá vrstva, která za 0,25 s zmizí
-function flashFX(t, at) { const u = (t - at) / 0.25; if (u < 0 || u > 1) return; ctx.save(); ctx.globalAlpha = 0.55 * (1 - u) * (1 - u); ctx.fillStyle = '#ffffff'; ctx.fillRect(-400, -400, 1900, 2800); ctx.restore(); }
+function flashFX(t, at, k) { const u = (t - at) / 0.25; if (u < 0 || u > 1) return; ctx.save(); ctx.globalAlpha = (k == null ? 0.55 : k) * (1 - u) * (1 - u); ctx.fillStyle = '#ffffff'; ctx.fillRect(-400, -400, 1900, 2800); ctx.restore(); }
 // karta „kam jdou watty“: dva díly jednoho pruhu (vzduch fialově, valení šedě), díly se plní od at
 // o = { y0, from, to, out, title, air: podíl 0–1, at, sub }
 function splitCard(t, o) {
@@ -748,4 +762,111 @@ function ctaProfile(t, o) {
   ctx.fillStyle = CTA_FIELD; ctx.beginPath(); ctx.roundRect(X + 460, Y + 230, 400, 86, 22); ctx.fill(); txt('Message', X + 660, Y + 287, { size: 36, w: 800 });
   ctaTap(t, o.ftap, X + 392, Y + 273);
 }
+// video „doubled speed“ (autor 30. 11. 2026): konec jako MKP Bikes – věta, logo wattIF a černá karta „click the link in bio“
+// logo wattIF: „watt“ šedě, „IF“ fialově, písmo Unbounded (stejně jako icons/wattif.svg a profil na Instagramu)
+function wattifLogo(x, y, size, a, s) { rich([['watt', C.ink], ['IF', C.pu]], x, y, { size, w: 800, f: F.U, ls: -size * 0.03, a: a == null ? 1 : a, s: s == null ? 1 : s }); }
+// konec jako MKP: menší věta, velká fialová věta (1–2 řádky) a pod ní logo wattIF s podtitulkem
+function ctaMKP(t, o) {
+  screenUI(() => {
+    { const g = ctx.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, 'rgba(12,13,15,0.78)'); g.addColorStop(0.6, 'rgba(12,13,15,0.45)'); g.addColorStop(1, 'rgba(12,13,15,0)'); ctx.save(); ctx.globalAlpha *= clamp((t - o.at + 0.2) / 0.4); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1000); ctx.restore(); }
+    const p1 = pop(t, o.at, null, 0.5); if (p1.a > 0) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 20; const f1 = fit(o.small, { size: 46, w: 800, f: F.I, ls: -0.5 }, 960); txt(o.small, 540, o.y + p1.dy, Object.assign({}, f1, { c: '#ffffff', a: p1.a })); ctx.restore(); }
+    o.big.forEach((s, j) => { const p = popS(t, o.bigAt + 0.18 * j, null, 0.55); if (p.a <= 0) return; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; const fb = fit(s, { size: 84, w: 800, f: F.U, ls: -3 }, 960); txt(s, 540, o.y + 112 + j * 98 + p.dy, Object.assign({}, fb, { c: C.pu, a: p.a, s: p.s })); ctx.restore(); });
+    const pl = popS(t, o.logoAt, null, 0.6); if (pl.a > 0) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; wattifLogo(540, o.y + 112 + o.big.length * 98 + 92, 88, pl.a, pl.s);
+      if (o.tag) txt(o.tag, 540, o.y + 112 + o.big.length * 98 + 150, { size: 30, w: 700, c: '#ffffff', a: pl.a }); ctx.restore(); }
+  });
+}
+// černá závěrečná karta (jako MKP): logo, ikona Instagramu a „CLICK THE LINK IN BIO“ se šipkami dolů, které poskakují
+function endCardBio(t, o) {
+  screenUI(() => {
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 1080, 1920);
+    const pl = popS(t, o.at + 0.1, null, 0.6); if (pl.a > 0) { wattifLogo(540, 860, 150, pl.a, pl.s); txt(o.tag || '', 540, 950, { size: 34, w: 700, c: C.muted, a: pl.a }); }
+    const pb = pop(t, o.at + 0.55, null, 0.5); if (pb.a <= 0) return;
+    ctx.save(); ctx.globalAlpha *= pb.a; ctx.translate(0, pb.dy);
+    const ix = 540, iy = 1330; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.roundRect(ix - 34, iy - 34, 68, 68, 20); ctx.stroke(); ctx.beginPath(); ctx.arc(ix, iy, 15, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ix + 21, iy - 21, 4.5, 0, 7); ctx.fill();
+    txt('CLICK THE LINK', 540, 1452, { size: 46, w: 800, ls: 3, c: '#ffffff' }); txt('IN BIO', 540, 1512, { size: 46, w: 800, ls: 3, c: '#ffffff' });
+    for (const x of [205, 875]) { const b = 14 * Math.abs(Math.sin((t - o.at) * Math.PI * 1.6)); ctx.strokeStyle = C.pu; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, 1410 + b); ctx.lineTo(x, 1500 + b); ctx.moveTo(x - 26, 1474 + b); ctx.lineTo(x, 1502 + b); ctx.lineTo(x + 26, 1474 + b); ctx.stroke(); }
+    ctx.restore();
+  });
+}
 // ---------- /KONEC VIDEA ----------
+
+// ---------- VIDEO „WHAT IF YOUR SPEED DOUBLED EVERY SECOND“ (autor 30. 11. 2026, bez hlasu, podle MKP Bikes a stillgrowingtv) ----------
+// Všechno v souřadnicích obrazovky 1080 × 1920 (screenUI zruší zvětšení scény ZOOM), kamera tu není.
+function screenUI(fn) { ctx.save(); ctx.translate(540, 905); ctx.scale(1 / ZOOM, 1 / ZOOM); ctx.translate(-540, -905); fn(); ctx.restore(); }
+const fmtN = v => Math.round(v).toLocaleString('en-US');
+// cyklocomputer nahoře (varianta 3, autor 30. 11. 2026): vlevo rychlost, vpravo watty, které by to stálo; nahoře stopky a „×2“.
+// o = { from, out, at: [časy zdvojení, první = objevení], v: [km/h], R: [{ w } | { glitch } | { mach: '1.6' } | { zero }] }
+function speedComputer(t, o) {
+  const p = popS(t, o.from, o.out, 0.5); if (p.a <= 0) return; let i = 0; while (i + 1 < o.at.length && t >= o.at[i + 1]) i++;
+  const lt = t - o.at[i], k = i ? tw(t, o.at[i], 0.32, E.quint) : 1, bump = 1 + 0.12 * Math.exp(-Math.max(0, lt) * 9) * (i ? 1 : 0);
+  const X0 = 150, X1 = 930, Y0 = 196, Y1 = 500, CX = 540;
+  screenUI(() => {
+    ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(CX, (Y0 + Y1) / 2 + p.dy); ctx.scale(p.s, p.s); ctx.translate(-CX, -(Y0 + Y1) / 2);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 10; ctx.fillStyle = 'rgba(16,17,19,0.88)'; ctx.beginPath(); ctx.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 40); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 40); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(CX - 1, Y0 + 96, 2, Y1 - Y0 - 130);
+    // stopky (0:00 … 0:11) a „×2“, které při zdvojení poskočí
+    txt('0:' + String(i).padStart(2, '0'), X0 + 44, Y0 + 62, { size: 30, w: 800, f: F.U, align: 'left', c: C.ink });
+    ctx.save(); ctx.fillStyle = C.pu; ctx.beginPath(); ctx.arc(X0 + 30, Y0 + 51, 6, 0, 7); ctx.globalAlpha *= 0.5 + 0.5 * Math.cos(t * Math.PI * 2 / 1.25); ctx.fill(); ctx.restore();
+    const xb = X1 - 84, yb = Y0 + 52, bs = 1 + 0.35 * Math.exp(-Math.max(0, lt) * 7) * (i ? 1 : 0);
+    ctx.save(); ctx.translate(xb, yb); ctx.scale(bs, bs); ctx.fillStyle = C.pu; ctx.beginPath(); ctx.roundRect(-44, -24, 88, 48, 24); ctx.fill(); txt('×2', 0, 12, { size: 30, w: 800, f: F.U, c: '#ffffff' }); ctx.restore();
+    // rychlost (počítá nahoru z minulé hodnoty)
+    const v = i ? lerp(o.v[i - 1], o.v[i], k) : o.v[0], vs = fmtN(v), LX = (X0 + CX) / 2;
+    const fv = fit(vs, { size: 116, w: 800, f: F.U, ls: -4 }, 320);
+    ctx.save(); ctx.translate(LX, Y0 + 196 - fv.size * 0.35); ctx.scale(bump, bump); ctx.translate(-LX, -(Y0 + 196 - fv.size * 0.35)); txt(vs, LX, Y0 + 196, Object.assign({}, fv, { c: '#ffffff' })); ctx.restore();
+    txt('KM/H', LX, Y0 + 252, { size: 24, w: 800, ls: 5, c: C.muted });
+    // vpravo: watty, přetížení, MACH nebo 0 W ve vesmíru
+    const R = o.R[i] || {}, RX = (CX + X1) / 2;
+    if (R.w != null) {
+      const w = i && o.R[i - 1] && o.R[i - 1].w != null ? lerp(o.R[i - 1].w, R.w, k) : R.w, ws = fmtN(w), fw = fit(ws, { size: 92, w: 800, f: F.U, ls: -3 }, 320);
+      txt(ws, RX, Y0 + 190, Object.assign({}, fw, { c: C.pu })); txt('WATTS NEEDED', RX, Y0 + 252, { size: 24, w: 800, ls: 4, c: C.muted });
+    } else if (R.glitch) {
+      if (lt < 0.6) { const r = rng(Math.floor(t * 30) + 7), s = String(Math.floor(r() * 9e6 + 1e6)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), fw = fit(s, { size: 92, w: 800, f: F.U, ls: -3 }, 320);
+        txt(s, RX + (r() - 0.5) * 16, Y0 + 190 + (r() - 0.5) * 10, Object.assign({}, fw, { c: r() < 0.5 ? C.pu : '#ff4d6d' })); }
+      else { const bl = lt < 1.2 ? (Math.floor(lt * 8) % 2 ? 0.35 : 1) : 1, fo = fit('OVERLOAD', { size: 60, w: 800, f: F.U, ls: -2 }, 320); txt('OVERLOAD', RX, Y0 + 184, Object.assign({}, fo, { c: '#ff4d6d', a: bl })); }
+      txt('WATTS NEEDED', RX, Y0 + 252, { size: 24, w: 800, ls: 4, c: C.muted });
+    } else if (R.mach) {
+      const s = 'MACH ' + R.mach, fo = fit(s, { size: 70, w: 800, f: F.U, ls: -2 }, 320); txt(s, RX, Y0 + 188, Object.assign({}, fo, { c: C.pu }));
+      txt('WATTS: OFF THE CHART', RX, Y0 + 252, { size: 22, w: 800, ls: 2, c: C.muted });
+    } else if (R.zero) {
+      txt('0 W', RX, Y0 + 190, { size: 92, w: 800, f: F.U, ls: -3, c: C.pu }); txt('NO AIR IN SPACE', RX, Y0 + 252, { size: 24, w: 800, ls: 4, c: C.muted });
+    }
+    ctx.restore();
+  });
+}
+// srovnání pod cyklocomputerem: parts = [[text, 0|1], …], 1 = zvýrazněno fialovým podkladem (jako titulky v2)
+function compLine(t, at, out, parts, y) {
+  const p = pop(t, at, out, 0.45); if (p.a <= 0) return;
+  screenUI(() => {
+    const fo = { size: 48, w: 800, f: F.I, ls: -0.5 }, ws = parts.map(q => width(q[0], fo) + (q[1] ? 30 : 0)), tot = ws.reduce((a, b) => a + b, 0), sc = Math.min(1, 940 / tot);
+    ctx.save(); ctx.globalAlpha *= p.a; ctx.translate(540, y + p.dy); ctx.scale(sc, sc); let x = -tot / 2;
+    parts.forEach((q, j) => { if (q[1]) { ctx.save(); ctx.fillStyle = C.pu; ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 14; ctx.beginPath(); ctx.roundRect(x, -46, ws[j], 64, 14); ctx.fill(); ctx.restore(); }
+      ctx.save(); if (!q[1]) { ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 2; } txt(q[0], x + (q[1] ? 15 : 0), 0, Object.assign({}, fo, { align: 'left', c: '#ffffff' })); ctx.restore(); x += ws[j]; });
+    ctx.restore();
+  });
+}
+// úvodní text po řádcích: rows = [{ parts: [[text, barva]], size, y, at }], všechny zmizí v out
+function hookRows(t, rows, out) {
+  screenUI(() => rows.forEach(r => { const p = popS(t, r.at, out, 0.55); if (p.a <= 0) return; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 3;
+    const fo = fit(r.parts.map(q => q[0]).join(''), { size: r.size, w: 800, f: F.U, ls: -r.size * 0.04 }, 960);
+    rich(r.parts.map(q => [q[0], COL(q[1])]), 540, r.y + p.dy, Object.assign({}, fo, { a: p.a, s: p.s })); ctx.restore(); }));
+}
+// rychlostní čáry přes obraz: mode 'side' (vodorovně, kamera z boku) nebo 'radial' (od úběžníku cx, cy); k = síla 0–1
+function speedLines(t, o) {
+  if (!(o.k > 0.01)) return; const r = rng(o.seed || 11), N = o.n || 46;
+  screenUI(() => { ctx.save(); ctx.lineCap = 'round';
+    for (let i = 0; i < N; i++) {
+      const a = r(), b = r(), c = r(), d = r(); ctx.globalAlpha = o.k * (0.12 + 0.4 * c); ctx.strokeStyle = o.col || '#ffffff'; ctx.lineWidth = 1.5 + 3 * d;
+      if (o.mode === 'radial') { const ang = a * Math.PI * 2, sp = 900 + 1800 * b, rr = ((d * 1400 + t * sp) % 1400) + 120, len = 60 + rr * 0.35;
+        ctx.beginPath(); ctx.moveTo(o.cx + Math.cos(ang) * rr, o.cy + Math.sin(ang) * rr); ctx.lineTo(o.cx + Math.cos(ang) * (rr + len), o.cy + Math.sin(ang) * (rr + len)); ctx.stroke(); }
+      else { const y = 560 + a * 1100, len = 140 + 360 * b, sp = 2600 + 3200 * c, x = 1080 + len - ((d * 2400 + t * sp) % 2400);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke(); }
+    }
+    ctx.restore(); });
+}
+// barevný okraj obrazu (žár oranžově, záře fialově), k = síla 0–1
+function edgeTint(col, k) { if (!(k > 0.01)) return; screenUI(() => { const g = ctx.createRadialGradient(540, 960, 380, 540, 960, 1150); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, col); ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920); ctx.restore(); }); }
+// rázová vlna při nadzvukovém třesku: dva bílé kruhy se rychle rozšíří od bodu (x, y) v souřadnicích scény
+function shockRing(t, at, x, y) { const u = (t - at) / 0.7; if (u < 0 || u > 1) return; ctx.save(); ctx.lineWidth = 10 * (1 - u) + 2;
+  for (const [d, a] of [[0, 1], [0.12, 0.6]]) { const v = clamp((u - d) / (1 - d)); if (v <= 0) continue; ctx.globalAlpha = a * (1 - v) * 0.9; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, y, 60 + 900 * E.expo(v), 40 + 620 * E.expo(v), 0, 0, 7); ctx.stroke(); }
+  ctx.restore(); }

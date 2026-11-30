@@ -591,3 +591,29 @@ není aspoň 5 reelsů, je to odhad, ne zjištění.
   40,8 %. Slib s číslem patří do první vteřiny („Plus 8.7% VO2 max in 10 weeks…“), ne až na konec úvodu.
 - **Na konci otázka pro komentáře** (tamtéž, 0 komentářů; zatím odhad): do výzvy na konci přidat krátkou otázku
   („Which one do you do?“) vedle „Send this to…“ a „follow“.
+
+## 19. Video bez hlasu: „what if your speed DOUBLED every SECOND“ (stav 30. 11. 2026, vzor `series/what-if/21-doubled-speed.js`)
+
+Podle dvou referencí (MKP Bikes „what if every pedal stroke doubled your speed“ a „What if your bike couldn't stop speeding up“).
+Bez namluvení, jen zvuky; scéna se mění s rychlostí.
+
+- **Bez hlasu:** každá věta má `silent: <sekundy>` (ticho, žádné znaky ElevenLabs), `say` je jen text na obrazovce (pro testy,
+  čísla slovy) a časy titulků jsou čísla v sekundách od začátku věty (`['pass', 1.25]`, první `0.001`). V popisu
+  `timing: { lead: 0, gap_line: 0, gap_act: 0, tail: 0 }`, aby akty šly přesně za sebou. Výsledný zvuk se srovná na asi −19 dB.
+- **Zvuky** (`sfx`): `tick` (tiknutí při každém zdvojení), `pass` (průjezd s Dopplerovým poklesem, `hz`, `roar`, `d`, vrchol v čase
+  `at`), `horn` (troubení vlaku), `boom` (nadzvukový třesk), `crackle` (oheň), `glitch` (přetížený displej) a dřívější.
+  **Vítr** (`wind`): body `{ at, lvl, hz, rum, drone }`, sílí a zjasňuje s rychlostí, ve vesmíru `lvl` skoro 0 a `drone: 1`.
+- **3D světy** (`engine/worlds3d.mjs`, ve VIEW `worlds: { z0, z1, rz }`, stav `world` ve `scene3d`): prostředí `country` (naše
+  krajina), `town`, `highway`, `rail`, `salt` (solná pláň s horami), `space` (Země, mraky, atmosféra, hvězdy); vozidla
+  `carA–carD`, `truck`, `express`, `bullet`, `plane`, `jet`, `station` s polohou vůči jezdci (`x` klesá = jezdec je předjíždí);
+  efekty `cone` (kužel páry), `heat`, `flames`, `glow` (záře jako meteor), `sparks`; obloha `day`, `dusk`, `night`, `space`.
+  Rozmazání jen pozadí: `bgBlur: { dx }` (z boku) nebo `{ zoom }` (zepředu, zezadu).
+- **Kamera na výšku:** při fov 40 je vodorovný záběr jen asi 23°, jezdec musí být do 10° od směru pohledu, jinak vypadne ze
+  záběru (stalo se u rychlovlaku). Země z oběžné dráhy: širší fov (68) a nižší dráha, jinak je buď vidět jen okraj, nebo
+  jezdec zmizí pod kartou.
+- **Obrazovka** (`series/ride.js`): `speedComputer` (rychlost a watty z fyziky ×8 za sekundu; nad 500 km/h vzorec bez
+  stlačitelnosti vzduchu neplatí, proto OVERLOAD, pak MACH a ve vesmíru 0 W), `compLine` (srovnání s fialovým zvýrazněním),
+  `hookRows`, `speedLines`, `edgeTint`, `shockRing`. Konec jako MKP: `ctaMKP` (věta, velká fialová věta, logo) a `endCardBio`
+  (černá karta, logo, „CLICK THE LINK IN BIO“ se šipkami); logo smí být jen v části KONEC VIDEA (hlídá test).
+- **Ladění:** rychlé snímky vybraných časů bez celého náhledu (zkopírovat engine do sady, `make.js`, `render.js stills`).
+  Test `tests/worlds3d.js` hlídá, že světy jsou deterministické (souběžné části renderu na sebe navážou).

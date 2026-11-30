@@ -166,6 +166,25 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok(`[${f}] varianty háčku: aspoň 2, stejně titulků jako háček, nejvýš 8 slov, čísla slovy, text háčku z titulků`, vs.length >= 2 && vs.every(([, v]) => v.chunks.length === spec.lines.hook.chunks.length && v.say.split(/\s+/).length <= 8 && !/\d/.test(v.say)) &&
     /t: L\.hook\.chunks\[\d\]\.text/.test(src) && ["series/variant.sh", "series/zoom.sh", "tools/variant_timeline.py"].every(x => fs.existsSync(path.join(KIT, x))), vs.map(v => v[0]).join(", "));
 }
+// video „what if your speed DOUBLED every SECOND“ (autor 30. 11. 2026, podle MKP Bikes a druhé reference): bez hlasu (všechny věty
+// silent), 11 zdvojení po 2,5 s, rychlost 30 × 2^n, watty z fyziky do 480 km/h, pak OVERLOAD, MACH a ve vesmíru 0 W; konec jako MKP
+// (věta, logo, černá karta „click the link in bio“), bez obvyklého „pošli a sleduj“; tiknutí každou sekundu, třesk a vítr
+{ const f = "what-if/21-doubled-speed.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8"), PH = require(path.join(KIT, "series/physics.js"));
+  const beats = spec.acts.map(a => a[0]).filter(id => /^s\d+$/.test(id)), L = spec.lines, vm_ = /v: \[([\d, ]+)\]/.exec(src), v = vm_ ? vm_[1].split(",").map(Number) : [];
+  const wm = [...src.matchAll(/\{ w: (\d+) \}/g)].map(m => +m[1]);
+  ok(`[${f}] bez hlasu, 11 zdvojení po 2,5 s, 30 × 2^n km/h, watty z fyziky, pak OVERLOAD, MACH a 0 W`, Object.values(L).every(l => l.silent > 0) && beats.length === 11 && beats.every(id => L[id].silent === 2.5) &&
+    v.length === 12 && v.every((x, i) => x === 30 * 2 ** i) && wm.length === 5 && wm.every((w, i) => Math.abs(w - PH.watts(v[i])) < 1) && /\{ glitch: true \}/.test(src) && /mach: '1\.6'/.test(src) && /zero: true/.test(src),
+    `v ${v.join(",")}; watty ${wm.join(",")}`);
+  ok(`[${f}] začátek „what if your speed / DOUBLED / every SECOND“, konec jako MKP s logem a černou kartou, bez „pošli a sleduj“`,
+    /\['what if your speed', 'ink'\]/.test(src) && /\['DOUBLED', 'pu'\]/.test(src) && /\['every ', 'ink'\], \['SECOND', 'pu'\]/.test(src) && spec.acts.slice(-2).map(a => a[0]).join() === "cta,end" &&
+    /ctaMKP\(t, /.test(src) && /endCardBio\(t, /.test(src) && !/ctaCards/.test(src) && /small: "we can't double your speed every second", big: \['but we can make', 'you more aero'\]/.test(src));
+  ok(`[${f}] zvuk: tiknutí při každém zdvojení, průjezdy, nadzvukový třesk, vítr sílí a ve vesmíru utichne`, beats.every(id => spec.sfx.some(e => e.at === id + ":0" && e.kind === "tick")) &&
+    spec.sfx.some(e => e.kind === "boom") && spec.sfx.filter(e => e.kind === "pass").length >= 6 && spec.wind.some(w => w.at === "s10" && w.lvl < 0.1 && w.drone > 0) && spec.wind.some(w => w.lvl >= 1)); }
+{ const rs = fs.readFileSync(path.join(KIT, "series/ride.js"), "utf8"), konec = (rs.match(/\/\/ ---------- KONEC VIDEA[\s\S]*?\/\/ ---------- \/KONEC VIDEA ----------/) || [""])[0];
+  const boot = fs.readFileSync(path.join(KIT, "engine/three-boot.mjs"), "utf8"), r3 = fs.readFileSync(path.join(KIT, "engine/rider3d.mjs"), "utf8"), w3 = fs.readFileSync(path.join(KIT, "engine/worlds3d.mjs"), "utf8");
+  ok("svět videa doubled speed: worlds3d.mjs v motoru, obloha jde měnit, rozmazání jen pozadí, logo jen v části KONEC VIDEA, žádná náhoda",
+    /import \{ makeWorlds \} from '\.\/worlds3d\.mjs'/.test(boot) && /makeWorlds, LOOKS/.test(boot) && /scene\.background = layer === 2 \? self\.sky : null/.test(r3) && /R3\.worlds = K\.makeWorlds\(st/.test(rs) &&
+    /st\.render\(2\); putBg\(\); if \(between\) between\(\); st\.render\(0\); put\(\);/.test(rs) && /function wattifLogo/.test(konec) && /function ctaMKP/.test(konec) && /function endCardBio/.test(konec) && !/Math\.random/.test(w3)); }
 // varianty úvodu VO2 max (autor 29. 11. 2026 po rozboru /post-mortem): číslo hned v první větě, nejvýš tak dlouhé jako základ
 // (akt úvodu zůstává 5,3 s, háček musí doznít v něm), čísla slovy, každá varianta i základ má v obraze vlastní nápis (HOOK)
 { const f = "tips/02-vo2max.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8"), vs = Object.entries(spec.variants || {});

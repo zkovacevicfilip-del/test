@@ -475,7 +475,9 @@ export function makeStage(w, h, opts = {}) {
   }
   scene.traverse(o => { if (o.isLight) o.layers.enableAll(); });
   const cam = new THREE.PerspectiveCamera(opts.fov || 40, w / h, 10, 30000);
-  return { THREE, renderer, scene, world, cam, look: L, canvas: renderer.domElement, render(layer) { cam.layers.set(layer || 0); scene.background = layer === 2 ? sky : null; renderer.render(scene, cam); } };
+  // obloha jako vlastnost (st.sky), ať ji jde měnit za běhu (video „doubled speed“: soumrak, noc, vesmír; worlds3d.mjs)
+  const self = { THREE, renderer, scene, world, cam, look: L, canvas: renderer.domElement, sky, render(layer) { cam.layers.set(layer || 0); scene.background = layer === 2 ? self.sky : null; renderer.render(scene, cam); } };
+  return self;
 }
 
 // šumová textura (asfalt, tráva): barva c1 s jemnými skvrnami c2
