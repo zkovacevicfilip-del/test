@@ -288,6 +288,8 @@ ok("stránka motoru nemá skript přímo v HTML", !/<script(?![^>]*\bsrc=)[^>]*>
     ok("zvuk: punch zesílí jen první slovo, nové zvuky (bass, metal, flash, mouth, swoosh, bell) a klávesnice u titulků zazní ve svůj čas", pu.status === 0, (pu.stdout + pu.stderr).trim());
     const vt = spawnSync(py, [path.join(__dirname, "variant-timeline.py"), path.join(KIT, "tools/variant_timeline.py")], { encoding: "utf8" });
     ok("varianty pro trial reels: háček se vejde, další věta se posune jen do volného místa, zrychlení nejvýš 1,15×", vt.status === 0, (vt.stdout + vt.stderr).trim());
+    const rc = spawnSync(py, [path.join(__dirname, "recut.py"), path.join(KIT, "tools/recut.py")], { encoding: "utf8", timeout: 120000 });
+    ok("přestřih hotového videa podle aktů: pořadí, délka na snímek, navazující akty jedním úsekem, neznámý akt odmítnut", rc.status === 0, (rc.stdout + rc.stderr).trim());
     const sv = spawnSync(py, [path.join(__dirname, "silent-video.py"), path.join(KIT, "tools")], { encoding: "utf8" });
     ok("video bez hlasu: ticho dané délky bez znaků ElevenLabs, akty přesně za sebou, časy titulků zadané číslem", sv.status === 0, (sv.stdout + sv.stderr).trim());
     const as = spawnSync(py, [path.join(__dirname, "audio-silent.py"), path.join(KIT, "tools/audio.py")], { encoding: "utf8" });
