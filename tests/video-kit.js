@@ -185,6 +185,20 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
   ok("svět videa doubled speed: worlds3d.mjs v motoru, obloha jde měnit, rozmazání jen pozadí, logo jen v části KONEC VIDEA, žádná náhoda",
     /import \{ makeWorlds \} from '\.\/worlds3d\.mjs'/.test(boot) && /makeWorlds, LOOKS/.test(boot) && /scene\.background = layer === 2 \? self\.sky : null/.test(r3) && /R3\.worlds = K\.makeWorlds\(st/.test(rs) &&
     /st\.render\(2\); putBg\(\); if \(between\) between\(\); st\.render\(0\); put\(\);/.test(rs) && /function wattifLogo/.test(konec) && /function ctaMKP/.test(konec) && /function endCardBio/.test(konec) && !/Math\.random/.test(w3)); }
+// zkrácená verze „THIS is why you can't hold 40 km/h“ (autor 30. 11. 2026: přestřih působil jako skok, moc „bump“ efektů, grafy
+// uspěchané, ať se mění místo): stejné věty jako dlouhá verze (hlas se jen převezme), úvod „Thiis“, rada do 20 s, každá část jinde,
+// plynulý průlet kamery s rozmazáním na hranici částí, bez rychlých přiblížení a záblesků, klidné animace (style.calm)
+{ const f = "study/03-why-forty-short.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8"), long = require(path.join(KIT, "series/study/02-why-forty.js"));
+  const same = Object.keys(spec.lines).every(k => k === "hook" ? spec.lines.hook.say === long.variants.thiis.say : spec.lines[k].say === long.lines[k].say);
+  const places = (/const PLACE = (\{[^\n]*\})/.exec(src) || [])[1] || "", envs = new Set((places.match(/\['[a-z', ]+\]/g) || []).map(x => x.replace(/[\[\]' ]/g, "").split(",")[0]));
+  ok(`[${f}] stejné věty jako dlouhá verze (úvod Thiis), rada do 20 s, každá část jinde, plynulý průlet místo skoku`, same && spec.acts.map(a => a[0]).join() === "hook,air,fold,trick,outro,cta" &&
+    envs.size >= 4 && /const TRANS = 'orbit'/.test(src) && spec.style.camera === "orbit" && spec.style.orbit.length === spec.acts.length && /bgBlur = \{ dx: blur \}/.test(src), [...envs].join(","));
+  ok(`[${f}] klidný obraz: bez rychlých přiblížení, záblesků a šustnutí u nich, pomalejší animace bez odskoku`, !spec.style.punch && spec.style.push <= 1.03 && spec.style.calm >= 1.4 &&
+    !/flashFX/.test(src) && !spec.sfx.some(e => e.kind === "flash") && spec.sfx.filter(e => e.kind === "swoosh").length <= 4); }
+{ const eng = fs.readFileSync(path.join(KIT, "engine/engine.js"), "utf8"), rs = fs.readFileSync(path.join(KIT, "series/ride.js"), "utf8");
+  ok("klidný režim motoru (style.calm): všechny animace pomaleji, vyskočení bez překmitu, odchody skončí s koncem aktu; bez calm beze změny",
+    /const calmK = \(\) => \(typeof STYLE !== 'undefined' && STYLE\.calm\) \|\| 1;/.test(eng) && /e\(clamp\(\(t - s\) \/ \(d \* calmK\(\)\)\)\)/.test(eng) && /calm \? E\.quint : E\.back/.test(eng) &&
+    /ex = tw\(t, a\.end - 0\.36 \* calmK\(\), 0\.36\)/.test(eng) && /ex = tw\(t, a\.end - 0\.36 \* calmK\(\), 0\.36\)/.test(rs) && /const sc = 1 \+ bb\.dx \/ Wv/.test(rs)); }
 // varianty úvodu VO2 max (autor 29. 11. 2026 po rozboru /post-mortem): číslo hned v první větě, nejvýš tak dlouhé jako základ
 // (akt úvodu zůstává 5,3 s, háček musí doznít v něm), čísla slovy, každá varianta i základ má v obraze vlastní nápis (HOOK)
 { const f = "tips/02-vo2max.js", spec = require(path.join(KIT, "series", f)), src = fs.readFileSync(path.join(KIT, "series", f), "utf8"), vs = Object.entries(spec.variants || {});
@@ -265,6 +279,10 @@ for (const f of ["study/01-norwegian-4x4.js", "tips/03-aero-mistakes.js"]) {
     /fix_ranges\.py/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8")) && /NAPOJENÍ/.test(fs.readFileSync(path.join(KIT, "series/fix.sh"), "utf8"))); }
 { const { spawnSync } = require("child_process"), r = spawnSync("python3", [path.join(__dirname, "fix-ranges.py"), path.join(KIT, "tools/fix_ranges.py")], { encoding: "utf8" });
   ok("oprava hotového videa: rozsahy snímků s rezervou 1 s, spojené, neznámý akt odmítnut", r.status === 0, (r.stdout + r.stderr).trim()); }
+// oprava 30. 11. 2026: komentář vložený doprostřed jednořádkové funkce zakomentoval její zbytek a motor se nenačetl (náhled spadl);
+// motor a skripty prohlížeče musí jít přeložit
+{ const bad = ["engine/engine.js", "engine/render.js", "series/ride.js", "series/blocks.js"].filter(f => { try { new vm.Script(fs.readFileSync(path.join(KIT, f), "utf8"), { filename: f }); return false; } catch (e) { return true; } });
+  ok("motor a skripty sady jdou přeložit (žádná syntaktická chyba)", bad.length === 0, bad.join(", ")); }
 ok("motor a nástroje sady jsou na místě", ["engine/engine.js", "engine/render.js", "engine/index.html", "engine/vendor/gsap.min.js", "engine/vendor/LICENSE-gsap.txt",
   "engine/vendor/three.module.js", "engine/vendor/three.core.js", "engine/vendor/LICENSE-three.txt", "engine/vendor/MarchingCubes.js", "engine/vendor/RoomEnvironment.js", "engine/rider3d.mjs", "engine/three-boot.mjs",
   "engine/models/cyclist.json", "engine/models/cyclist.bin", "engine/models/LICENSE-makehuman-CC0.md", "tools/makehuman-cyclist.py", "tools/kokoro-page.js", "series/ride.js", "tools/tts.py", "tools/align.py", "tools/timeline.py",

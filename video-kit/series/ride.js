@@ -57,6 +57,8 @@ function scene3d(cfg, state, between) {
     if (gr) ctx.filter = `saturate(${gr.sat || 1}) contrast(${gr.con || 1})`; const g0 = ctx.globalAlpha, N = 9, cx = bb.cx ?? 540, cy = bb.cy ?? 905;
     for (let k = 0; k < N; k++) { const u = k / (N - 1) - 0.5; ctx.save(); ctx.globalAlpha = g0 / (k + 1);
       if (bb.zoom > 0.002) { const sc = 1 + bb.zoom * (u + 0.5); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy); }
+      // posunuté kopie by u kraje odkryly prázdný pruh: obraz se zvětší tak, aby i nejvíc posunutá kopie sahala ke kraji
+      else { const sc = 1 + bb.dx / Wv; ctx.translate(540, 905); ctx.scale(sc, sc); ctx.translate(-540, -905); }
       ctx.drawImage(st.canvas, X + (bb.dx > 1 ? u * bb.dx : 0), Y, Wv, Hv); ctx.restore(); }
     ctx.globalAlpha = g0; ctx.filter = 'none'; };
   // bod světa → bod ve scéně (pro 2D efekty u jezdce), platí po vykreslení tohoto snímku
@@ -246,7 +248,7 @@ function classicUI(t, a, o) {
   const g = ctx.createLinearGradient(0, 151, 0, 760); g.addColorStop(0, 'rgba(12,13,15,0.62)'); g.addColorStop(0.55, 'rgba(12,13,15,0.3)'); g.addColorStop(1, 'rgba(12,13,15,0)');
   ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 760); ctx.restore();
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 3;
-  if (o.hook && a && a.id === 'hook') { const ex = tw(t, a.end - 0.36, 0.36); ctx.save(); ctx.globalAlpha *= 1 - ex; ctx.translate(0, -70 * ex); stack(t, o.hook, 0, null); ctx.restore(); }
+  if (o.hook && a && a.id === 'hook') { const ex = tw(t, a.end - 0.36 * calmK(), 0.36); ctx.save(); ctx.globalAlpha *= 1 - ex; ctx.translate(0, -70 * ex); stack(t, o.hook, 0, null); ctx.restore(); }
   // nadpisy po aktech jako v šabloně (o.heads = { idAktu: [...] }): naskočí a zmizí s aktem (actIO), takže při švihu
   // kamery do dalšího aktu už nejsou vidět (oprava 22. 11. 2026: nadpis se při švihu usekl o okraj obrazu)
   // style.lean (méně textu, autor 22. 11. 2026): 1 = nahoře bez malých popisků a podtitulků (zůstane nadpis a velké číslo),

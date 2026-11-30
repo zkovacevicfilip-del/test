@@ -617,3 +617,18 @@ Bez namluvení, jen zvuky; scéna se mění s rychlostí.
   (černá karta, logo, „CLICK THE LINK IN BIO“ se šipkami); logo smí být jen v části KONEC VIDEA (hlídá test).
 - **Ladění:** rychlé snímky vybraných časů bez celého náhledu (zkopírovat engine do sady, `make.js`, `render.js stills`).
   Test `tests/worlds3d.js` hlídá, že světy jsou deterministické (souběžné části renderu na sebe navážou).
+
+## 20. Klidnější verze a změna místa mezi částmi (stav 30. 11. 2026, vzor `series/study/03-why-forty-short.js`)
+
+Autor 30. 11. 2026 k přestřihu „rada dřív“: „působí jako skok, je tam až moc bump efektů, video působí trhaně, zkus měnit scénu,
+grafy jsou moc uspěchané“.
+
+- **Klidný obraz:** žádné `style.punch` (rychlá přiblížení na slova) ani `flashFX` a šustnutí u nich, `push` nejvýš 1,02 a
+  `style.calm: 1.6` (všechny animace textů a karet 1,6× pomaleji a vyskočení bez překmitu; bez `calm` se nic nemění).
+  Karty dát dřív a nechat je do konce části.
+- **Každá část jinde** (světy z oddílu 19 ve videích s hlasem): ve VIEW `worlds`, ve stavu `world: { env }` podle části
+  (venkov, dálnice, solná pláň, město, venkov s tratí). **Přechod = průlet kamery** (volba autora z ukázky 1/2/3): `camera: 'orbit'`
+  s úhlem pro každou část a na hranici částí rozmazání pozadí (`bgBlur.dx` asi 260 px), pod kterým se místo vymění.
+- **Zkrácená verze bez nového hlasu:** popis převezme věty z dlouhé verze (`require` a výběr vět) a před krokem voice se
+  zkopíruje `work/tts` z hotové sady, takže se nic nenamlouvá (0 znaků). Rychlý přestřih bez renderu: `tools/recut.py`
+  (jen střih, a ten působí jako skok, proto lepší nový render podle tohoto oddílu).

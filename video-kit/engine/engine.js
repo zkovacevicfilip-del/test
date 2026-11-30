@@ -15,7 +15,10 @@ const E = {
   back: t => { const c1 = 1.45, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
   io: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
 };
-const tw = (t, s, d, e = E.expo) => e(clamp((t - s) / d));
+// klidný režim (autor 30. 11. 2026: „moc bump efektů, grafy uspěchané“): STYLE.calm = 1,6 zpomalí všechny animace textů a karet
+// a vyskočení je bez překmitu; bez STYLE.calm se nic nemění
+const calmK = () => (typeof STYLE !== 'undefined' && STYLE.calm) || 1;
+const tw = (t, s, d, e = E.expo) => e(clamp((t - s) / (d * calmK())));
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 let TL, ACT = {}, L, cv, ctx, tmp, tctx, riderImg, logoImg, FLOW = {}, lastFrame = -999;
@@ -41,7 +44,7 @@ function rich(parts, x, y, o) {
 }
 // vstup zdola s dorovnáním + odchod nahoru
 function pop(t, tin, tout, d = 0.55) { const k = tw(t, tin, d), o = tout == null ? 0 : tw(t, tout, 0.34); return { a: clamp((t - tin) / 0.16) * (1 - o), dy: (1 - k) * 46 - o * 40, k, o }; }
-function popS(t, tin, tout, d = 0.6) { const k = tw(t, tin, d, E.back), o = tout == null ? 0 : tw(t, tout, 0.34); return { a: clamp((t - tin) / 0.14) * (1 - o), s: lerp(0.62, 1, k) * (1 - 0.12 * o), dy: -o * 40 }; }
+function popS(t, tin, tout, d = 0.6) { const calm = calmK() > 1, k = tw(t, tin, d, calm ? E.quint : E.back), o = tout == null ? 0 : tw(t, tout, 0.34); return { a: clamp((t - tin) / (calm ? 0.3 : 0.14)) * (1 - o), s: lerp(calm ? 0.9 : 0.62, 1, k) * (1 - 0.12 * o), dy: -o * 40 }; }
 function pill(s, x, y, o) {
   const fo = { size: o.size || 38, w: 800, f: F.I, ls: o.ls || 1 }, w = width(s, fo) + 52, h = fo.size + 30;
   ctx.save(); ctx.globalAlpha *= o.a == null ? 1 : o.a; ctx.translate(x, y); ctx.scale(o.s || 1, o.s || 1);
@@ -135,7 +138,8 @@ function frontRider(cx, ground, s, p, fill, alpha) {
 
 // ---------- pomůcky pro scény ----------
 const cs = (key, i) => L[key].chunks[i].start;   // čas začátku i-tého titulku věty
-const actIO = (t, a) => { const en = tw(t, a.start, 0.6), ex = tw(t, a.end - 0.36, 0.36); return { en, ex, a: clamp((t - a.start) / 0.2) * (1 - ex), dy: (1 - en) * 60 - ex * 50 }; };
+// odchod skončí s koncem aktu i v klidném režimu (STYLE.calm)
+const actIO = (t, a) => { const en = tw(t, a.start, 0.6), ex = tw(t, a.end - 0.36 * calmK(), 0.36); return { en, ex, a: clamp((t - a.start) / 0.2) * (1 - ex), dy: (1 - en) * 60 - ex * 50 }; };
 
 function captions(t) {
   for (const key in L) {
