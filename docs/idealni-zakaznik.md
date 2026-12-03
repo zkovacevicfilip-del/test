@@ -1,4 +1,4 @@
-# Ideální zákazník wattIF (stav 29. 11. 2026)
+# Ideální zákazník wattIF (stav 29. 11. 2026, řetězy „proč?“ doplněny 3. 12. 2026)
 
 Podklad pro obsah (videa, popisky, bio), landing page a budoucí placenou službu. Vychází z veřejných zdrojů, fór a výpočtů stejným modelem jako kalkulačka v aplikaci (`video-kit/tools/physics.py`). **Rozhovory se skutečnými zákazníky zatím chybí**, proto je u každého tvrzení vidět, odkud je: odkaz na zdroj, „výpočet“, nebo „odhad“.
 
@@ -167,6 +167,49 @@ Pořadí je náš odhad podle toho, jak často a jak silně se problém objevuje
   - ceny bikefitu v Česku,
   - příjem a útraty mimo USA.
 
+## 8. Proč? Řetězy až ke kořenům (doplněno 3. 12. 2026)
+
+Hlubší verze oddílů 1 až 4: u každého chování a přesvědčení se ptáme „proč?“, dokud nedojdeme ke kořeni. Diagram s logem wattIF:
+https://claude.ai/artifact/NhB6ySFG3LkBkK7XT7WUDv (soukromý, sdílí se z menu stránky). Nově v něm jsou i data z našich reelsů.
+
+**Hlavní zjištění:** nekupuje aerodynamiku. Kupuje jistotu, že málo hodin na kole přinese viditelný pokrok. Aero je jediná část
+rychlosti, kterou nevidí, proto za ni dnes neplatí a utrácí za vybavení (57 % triatlonistů dá za kolo 3 000 až 7 500 USD [25]).
+
+**Pět kořenů** (na konci každého řetězu; první tři odpovídají teorii sebeurčení [30], další dva přidává jeho život):
+
+| Kořen | Co znamená | Co odpovídá wattIF |
+|---|---|---|
+| Měřitelný pokrok | sportuje kvůli výzvě a pocitu úspěchu [26]; watty vidí, CdA nikdy | CdA jako druhé FTP: historie, ušetřené watty a minuty |
+| Čas | hodiny bere rodině (56 % [4]), chce hotový recept | rychlost bez tréninku navíc, test do 45 min, první rada z jedné fotky |
+| Jistota | platí za ověřené (tunel, studie), ne za sliby | změřeno, ne odhadnuto; nejistota u každého čísla |
+| Identita a parta | „jsem triatlonista“, chce obstát v kategorii a skupině; sdílí, co ho ukáže v dobrém světle [28] | výsledek, který jde ukázat, a obsah, ve kterém je divák ten chytrý |
+| Bezpečí | bolest v aero, strach ze zranění [27], fotky těla | mobilita, limit 85 %, pohodlí, fotky neopustí telefon |
+
+**Devět řetězů v diagramu:** kupuje vybavení a pozici neměří; honí watty a FTP; sedá si z aero; ukládá recepty, vysvětlení ne;
+sdílí, co ho ukáže v dobrém světle; věří číslům a studiím; nevěří slibům CdA z fotky; aplikaci hned nezkusí; proč vůbec závodí.
+
+**Důkaz z našich reelsů** (statistiky Instagramu ze screenshotů autora):
+
+| | VO2 max: 3 tréninky (36 s) | Proč neudržíš 40 km/h (72 s, zkušební) |
+|---|---|---|
+| zhlédnutí | 35 059 | 2 521 |
+| uložení / sdílení | 4,2 % / 1,8 % | 0,5 % / 0,1 % |
+| vydrželo první 3 s | 59 % | 68 % |
+| dokoukáno (průměr z délky) | 49 % | 29 % |
+| noví sledující | 300 | 3 |
+
+Úvod umíme (68 % po 3 s). Ukládá se hotový recept, ne vysvětlení: aero obsah musí mít tvar receptu do 15 s a divák v něm musí
+být ten chytrý, ne ten pomalý. VO2 max je téma pro všechny vytrvalce (běh je na Stravě nejčastější aktivita [29]), takže část
+z 300 nových sledujících nejspíš časovkářské kolo nemá (ověřit v záložce Okruh uživatelů).
+
+**Nově nalezené ceny, se kterými nás srovná:** TrainerRoad 21,99 USD měsíčně [31], TrainingPeaks Premium 134,99 USD ročně [32],
+Zwift 19,99 USD měsíčně [33]; Best Bike Split má vlastní Aero Analyzer (cena nejasná, asi 119 USD ročně) [34]. Wattmetr měl na
+mistrovství Ironmanu 45 % startujících už v roce 2014 [35].
+
+**Otázky do rozhovorů** (u každé odpovědi se ptát „proč?“, dokud nedojdeme ke kořeni): kdy naposledy změnil pozici a proč tehdy;
+co koupil, aby jel rychleji, a jak ví, že to pomohlo; jak pozná, že je jeho pozice rychlá; co mu v aero vadí v závodě a proč to
+neřeší; kolik by dal za jistotu 5 W; komu by poslal video o aero a co by si o něm ten člověk pomyslel.
+
 ## Zdroje
 
 1. [Tri247: IRONMAN a Challenge, účast 2025](https://www.tri247.com/triathlon-news/age-group/ironman-challenge-family-participation-figures-2025)
@@ -193,3 +236,14 @@ Pořadí je náš odhad podle toho, jak často a jak silně se problém objevuje
 22. [TrainingPeaks: na co myslet u bikefitu](https://www.trainingpeaks.com/blog/what-to-take-into-consideration-when-getting-a-bike-fit/)
 23. [MyVeloFit](https://www.myvelofit.com/campaign/pmax/)
 24. [WattPose v App Store](https://apps.apple.com/ca/app/wattpose/id6761620219)
+25. [Průzkum Triathlete 2025: útraty za kolo (shrnutí)](https://triathlon.mx/blogs/triathlon-news/the-future-of-triathlon-bikes-trends-and-insights-from-800-athletes)
+26. [Motivace finišerů Ironmanu nad 50 let (2024, 14 lidí)](https://real.mtak.hu/204832/1/Recreation%202024-2-Gerontology.pdf)
+27. [Liddell: překážky u pozdních začátečníků Ironmanu (10 lidí)](https://keep.lib.asu.edu/system/files/c7/81924/Liddell_asu_0010E_13076.pdf)
+28. [Berger: proč lidé sdílejí (STEPPS)](https://knowledge.wharton.upenn.edu/article/contagious-jonah-berger-on-why-things-catch-on/)
+29. [BikeRadar: Strava Year in Sport 2025](https://www.bikeradar.com/news/strava-year-in-sport-2025)
+30. [Teorie sebeurčení (Deci a Ryan)](https://selfdeterminationtheory.org/theory/)
+31. [TrainerRoad v App Store](https://apps.apple.com/us/app/-/id934224107)
+32. [TrainingPeaks: ceník](https://www.trainingpeaks.com/pricing)
+33. [Zwift: cena předplatného](https://www.zwift.com/ca/news/33635-how-much-does-zwift-cost-and-whats-included-everything-you-need-to-know)
+34. [Best Bike Split: ceník a Aero Analyzer](https://bestbikesplit.com/pricing)
+35. [DC Rainmaker: wattmetry na Kona 2014](https://dcrainmaker.com/2014/10/kona-power-analysis.html)
