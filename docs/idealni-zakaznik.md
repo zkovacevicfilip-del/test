@@ -171,6 +171,8 @@ Pořadí je náš odhad podle toho, jak často a jak silně se problém objevuje
 
 Hlubší verze oddílů 1 až 4: u každého chování a přesvědčení se ptáme „proč?“, dokud nedojdeme ke kořeni. Diagram s logem wattIF:
 https://claude.ai/artifact/NhB6ySFG3LkBkK7XT7WUDv (soukromý, sdílí se z menu stránky). Nově v něm jsou i data z našich reelsů.
+Stejná stránka jako jeden soubor ke stažení a přiložení do nové konverzace (bez skriptů, klikání v mapě čistým CSS):
+[docs/zakaznici-wattif.html](zakaznici-wattif.html). Další úpravy dělat přímo v tomto souboru (artefakt se už nemění); test `tests/zakaznici.js`.
 
 **Hlavní zjištění:** nekupuje aerodynamiku. Kupuje jistotu, že málo hodin na kole přinese viditelný pokrok. Aero je jediná část
 rychlosti, kterou nevidí, proto za ni dnes neplatí a utrácí za vybavení (57 % triatlonistů dá za kolo 3 000 až 7 500 USD [25]).

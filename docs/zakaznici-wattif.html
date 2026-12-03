@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Analýza zákazníků wattIF v řetězech „proč?“: chování, přesvědčení, pět kořenových motivací, segmenty, data z reelsů a plán ověření (3. 12. 2026).">
+<title>Zákazníci wattIF do hloubky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: analýza zákazníků pro zakladatele, hutná, ale čitelná na tabletu
+   IDEA proudnice z naší značky: od toho, co vidíme, teče vzduch otázkou „proč?“ až ke kořenům
+   PICTURE mapa ve čtyřech patrech (kdo, co dělá, kořeny, wattIF) spojená fialovými proudnicemi
+   COLOUR Track black #17191B, Chalk grey #E4E3DE, Electric purple #8B3DFF, tyrkys #36c5f0 pro naše data
+   TYPE Unbounded 700 (jako logo) + Inter
+   LAYOUT tmavý pás se zjištěním a čísly, pod ním mapa přes celou šířku, pak žebříky ve sloupcích; na telefonu vše pod sebou */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17191B);--ink:light-dark(#17191B,#E4E3DE);--muted:light-dark(#55575c,#9A9A98);--line:light-dark(#dedcd6,#353738);--card:light-dark(#f5f4f1,#1f2123);--pu:#8B3DFF;--puink:light-dark(#6a1fe0,#b993ff);--pusoft:light-dark(#efe7ff,#271f3a);--cy:light-dark(#0b7397,#36c5f0);--cysoft:light-dark(#e3f5fb,#14303a);--warn:light-dark(#b4462b,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h2{font-size:clamp(24px,3.2vw,34px);margin-bottom:10px}
+h3{font-size:17px;line-height:1.25}
+p{margin:0 0 10px}
+a{color:var(--puink)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--muted);max-width:70ch}
+.hero{background:#17191B;color:#E4E3DE;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .logo{width:clamp(150px,22vw,230px);display:block;margin-bottom:22px}
+.hero h1{font-size:clamp(30px,4.6vw,50px);max-width:16ch}
+.finding{font-size:clamp(18px,2vw,22px);line-height:1.45;max-width:46ch;margin:16px 0 0;color:#E4E3DE}
+.finding b{color:#b993ff;font-weight:700}
+.status{color:#9A9A98;font-size:14px;margin-top:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-top:28px}
+.fig1{border-top:2px solid #8B3DFF;padding-top:10px}
+.fig1 strong{display:block;font:700 clamp(28px,3.4vw,38px)/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.fig1 span{display:block;font-size:14px;color:#c9c8c3;margin-top:6px}
+.ev{display:inline-block;font-size:12.5px;font-weight:700;line-height:1;padding:3px 7px;border-radius:99px;margin-left:4px;vertical-align:1px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.ev.our{background:var(--cysoft);border-color:transparent;color:var(--cy)}
+.ev.calc{border-color:var(--pu);color:var(--puink)}
+.ev.est{border-style:dashed}
+.hero .ev{border-color:#454647;color:#b5b4af}
+.hero .ev.our{background:#14303a;color:#36c5f0}
+/* mapa */
+#map{position:relative;margin-top:22px}
+#links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#links path{fill:none;stroke:var(--pu);stroke-width:2;opacity:.42;transition:opacity .2s}
+#links path.to-w{stroke-dasharray:5 6;opacity:.55}
+.tierlab{font-size:14px;font-weight:700;color:var(--muted);margin:0 0 10px}
+.tier{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:58px;position:relative;z-index:1}
+.node{font:600 15px/1.3 Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;max-width:240px;text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s}
+.node small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+.node.seg{border-radius:99px;background:var(--bg);border-color:var(--ink);text-align:center}
+.node.seg.side{border-style:dashed}
+.node.root{background:var(--pu);border-color:var(--pu);color:#fff;font-family:Unbounded,sans-serif;font-size:14.5px}
+.node.root small{color:#efe6ff;font-family:Inter,sans-serif}
+.node.w{background:#17191B;border-color:#17191B;padding:14px 20px;text-align:center;max-width:420px}
+.node.w svg{width:150px;display:block;margin:0 auto 8px}
+.node.w small{color:#c9c8c3;font-size:14px}
+#map.focus .node{opacity:.28}
+#map.focus .node.hot{opacity:1;border-color:var(--pu)}
+#map.focus #links path{opacity:.06}
+#map.focus #links path.hot{opacity:.95;stroke-width:3}
+.hint{font-size:14px;color:var(--muted);text-align:center;margin:-34px 0 0}
+/* kořeny */
+.roots{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px;margin-top:18px}
+.rc{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg)}
+.rc h3{color:var(--puink)}
+.rc p{font-size:15px;margin:8px 0 0}
+.rc .ans{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.rc .ans b{font-family:Unbounded,sans-serif;font-size:13px}
+/* žebříky */
+.lads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:16px;margin-top:18px}
+.lad{background:var(--card);border-radius:18px;padding:18px;display:flex;flex-direction:column}
+.lad .obs{font-size:15px;margin-top:8px}
+.why{list-style:none;margin:6px 0 0;padding:0;counter-reset:w}
+.why li{counter-increment:w;position:relative;padding:0 0 12px 34px;font-size:15px}
+.why li::before{content:counter(w);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--pusoft);color:var(--puink);font:700 12px/22px Unbounded,sans-serif;text-align:center}
+.why li::after{content:"";position:absolute;left:10px;top:25px;bottom:2px;width:2px;background:linear-gradient(var(--pu),transparent);opacity:.5}
+.why b{color:var(--puink)}
+.rootline{margin-top:auto;background:var(--pu);color:#fff;border-radius:12px;padding:10px 12px;font-size:15px}
+.rootline b{font-family:Unbounded,sans-serif;font-size:13px;margin-right:6px}
+.so{font-size:15px;margin:10px 0 0}
+.so b{font-family:Unbounded,sans-serif;font-size:13px}
+/* segmenty */
+.segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px;margin-top:18px}
+.sg{border:1px solid var(--line);border-radius:16px;padding:16px}
+.sg .fit{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--pusoft);color:var(--puink);margin-bottom:8px}
+.sg .fit.lo{background:var(--card);color:var(--muted)}
+.sg dl{margin:10px 0 0;font-size:15px}
+.sg dt{font-weight:700;margin-top:8px}
+.sg dd{margin:2px 0 0}
+.nots{margin-top:14px;font-size:15px;color:var(--muted)}
+/* tabulky */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:14px}
+th{text-align:left;font-size:14px;color:var(--muted);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+/* naše data */
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24em),1fr));gap:20px;margin-top:16px}
+.bars{margin-top:6px}
+.br{display:grid;grid-template-columns:10.5em 1fr 4.2em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.br .tr{height:12px;background:var(--card);border-radius:6px;position:relative}
+.br .f{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--pu)}
+.br .f.b{background:var(--cy)}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* cesta */
+.route{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px;margin-top:18px;counter-reset:st}
+.st{border-top:4px solid var(--pu);padding-top:10px;counter-increment:st}
+.st p{font-size:15px;margin:6px 0 0}
+.st .drop{color:var(--warn)}
+/* ceny */
+.price .br{grid-template-columns:minmax(9em,13em) 1fr 7.2em}
+.price .f{background:var(--muted)}
+.price .f.us{background:var(--pu)}
+.axis{display:grid;grid-template-columns:minmax(9em,13em) 1fr 7.2em;gap:10px;font-size:13px;color:var(--muted)}
+.axis div:nth-child(2){display:flex;justify-content:space-between}
+/* ověření */
+.qs{counter-reset:q;list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:12px}
+.qs li{counter-increment:q;background:var(--card);border-radius:14px;padding:14px;font-size:15px}
+.qs li::before{content:"Otázka " counter(q);display:block;font:700 13px Unbounded,sans-serif;color:var(--puink);margin-bottom:6px}
+.qs i{color:var(--muted);font-style:normal;display:block;margin-top:6px}
+.src{font-size:14px;color:var(--muted);columns:2 22em;column-gap:32px;padding-left:20px}
+.src li{margin-bottom:6px;break-inside:avoid;overflow-wrap:anywhere}
+.alt{background:var(--card)}
+@media(max-width:600px){.tier{gap:8px;margin-bottom:46px}.node{font-size:14px;max-width:100%;padding:9px 11px}.br{grid-template-columns:8.5em 1fr 3.8em}.price .br{grid-template-columns:1fr auto;row-gap:4px}.price .br>span:first-child{grid-column:1;grid-row:1}.price .br .v{grid-column:2;grid-row:1}.price .br .tr{grid-column:1/-1;grid-row:2}.axis{grid-template-columns:1fr}.axis>div:first-child,.axis>div:last-child{display:none}.hint{margin-top:-26px}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:block}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--muted);font-weight:700}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* mapa bez skriptu: klepnutí na kartu nastaví adresu #sel-…, CSS přes :target a :has zvýrazní, odkud a kam vede */
+.sel{position:fixed;top:0;left:0;width:0;height:0;overflow:hidden}
+.mapbox{margin-top:18px}
+.mapsvg{display:block;width:100%;height:auto;overflow:visible}
+.mapsvg.wide{display:none}
+@media(min-width:760px){.mapsvg.wide{display:block;max-width:1240px;margin:0 auto}.mapsvg.tall{display:none}}
+.mapsvg .tl{font:700 14px Inter,system-ui,sans-serif;fill:var(--muted)}
+.mapsvg .ln{fill:none;stroke:#8B3DFF;stroke-width:2;opacity:.42;transition:opacity .2s}
+.mapsvg .ln.to-w{stroke-dasharray:5 6;opacity:.55}
+.mapsvg .nd{cursor:pointer;transition:opacity .2s}
+.mapsvg .nd rect{fill:var(--card);stroke:var(--line);stroke-width:1}
+.mapsvg .nd .tt{font:600 15px Inter,system-ui,sans-serif;fill:var(--ink)}
+.mapsvg .nd .ts{font:400 13px Inter,system-ui,sans-serif;fill:var(--muted)}
+.mapsvg .nd.seg rect{fill:var(--bg);stroke:var(--ink)}
+.mapsvg .nd.side rect{stroke-dasharray:5 4}
+.mapsvg .nd.root rect{fill:#8B3DFF;stroke:#8B3DFF}
+.mapsvg .nd.root .tt{fill:#fff;font-family:Unbounded,Inter,sans-serif;font-size:14.5px}
+.mapsvg .nd.root .ts{fill:#efe6ff}
+.mapsvg .nd.w rect{fill:#17191B;stroke:#17191B}
+.mapsvg .nd.w .ws{font:400 14px Inter,system-ui,sans-serif;fill:#c9c8c3}
+.mapsvg .nd:focus-visible rect{stroke:#8B3DFF;stroke-width:3}
+.maptools{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.maptools a{font-weight:700}
+body:has(#sel-sA:target) .nd:not(.k-sA){opacity:.22}body:has(#sel-sA:target) .ln:not(.k-sA){opacity:.05}body:has(#sel-sA:target) .ln.k-sA{opacity:.95;stroke-width:3}body:has(#sel-sA:target) .nd.k-sA rect{stroke:#8B3DFF}
+body:has(#sel-sB:target) .nd:not(.k-sB){opacity:.22}body:has(#sel-sB:target) .ln:not(.k-sB){opacity:.05}body:has(#sel-sB:target) .ln.k-sB{opacity:.95;stroke-width:3}body:has(#sel-sB:target) .nd.k-sB rect{stroke:#8B3DFF}
+body:has(#sel-sC:target) .nd:not(.k-sC){opacity:.22}body:has(#sel-sC:target) .ln:not(.k-sC){opacity:.05}body:has(#sel-sC:target) .ln.k-sC{opacity:.95;stroke-width:3}body:has(#sel-sC:target) .nd.k-sC rect{stroke:#8B3DFF}
+body:has(#sel-sD:target) .nd:not(.k-sD){opacity:.22}body:has(#sel-sD:target) .ln:not(.k-sD){opacity:.05}body:has(#sel-sD:target) .ln.k-sD{opacity:.95;stroke-width:3}body:has(#sel-sD:target) .nd.k-sD rect{stroke:#8B3DFF}
+body:has(#sel-sE:target) .nd:not(.k-sE){opacity:.22}body:has(#sel-sE:target) .ln:not(.k-sE){opacity:.05}body:has(#sel-sE:target) .ln.k-sE{opacity:.95;stroke-width:3}body:has(#sel-sE:target) .nd.k-sE rect{stroke:#8B3DFF}
+body:has(#sel-b1:target) .nd:not(.k-b1){opacity:.22}body:has(#sel-b1:target) .ln:not(.k-b1){opacity:.05}body:has(#sel-b1:target) .ln.k-b1{opacity:.95;stroke-width:3}body:has(#sel-b1:target) .nd.k-b1 rect{stroke:#8B3DFF}
+body:has(#sel-b2:target) .nd:not(.k-b2){opacity:.22}body:has(#sel-b2:target) .ln:not(.k-b2){opacity:.05}body:has(#sel-b2:target) .ln.k-b2{opacity:.95;stroke-width:3}body:has(#sel-b2:target) .nd.k-b2 rect{stroke:#8B3DFF}
+body:has(#sel-b3:target) .nd:not(.k-b3){opacity:.22}body:has(#sel-b3:target) .ln:not(.k-b3){opacity:.05}body:has(#sel-b3:target) .ln.k-b3{opacity:.95;stroke-width:3}body:has(#sel-b3:target) .nd.k-b3 rect{stroke:#8B3DFF}
+body:has(#sel-b4:target) .nd:not(.k-b4){opacity:.22}body:has(#sel-b4:target) .ln:not(.k-b4){opacity:.05}body:has(#sel-b4:target) .ln.k-b4{opacity:.95;stroke-width:3}body:has(#sel-b4:target) .nd.k-b4 rect{stroke:#8B3DFF}
+body:has(#sel-b5:target) .nd:not(.k-b5){opacity:.22}body:has(#sel-b5:target) .ln:not(.k-b5){opacity:.05}body:has(#sel-b5:target) .ln.k-b5{opacity:.95;stroke-width:3}body:has(#sel-b5:target) .nd.k-b5 rect{stroke:#8B3DFF}
+body:has(#sel-b6:target) .nd:not(.k-b6){opacity:.22}body:has(#sel-b6:target) .ln:not(.k-b6){opacity:.05}body:has(#sel-b6:target) .ln.k-b6{opacity:.95;stroke-width:3}body:has(#sel-b6:target) .nd.k-b6 rect{stroke:#8B3DFF}
+body:has(#sel-b7:target) .nd:not(.k-b7){opacity:.22}body:has(#sel-b7:target) .ln:not(.k-b7){opacity:.05}body:has(#sel-b7:target) .ln.k-b7{opacity:.95;stroke-width:3}body:has(#sel-b7:target) .nd.k-b7 rect{stroke:#8B3DFF}
+body:has(#sel-b8:target) .nd:not(.k-b8){opacity:.22}body:has(#sel-b8:target) .ln:not(.k-b8){opacity:.05}body:has(#sel-b8:target) .ln.k-b8{opacity:.95;stroke-width:3}body:has(#sel-b8:target) .nd.k-b8 rect{stroke:#8B3DFF}
+body:has(#sel-r1:target) .nd:not(.k-r1){opacity:.22}body:has(#sel-r1:target) .ln:not(.k-r1){opacity:.05}body:has(#sel-r1:target) .ln.k-r1{opacity:.95;stroke-width:3}body:has(#sel-r1:target) .nd.k-r1 rect{stroke:#8B3DFF}
+body:has(#sel-r2:target) .nd:not(.k-r2){opacity:.22}body:has(#sel-r2:target) .ln:not(.k-r2){opacity:.05}body:has(#sel-r2:target) .ln.k-r2{opacity:.95;stroke-width:3}body:has(#sel-r2:target) .nd.k-r2 rect{stroke:#8B3DFF}
+body:has(#sel-r3:target) .nd:not(.k-r3){opacity:.22}body:has(#sel-r3:target) .ln:not(.k-r3){opacity:.05}body:has(#sel-r3:target) .ln.k-r3{opacity:.95;stroke-width:3}body:has(#sel-r3:target) .nd.k-r3 rect{stroke:#8B3DFF}
+body:has(#sel-r4:target) .nd:not(.k-r4){opacity:.22}body:has(#sel-r4:target) .ln:not(.k-r4){opacity:.05}body:has(#sel-r4:target) .ln.k-r4{opacity:.95;stroke-width:3}body:has(#sel-r4:target) .nd.k-r4 rect{stroke:#8B3DFF}
+body:has(#sel-r5:target) .nd:not(.k-r5){opacity:.22}body:has(#sel-r5:target) .ln:not(.k-r5){opacity:.05}body:has(#sel-r5:target) .ln.k-r5{opacity:.95;stroke-width:3}body:has(#sel-r5:target) .nd.k-r5 rect{stroke:#8B3DFF}
+body:has(#sel-w:target) .nd:not(.k-w){opacity:.22}body:has(#sel-w:target) .ln:not(.k-w){opacity:.05}body:has(#sel-w:target) .ln.k-w{opacity:.95;stroke-width:3}body:has(#sel-w:target) .nd.k-w rect{stroke:#8B3DFF}
+</style>
+</head>
+<body>
+<section class="band hero">
+  <div class="wrap">
+    <svg class="logo" viewBox="0 0 4191 766" role="img" aria-label="wattIF"><g transform="translate(-2.0 750) scale(1 -1)"><path fill="#E4E3DE" d="M836 115H772L934 571H1138L924 0H716L537 474H605L424 0H216L2 571H208L369 115H305L474 571H669Z"/><path fill="#E4E3DE" transform="translate(1128.0 0)" d="M572 0 546 206 573 285 546 364 572 571H784L748 286L784 0ZM620 285Q606 195 564.5 127.0Q523 59 459.5 21.5Q396 -16 315 -16Q231 -16 167.5 21.5Q104 59 68.0 127.5Q32 196 32 285Q32 376 68.0 444.0Q104 512 167.5 550.0Q231 588 315 588Q396 588 459.5 550.5Q523 513 565.0 445.5Q607 378 620 285ZM239 285Q239 243 256.5 210.0Q274 177 305.0 158.5Q336 140 376 140Q418 140 455.0 158.5Q492 177 520.0 210.0Q548 243 562 285Q548 328 520.0 361.0Q492 394 455.0 413.0Q418 432 376 432Q336 432 305.0 413.0Q274 394 256.5 361.0Q239 328 239 285Z"/><path fill="#E4E3DE" transform="translate(1942.0 0)" d="M6 420V509L122 556L210 725H326V571H566V420H326V252Q326 190 351.0 165.0Q376 140 442 140Q484 140 516.5 147.5Q549 155 576 167V13Q546 2 497.0 -7.0Q448 -16 396 -16Q301 -16 240.5 13.0Q180 42 151.0 96.5Q122 151 122 224V420Z"/><path fill="#E4E3DE" transform="translate(2533.0 0)" d="M6 420V509L122 556L210 725H326V571H566V420H326V252Q326 190 351.0 165.0Q376 140 442 140Q484 140 516.5 147.5Q549 155 576 167V13Q546 2 497.0 -7.0Q448 -16 396 -16Q301 -16 240.5 13.0Q180 42 151.0 96.5Q122 151 122 224V420Z"/><path fill="#8B3DFF" transform="translate(3124.0 0)" d="M70 750H277V0H70Z"/><path fill="#8B3DFF" transform="translate(3459.0 0)" d="M171 443H715V268H171ZM734 750V575H178L277 674V0H70V750Z"/></g></svg>
+    <h1>Zákazníci wattIF do hloubky</h1>
+    <p class="finding">Nekupuje aerodynamiku. Kupuje <b>jistotu, že málo hodin na kole přinese viditelný pokrok</b>. Aero je jediná část rychlosti, kterou nevidí, proto za ni dnes neplatí a utrácí za vybavení.</p>
+    <div class="figs">
+      <div class="fig1"><strong>56 %</strong><span>sportovkyň IRONMAN brzdí nároky rodiny <span class="ev">zdroj 3</span></span></div>
+      <div class="fig1"><strong>8×</strong><span>víc uložení u tréninkového receptu (4,2 %) než u aero vysvětlení (0,5 %) <span class="ev our">naše reels</span></span></div>
+      <div class="fig1"><strong>1 190 USD</strong><span>stojí nejkratší test ve větrném tunelu (2 h) <span class="ev">zdroj 7</span></span></div>
+      <div class="fig1"><strong>57 %</strong><span>triatlonistů dá za kolo 3 000 až 7 500 USD <span class="ev">zdroj 12</span></span></div>
+    </div>
+    <p class="status">Stav 3. 12. 2026. Z veřejných zdrojů, výpočtů a statistik našich reelsů. Rozhovory se zákazníky zatím chybí, proto má každé tvrzení štítek: zdroj, naše data, výpočet, nebo odhad.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Od toho, co vidíme, ke kořenům</h2>
+    <p class="lead">Každá proudnice je jedno „proč?“. Shora dolů: kdo to je, co dělá a čemu věří, proč to nakonec dělá a co mu na to dá wattIF.</p>
+    <div class="mapbox" id="mapa"><span class="sel" id="sel-sA"></span><span class="sel" id="sel-sB"></span><span class="sel" id="sel-sC"></span><span class="sel" id="sel-sD"></span><span class="sel" id="sel-sE"></span><span class="sel" id="sel-b1"></span><span class="sel" id="sel-b2"></span><span class="sel" id="sel-b3"></span><span class="sel" id="sel-b4"></span><span class="sel" id="sel-b5"></span><span class="sel" id="sel-b6"></span><span class="sel" id="sel-b7"></span><span class="sel" id="sel-b8"></span><span class="sel" id="sel-r1"></span><span class="sel" id="sel-r2"></span><span class="sel" id="sel-r3"></span><span class="sel" id="sel-r4"></span><span class="sel" id="sel-r5"></span><span class="sel" id="sel-w"></span><svg class="mapsvg tall" viewBox="0 0 400 1204" role="img" aria-label="Mapa od chování ke kořenům">
+<text class="tl" x="8" y="22">Kdo</text>
+<text class="tl" x="8" y="323">Co dělá a čemu věří</text>
+<text class="tl" x="8" y="715">Proč nakonec (kořeny)</text>
+<text class="tl" x="8" y="1048">Co mu dá wattIF</text>
+<path class="ln k-sA k-b1 k-r3 k-r4 k-w" d="M102.5,115.0 C102.5,225.0 102.5,225.0 102.5,335.0"/>
+<path class="ln k-sA k-b3 k-r1 k-r5 k-w" d="M102.5,115.0 C102.5,270.5 102.5,270.5 102.5,426.0"/>
+<path class="ln k-sA k-b5 k-r3 k-w" d="M102.5,115.0 C102.5,306.5 102.5,306.5 102.5,498.0"/>
+<path class="ln k-sA k-b7 k-r2 k-w" d="M102.5,115.0 C102.5,342.5 102.5,342.5 102.5,570.0"/>
+<path class="ln k-sB k-b2 k-r1 k-r4 k-w" d="M297.5,115.0 C297.5,225.0 297.5,225.0 297.5,335.0"/>
+<path class="ln k-sB k-b5 k-r3 k-w" d="M297.5,115.0 C297.5,306.5 102.5,306.5 102.5,498.0"/>
+<path class="ln k-sB k-b6 k-r3 k-r5 k-w" d="M297.5,115.0 C297.5,306.5 297.5,306.5 297.5,498.0"/>
+<path class="ln k-sC k-b2 k-r1 k-r4 k-w" d="M102.5,187.0 C102.5,261.0 297.5,261.0 297.5,335.0"/>
+<path class="ln k-sC k-b4 k-r2 k-w" d="M102.5,187.0 C102.5,306.5 297.5,306.5 297.5,426.0"/>
+<path class="ln k-sC k-b8 k-r4 k-w" d="M102.5,187.0 C102.5,378.5 297.5,378.5 297.5,570.0"/>
+<path class="ln k-sD k-b5 k-r3 k-w" d="M297.5,187.0 C297.5,342.5 102.5,342.5 102.5,498.0"/>
+<path class="ln k-sD k-b6 k-r3 k-r5 k-w" d="M297.5,187.0 C297.5,342.5 297.5,342.5 297.5,498.0"/>
+<path class="ln k-sE k-b4 k-r2 k-w" d="M200.0,259.0 C200.0,342.5 297.5,342.5 297.5,426.0"/>
+<path class="ln k-sE k-b8 k-r4 k-w" d="M200.0,259.0 C200.0,414.5 297.5,414.5 297.5,570.0"/>
+<path class="ln k-sA k-b1 k-r3 k-w" d="M102.5,416.0 C102.5,616.0 102.5,616.0 102.5,816.0"/>
+<path class="ln k-sA k-b1 k-r4 k-w" d="M102.5,416.0 C102.5,616.0 297.5,616.0 297.5,816.0"/>
+<path class="ln k-sB k-sC k-b2 k-r1 k-w" d="M297.5,416.0 C297.5,571.5 102.5,571.5 102.5,727.0"/>
+<path class="ln k-sB k-sC k-b2 k-r4 k-w" d="M297.5,416.0 C297.5,616.0 297.5,616.0 297.5,816.0"/>
+<path class="ln k-sA k-b3 k-r5 k-w" d="M102.5,488.0 C102.5,696.5 200.0,696.5 200.0,905.0"/>
+<path class="ln k-sA k-b3 k-r1 k-w" d="M102.5,488.0 C102.5,607.5 102.5,607.5 102.5,727.0"/>
+<path class="ln k-sC k-sE k-b4 k-r2 k-w" d="M297.5,488.0 C297.5,607.5 297.5,607.5 297.5,727.0"/>
+<path class="ln k-sA k-sB k-sD k-b5 k-r3 k-w" d="M102.5,560.0 C102.5,688.0 102.5,688.0 102.5,816.0"/>
+<path class="ln k-sB k-sD k-b6 k-r3 k-w" d="M297.5,560.0 C297.5,688.0 102.5,688.0 102.5,816.0"/>
+<path class="ln k-sB k-sD k-b6 k-r5 k-w" d="M297.5,560.0 C297.5,732.5 200.0,732.5 200.0,905.0"/>
+<path class="ln k-sA k-b7 k-r2 k-w" d="M102.5,651.0 C102.5,689.0 297.5,689.0 297.5,727.0"/>
+<path class="ln k-sC k-sE k-b8 k-r4 k-w" d="M297.5,651.0 C297.5,733.5 297.5,733.5 297.5,816.0"/>
+<path class="ln to-w k-sA k-sB k-sC k-b2 k-b3 k-r1 k-w" d="M102.5,806.0 C102.5,933.0 200.0,933.0 200.0,1060.0"/>
+<path class="ln to-w k-sA k-sC k-sE k-b4 k-b7 k-r2 k-w" d="M297.5,806.0 C297.5,933.0 200.0,933.0 200.0,1060.0"/>
+<path class="ln to-w k-sA k-sB k-sD k-b1 k-b5 k-b6 k-r3 k-w" d="M102.5,895.0 C102.5,977.5 200.0,977.5 200.0,1060.0"/>
+<path class="ln to-w k-sA k-sB k-sC k-sE k-b1 k-b2 k-b8 k-r4 k-w" d="M297.5,895.0 C297.5,977.5 200.0,977.5 200.0,1060.0"/>
+<path class="ln to-w k-sA k-sB k-sD k-b3 k-b6 k-r5 k-w" d="M200.0,984.0 C200.0,1022.0 200.0,1022.0 200.0,1060.0"/>
+<a href="#sel-sA" class="nd seg k-sA k-b1 k-b3 k-b5 k-b7 k-r1 k-r2 k-r3 k-r4 k-r5 k-w"><rect x="10.0" y="34" width="185" height="81" rx="40.5"/><text class="tt" text-anchor="middle" x="102.5" y="60"><tspan x="102.5" dy="0">Triatlonista na</tspan><tspan x="102.5" dy="19">dlouhé trati</tspan></text><text class="ts" text-anchor="middle" x="102.5" y="99"><tspan x="102.5" dy="0">hlavní zákazník</tspan></text></a>
+<a href="#sel-sB" class="nd seg k-sB k-b2 k-b5 k-b6 k-r1 k-r3 k-r4 k-r5 k-w"><rect x="205.0" y="34" width="185" height="81" rx="40.5"/><text class="tt" text-anchor="middle" x="297.5" y="60"><tspan x="297.5" dy="0">Amatérský časovkář</tspan></text><text class="ts" text-anchor="middle" x="297.5" y="80"><tspan x="297.5" dy="0">malý, náročný trh</tspan></text></a>
+<a href="#sel-sC" class="nd seg k-sC k-b2 k-b4 k-b8 k-r1 k-r2 k-r4 k-w"><rect x="10.0" y="125" width="185" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="102.5" y="151"><tspan x="102.5" dy="0">Silničář s wattmetrem</tspan></text><text class="ts" text-anchor="middle" x="102.5" y="171"><tspan x="102.5" dy="0">velké publikum</tspan></text></a>
+<a href="#sel-sD" class="nd seg side k-sD k-b5 k-b6 k-r3 k-r5 k-w"><rect x="205.0" y="125" width="185" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="297.5" y="151"><tspan x="297.5" dy="0">Fitter a trenér</tspan></text><text class="ts" text-anchor="middle" x="297.5" y="171"><tspan x="297.5" dy="0">kanál k zákazníkům</tspan></text></a>
+<a href="#sel-sE" class="nd seg side k-sE k-b4 k-b8 k-r2 k-r4 k-w"><rect x="107.5" y="197" width="185" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="200.0" y="223"><tspan x="200.0" dy="0">Vytrvalci z Reels</tspan></text><text class="ts" text-anchor="middle" x="200.0" y="243"><tspan x="200.0" dy="0">dosah, ne zákazníci</tspan></text></a>
+<a href="#sel-b1" class="nd beh k-sA k-b1 k-r3 k-r4 k-w"><rect x="10.0" y="335" width="185" height="81" rx="14"/><text class="tt" x="23.0" y="361"><tspan x="23.0" dy="0">Kupuje vybavení</tspan><tspan x="23.0" dy="19">za tisíce</tspan></text><text class="ts" x="23.0" y="400"><tspan x="23.0" dy="0">pozici neměří</tspan></text></a>
+<a href="#sel-b2" class="nd beh k-sB k-sC k-b2 k-r1 k-r4 k-w"><rect x="205.0" y="335" width="185" height="81" rx="14"/><text class="tt" x="218.0" y="361"><tspan x="218.0" dy="0">Honí watty a FTP</tspan></text><text class="ts" x="218.0" y="381"><tspan x="218.0" dy="0">CdA nikdy neviděl</tspan></text></a>
+<a href="#sel-b3" class="nd beh k-sA k-b3 k-r1 k-r5 k-w"><rect x="10.0" y="426" width="185" height="62" rx="14"/><text class="tt" x="23.0" y="452"><tspan x="23.0" dy="0">Sedá si z aero pozice</tspan></text><text class="ts" x="23.0" y="472"><tspan x="23.0" dy="0">krk a záda po 2 h</tspan></text></a>
+<a href="#sel-b4" class="nd beh k-sC k-sE k-b4 k-r2 k-w"><rect x="205.0" y="426" width="185" height="62" rx="14"/><text class="tt" x="218.0" y="452"><tspan x="218.0" dy="0">Ukládá hotové recepty</tspan></text><text class="ts" x="218.0" y="472"><tspan x="218.0" dy="0">vysvětlení ne</tspan></text></a>
+<a href="#sel-b5" class="nd beh k-sA k-sB k-sD k-b5 k-r3 k-w"><rect x="10.0" y="498" width="185" height="62" rx="14"/><text class="tt" x="23.0" y="524"><tspan x="23.0" dy="0">Věří číslům a studiím</tspan></text><text class="ts" x="23.0" y="544"><tspan x="23.0" dy="0">trénuje podle dat</tspan></text></a>
+<a href="#sel-b6" class="nd beh k-sB k-sD k-b6 k-r3 k-r5 k-w"><rect x="205.0" y="498" width="185" height="62" rx="14"/><text class="tt" x="218.0" y="524"><tspan x="218.0" dy="0">Nevěří slibům z fotky</tspan></text><text class="ts" x="218.0" y="544"><tspan x="218.0" dy="0">a má pravdu</tspan></text></a>
+<a href="#sel-b7" class="nd beh k-sA k-b7 k-r2 k-w"><rect x="10.0" y="570" width="185" height="81" rx="14"/><text class="tt" x="23.0" y="596"><tspan x="23.0" dy="0">Nemá čas testovat</tspan></text><text class="ts" x="23.0" y="616"><tspan x="23.0" dy="0">každá hodina se</tspan><tspan x="23.0" dy="17">obhajuje</tspan></text></a>
+<a href="#sel-b8" class="nd beh k-sC k-sE k-b8 k-r4 k-w"><rect x="205.0" y="570" width="185" height="81" rx="14"/><text class="tt" x="218.0" y="596"><tspan x="218.0" dy="0">Sdílí, co ho ukáže</tspan><tspan x="218.0" dy="19">v dobrém světle</tspan></text><text class="ts" x="218.0" y="635"><tspan x="218.0" dy="0">ne co ho shodí</tspan></text></a>
+<a href="#sel-r1" class="nd root k-sA k-sB k-sC k-b2 k-b3 k-r1 k-w"><rect x="10.0" y="727" width="185" height="79" rx="14"/><text class="tt" x="23.0" y="753"><tspan x="23.0" dy="0">Měřitelný pokrok</tspan></text><text class="ts" x="23.0" y="773"><tspan x="23.0" dy="0">chce vidět, že se</tspan><tspan x="23.0" dy="17">zlepšuje</tspan></text></a>
+<a href="#sel-r2" class="nd root k-sA k-sC k-sE k-b4 k-b7 k-r2 k-w"><rect x="205.0" y="727" width="185" height="79" rx="14"/><text class="tt" x="218.0" y="753"><tspan x="218.0" dy="0">Čas</tspan></text><text class="ts" x="218.0" y="773"><tspan x="218.0" dy="0">víc výsledku za stejné</tspan><tspan x="218.0" dy="17">hodiny</tspan></text></a>
+<a href="#sel-r3" class="nd root k-sA k-sB k-sD k-b1 k-b5 k-b6 k-r3 k-w"><rect x="10.0" y="816" width="185" height="79" rx="14"/><text class="tt" x="23.0" y="842"><tspan x="23.0" dy="0">Jistota</tspan></text><text class="ts" x="23.0" y="862"><tspan x="23.0" dy="0">platí za ověřené, ne za</tspan><tspan x="23.0" dy="17">sliby</tspan></text></a>
+<a href="#sel-r4" class="nd root k-sA k-sB k-sC k-sE k-b1 k-b2 k-b8 k-r4 k-w"><rect x="205.0" y="816" width="185" height="79" rx="14"/><text class="tt" x="218.0" y="842"><tspan x="218.0" dy="0">Identita a parta</tspan></text><text class="ts" x="218.0" y="862"><tspan x="218.0" dy="0">„jsem triatlonista“</tspan></text></a>
+<a href="#sel-r5" class="nd root k-sA k-sB k-sD k-b3 k-b6 k-r5 k-w"><rect x="107.5" y="905" width="185" height="79" rx="14"/><text class="tt" x="120.5" y="931"><tspan x="120.5" dy="0">Bezpečí</tspan></text><text class="ts" x="120.5" y="951"><tspan x="120.5" dy="0">tělo bez bolesti, fotky</tspan><tspan x="120.5" dy="17">u sebe</tspan></text></a>
+<a href="#sel-w" class="nd w k-sA k-sB k-sC k-sD k-sE k-b1 k-b2 k-b3 k-b4 k-b5 k-b6 k-b7 k-b8 k-r1 k-r2 k-r3 k-r4 k-r5 k-w"><rect x="10.0" y="1060" width="380" height="128" rx="16"/><svg x="110.0" y="1076" width="180" height="32.9" viewBox="0 0 4191 766"><use href="#lg"/></svg><text class="ws" x="200.0" y="1134.9" text-anchor="middle">Nejrychlejší pozice, kterou udržíš.</text><text class="ws" x="200.0" y="1154.9" text-anchor="middle">Změřeno, ne odhadnuto. Fotky zůstanou v telefonu.</text></a>
+</svg><svg class="mapsvg wide" viewBox="0 0 1200 719" role="img" aria-label="Mapa od chování ke kořenům">
+<text class="tl" x="0" y="22">Kdo</text>
+<text class="tl" x="0" y="174">Co dělá a čemu věří</text>
+<text class="tl" x="0" y="421">Proč nakonec (kořeny)</text>
+<text class="tl" x="0" y="573">Co mu dá wattIF</text>
+<path class="ln k-sA k-b1 k-r3 k-r4 k-w" d="M144.0,96.0 C144.0,141.0 177.0,141.0 177.0,186.0"/>
+<path class="ln k-sA k-b3 k-r1 k-r5 k-w" d="M144.0,96.0 C144.0,141.0 741.0,141.0 741.0,186.0"/>
+<path class="ln k-sA k-b5 k-r3 k-w" d="M144.0,96.0 C144.0,179.0 177.0,179.0 177.0,262.0"/>
+<path class="ln k-sA k-b7 k-r2 k-w" d="M144.0,96.0 C144.0,179.0 741.0,179.0 741.0,262.0"/>
+<path class="ln k-sB k-b2 k-r1 k-r4 k-w" d="M372.0,96.0 C372.0,141.0 459.0,141.0 459.0,186.0"/>
+<path class="ln k-sB k-b5 k-r3 k-w" d="M372.0,96.0 C372.0,179.0 177.0,179.0 177.0,262.0"/>
+<path class="ln k-sB k-b6 k-r3 k-r5 k-w" d="M372.0,96.0 C372.0,179.0 459.0,179.0 459.0,262.0"/>
+<path class="ln k-sC k-b2 k-r1 k-r4 k-w" d="M600.0,96.0 C600.0,141.0 459.0,141.0 459.0,186.0"/>
+<path class="ln k-sC k-b4 k-r2 k-w" d="M600.0,96.0 C600.0,141.0 1023.0,141.0 1023.0,186.0"/>
+<path class="ln k-sC k-b8 k-r4 k-w" d="M600.0,96.0 C600.0,179.0 1023.0,179.0 1023.0,262.0"/>
+<path class="ln k-sD k-b5 k-r3 k-w" d="M828.0,96.0 C828.0,179.0 177.0,179.0 177.0,262.0"/>
+<path class="ln k-sD k-b6 k-r3 k-r5 k-w" d="M828.0,96.0 C828.0,179.0 459.0,179.0 459.0,262.0"/>
+<path class="ln k-sE k-b4 k-r2 k-w" d="M1056.0,96.0 C1056.0,141.0 1023.0,141.0 1023.0,186.0"/>
+<path class="ln k-sE k-b8 k-r4 k-w" d="M1056.0,96.0 C1056.0,179.0 1023.0,179.0 1023.0,262.0"/>
+<path class="ln k-sA k-b1 k-r3 k-w" d="M177.0,248.0 C177.0,340.5 600.0,340.5 600.0,433.0"/>
+<path class="ln k-sA k-b1 k-r4 k-w" d="M177.0,248.0 C177.0,340.5 828.0,340.5 828.0,433.0"/>
+<path class="ln k-sB k-sC k-b2 k-r1 k-w" d="M459.0,248.0 C459.0,340.5 144.0,340.5 144.0,433.0"/>
+<path class="ln k-sB k-sC k-b2 k-r4 k-w" d="M459.0,248.0 C459.0,340.5 828.0,340.5 828.0,433.0"/>
+<path class="ln k-sA k-b3 k-r5 k-w" d="M741.0,248.0 C741.0,340.5 1056.0,340.5 1056.0,433.0"/>
+<path class="ln k-sA k-b3 k-r1 k-w" d="M741.0,248.0 C741.0,340.5 144.0,340.5 144.0,433.0"/>
+<path class="ln k-sC k-sE k-b4 k-r2 k-w" d="M1023.0,248.0 C1023.0,340.5 372.0,340.5 372.0,433.0"/>
+<path class="ln k-sA k-sB k-sD k-b5 k-r3 k-w" d="M177.0,343.0 C177.0,388.0 600.0,388.0 600.0,433.0"/>
+<path class="ln k-sB k-sD k-b6 k-r3 k-w" d="M459.0,343.0 C459.0,388.0 600.0,388.0 600.0,433.0"/>
+<path class="ln k-sB k-sD k-b6 k-r5 k-w" d="M459.0,343.0 C459.0,388.0 1056.0,388.0 1056.0,433.0"/>
+<path class="ln k-sA k-b7 k-r2 k-w" d="M741.0,343.0 C741.0,388.0 372.0,388.0 372.0,433.0"/>
+<path class="ln k-sC k-sE k-b8 k-r4 k-w" d="M1023.0,343.0 C1023.0,388.0 828.0,388.0 828.0,433.0"/>
+<path class="ln to-w k-sA k-sB k-sC k-b2 k-b3 k-r1 k-w" d="M144.0,495.0 C144.0,540.0 600.0,540.0 600.0,585.0"/>
+<path class="ln to-w k-sA k-sC k-sE k-b4 k-b7 k-r2 k-w" d="M372.0,495.0 C372.0,540.0 600.0,540.0 600.0,585.0"/>
+<path class="ln to-w k-sA k-sB k-sD k-b1 k-b5 k-b6 k-r3 k-w" d="M600.0,495.0 C600.0,540.0 600.0,540.0 600.0,585.0"/>
+<path class="ln to-w k-sA k-sB k-sC k-sE k-b1 k-b2 k-b8 k-r4 k-w" d="M828.0,495.0 C828.0,540.0 600.0,540.0 600.0,585.0"/>
+<path class="ln to-w k-sA k-sB k-sD k-b3 k-b6 k-r5 k-w" d="M1056.0,495.0 C1056.0,540.0 600.0,540.0 600.0,585.0"/>
+<a href="#sel-sA" class="nd seg k-sA k-b1 k-b3 k-b5 k-b7 k-r1 k-r2 k-r3 k-r4 k-r5 k-w"><rect x="37.0" y="34" width="214" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="144.0" y="60"><tspan x="144.0" dy="0">Triatlonista na dlouhé trati</tspan></text><text class="ts" text-anchor="middle" x="144.0" y="80"><tspan x="144.0" dy="0">hlavní zákazník</tspan></text></a>
+<a href="#sel-sB" class="nd seg k-sB k-b2 k-b5 k-b6 k-r1 k-r3 k-r4 k-r5 k-w"><rect x="265.0" y="34" width="214" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="372.0" y="60"><tspan x="372.0" dy="0">Amatérský časovkář</tspan></text><text class="ts" text-anchor="middle" x="372.0" y="80"><tspan x="372.0" dy="0">malý, náročný trh</tspan></text></a>
+<a href="#sel-sC" class="nd seg k-sC k-b2 k-b4 k-b8 k-r1 k-r2 k-r4 k-w"><rect x="493.0" y="34" width="214" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="600.0" y="60"><tspan x="600.0" dy="0">Silničář s wattmetrem</tspan></text><text class="ts" text-anchor="middle" x="600.0" y="80"><tspan x="600.0" dy="0">velké publikum</tspan></text></a>
+<a href="#sel-sD" class="nd seg side k-sD k-b5 k-b6 k-r3 k-r5 k-w"><rect x="721.0" y="34" width="214" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="828.0" y="60"><tspan x="828.0" dy="0">Fitter a trenér</tspan></text><text class="ts" text-anchor="middle" x="828.0" y="80"><tspan x="828.0" dy="0">kanál k zákazníkům</tspan></text></a>
+<a href="#sel-sE" class="nd seg side k-sE k-b4 k-b8 k-r2 k-r4 k-w"><rect x="949.0" y="34" width="214" height="62" rx="31.0"/><text class="tt" text-anchor="middle" x="1056.0" y="60"><tspan x="1056.0" dy="0">Vytrvalci z Reels</tspan></text><text class="ts" text-anchor="middle" x="1056.0" y="80"><tspan x="1056.0" dy="0">dosah, ne zákazníci</tspan></text></a>
+<a href="#sel-b1" class="nd beh k-sA k-b1 k-r3 k-r4 k-w"><rect x="43.0" y="186" width="268" height="62" rx="14"/><text class="tt" x="56.0" y="212"><tspan x="56.0" dy="0">Kupuje vybavení za tisíce</tspan></text><text class="ts" x="56.0" y="232"><tspan x="56.0" dy="0">pozici neměří</tspan></text></a>
+<a href="#sel-b2" class="nd beh k-sB k-sC k-b2 k-r1 k-r4 k-w"><rect x="325.0" y="186" width="268" height="62" rx="14"/><text class="tt" x="338.0" y="212"><tspan x="338.0" dy="0">Honí watty a FTP</tspan></text><text class="ts" x="338.0" y="232"><tspan x="338.0" dy="0">CdA nikdy neviděl</tspan></text></a>
+<a href="#sel-b3" class="nd beh k-sA k-b3 k-r1 k-r5 k-w"><rect x="607.0" y="186" width="268" height="62" rx="14"/><text class="tt" x="620.0" y="212"><tspan x="620.0" dy="0">Sedá si z aero pozice</tspan></text><text class="ts" x="620.0" y="232"><tspan x="620.0" dy="0">krk a záda po 2 h</tspan></text></a>
+<a href="#sel-b4" class="nd beh k-sC k-sE k-b4 k-r2 k-w"><rect x="889.0" y="186" width="268" height="62" rx="14"/><text class="tt" x="902.0" y="212"><tspan x="902.0" dy="0">Ukládá hotové recepty</tspan></text><text class="ts" x="902.0" y="232"><tspan x="902.0" dy="0">vysvětlení ne</tspan></text></a>
+<a href="#sel-b5" class="nd beh k-sA k-sB k-sD k-b5 k-r3 k-w"><rect x="43.0" y="262" width="268" height="81" rx="14"/><text class="tt" x="56.0" y="288"><tspan x="56.0" dy="0">Věří číslům a studiím</tspan></text><text class="ts" x="56.0" y="308"><tspan x="56.0" dy="0">trénuje podle dat</tspan></text></a>
+<a href="#sel-b6" class="nd beh k-sB k-sD k-b6 k-r3 k-r5 k-w"><rect x="325.0" y="262" width="268" height="81" rx="14"/><text class="tt" x="338.0" y="288"><tspan x="338.0" dy="0">Nevěří slibům z fotky</tspan></text><text class="ts" x="338.0" y="308"><tspan x="338.0" dy="0">a má pravdu</tspan></text></a>
+<a href="#sel-b7" class="nd beh k-sA k-b7 k-r2 k-w"><rect x="607.0" y="262" width="268" height="81" rx="14"/><text class="tt" x="620.0" y="288"><tspan x="620.0" dy="0">Nemá čas testovat</tspan></text><text class="ts" x="620.0" y="308"><tspan x="620.0" dy="0">každá hodina se obhajuje</tspan></text></a>
+<a href="#sel-b8" class="nd beh k-sC k-sE k-b8 k-r4 k-w"><rect x="889.0" y="262" width="268" height="81" rx="14"/><text class="tt" x="902.0" y="288"><tspan x="902.0" dy="0">Sdílí, co ho ukáže</tspan><tspan x="902.0" dy="19">v dobrém světle</tspan></text><text class="ts" x="902.0" y="327"><tspan x="902.0" dy="0">ne co ho shodí</tspan></text></a>
+<a href="#sel-r1" class="nd root k-sA k-sB k-sC k-b2 k-b3 k-r1 k-w"><rect x="37.0" y="433" width="214" height="62" rx="14"/><text class="tt" x="50.0" y="459"><tspan x="50.0" dy="0">Měřitelný pokrok</tspan></text><text class="ts" x="50.0" y="479"><tspan x="50.0" dy="0">chce vidět, že se zlepšuje</tspan></text></a>
+<a href="#sel-r2" class="nd root k-sA k-sC k-sE k-b4 k-b7 k-r2 k-w"><rect x="265.0" y="433" width="214" height="62" rx="14"/><text class="tt" x="278.0" y="459"><tspan x="278.0" dy="0">Čas</tspan></text><text class="ts" x="278.0" y="479"><tspan x="278.0" dy="0">víc výsledku za stejné hodiny</tspan></text></a>
+<a href="#sel-r3" class="nd root k-sA k-sB k-sD k-b1 k-b5 k-b6 k-r3 k-w"><rect x="493.0" y="433" width="214" height="62" rx="14"/><text class="tt" x="506.0" y="459"><tspan x="506.0" dy="0">Jistota</tspan></text><text class="ts" x="506.0" y="479"><tspan x="506.0" dy="0">platí za ověřené, ne za sliby</tspan></text></a>
+<a href="#sel-r4" class="nd root k-sA k-sB k-sC k-sE k-b1 k-b2 k-b8 k-r4 k-w"><rect x="721.0" y="433" width="214" height="62" rx="14"/><text class="tt" x="734.0" y="459"><tspan x="734.0" dy="0">Identita a parta</tspan></text><text class="ts" x="734.0" y="479"><tspan x="734.0" dy="0">„jsem triatlonista“</tspan></text></a>
+<a href="#sel-r5" class="nd root k-sA k-sB k-sD k-b3 k-b6 k-r5 k-w"><rect x="949.0" y="433" width="214" height="62" rx="14"/><text class="tt" x="962.0" y="459"><tspan x="962.0" dy="0">Bezpečí</tspan></text><text class="ts" x="962.0" y="479"><tspan x="962.0" dy="0">tělo bez bolesti, fotky u sebe</tspan></text></a>
+<a href="#sel-w" class="nd w k-sA k-sB k-sC k-sD k-sE k-b1 k-b2 k-b3 k-b4 k-b5 k-b6 k-b7 k-b8 k-r1 k-r2 k-r3 k-r4 k-r5 k-w"><rect x="390.0" y="585" width="420" height="118" rx="16"/><svg x="515.0" y="601" width="170" height="31.1" viewBox="0 0 4191 766"><use href="#lg"/></svg><text class="ws" x="600.0" y="658.1" text-anchor="middle">Nejrychlejší pozice, kterou udržíš.</text><text class="ws" x="600.0" y="678.1" text-anchor="middle">Změřeno, ne odhadnuto. Fotky zůstanou v telefonu.</text></a>
+</svg><p class="maptools"><span>Klepni na kartu a zvýrazní se, odkud a kam vede.</span><a href="#sel-none">Zrušit výběr</a></p></div><span class="sel" id="sel-none"></span>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="lg" transform="translate(-2.0 750) scale(1 -1)"><path fill="#E4E3DE" d="M836 115H772L934 571H1138L924 0H716L537 474H605L424 0H216L2 571H208L369 115H305L474 571H669Z"/><path fill="#E4E3DE" transform="translate(1128.0 0)" d="M572 0 546 206 573 285 546 364 572 571H784L748 286L784 0ZM620 285Q606 195 564.5 127.0Q523 59 459.5 21.5Q396 -16 315 -16Q231 -16 167.5 21.5Q104 59 68.0 127.5Q32 196 32 285Q32 376 68.0 444.0Q104 512 167.5 550.0Q231 588 315 588Q396 588 459.5 550.5Q523 513 565.0 445.5Q607 378 620 285ZM239 285Q239 243 256.5 210.0Q274 177 305.0 158.5Q336 140 376 140Q418 140 455.0 158.5Q492 177 520.0 210.0Q548 243 562 285Q548 328 520.0 361.0Q492 394 455.0 413.0Q418 432 376 432Q336 432 305.0 413.0Q274 394 256.5 361.0Q239 328 239 285Z"/><path fill="#E4E3DE" transform="translate(1942.0 0)" d="M6 420V509L122 556L210 725H326V571H566V420H326V252Q326 190 351.0 165.0Q376 140 442 140Q484 140 516.5 147.5Q549 155 576 167V13Q546 2 497.0 -7.0Q448 -16 396 -16Q301 -16 240.5 13.0Q180 42 151.0 96.5Q122 151 122 224V420Z"/><path fill="#E4E3DE" transform="translate(2533.0 0)" d="M6 420V509L122 556L210 725H326V571H566V420H326V252Q326 190 351.0 165.0Q376 140 442 140Q484 140 516.5 147.5Q549 155 576 167V13Q546 2 497.0 -7.0Q448 -16 396 -16Q301 -16 240.5 13.0Q180 42 151.0 96.5Q122 151 122 224V420Z"/><path fill="#8B3DFF" transform="translate(3124.0 0)" d="M70 750H277V0H70Z"/><path fill="#8B3DFF" transform="translate(3459.0 0)" d="M171 443H715V268H171ZM734 750V575H178L277 674V0H70V750Z"/></g></defs></svg>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Pět kořenů a co na ně odpovíme</h2>
+    <p class="lead">Na konci každého řetězu „proč?“ je jedna z pěti potřeb. Odpovídají třem základním potřebám z teorie sebeurčení (kompetence, autonomie, sounáležitost <span class="ev">zdroj 26</span>) a dvěma, které přidává jeho život: málo času a ochrana těla.</p>
+    <div class="roots">
+      <div class="rc"><h3>Měřitelný pokrok</h3><p>Sportuje, protože se chce posouvat a zažívat úspěch <span class="ev">zdroj 13</span>. Pokrok musí vidět v číslech. Watty vidí při každé jízdě, CdA nikdy.</p><p class="ans"><b>wattIF:</b> CdA jako druhé FTP. Historie pozic, ušetřené watty a minuty, srovnání před a po.</p></div>
+      <div class="rc"><h3>Čas</h3><p>Hodiny tréninku bere rodině a práci <span class="ev">zdroj 3</span>. Každá musí přinést výsledek, proto chce hotový recept a nechce týdny testovat.</p><p class="ans"><b>wattIF:</b> rychlost bez hodin tréninku navíc. Test CdA do 45 minut, první rada z jedné fotky.</p></div>
+      <div class="rc"><h3>Jistota</h3><p>Platí za něco, co někdo ověřil: tunel, studie, výrobce. Za nejistý pokus vlastním časem neplatí.</p><p class="ans"><b>wattIF:</b> změřeno, ne odhadnuto. Každé číslo s nejistotou a předpoklady, jasně říct, co neumíme.</p></div>
+      <div class="rc"><h3>Identita a parta</h3><p>„Jsem triatlonista.“ Chce obstát v kategorii, ve skupině a před kamarády. Sdílí, co ho ukáže v dobrém světle <span class="ev">zdroj 15</span>.</p><p class="ans"><b>wattIF:</b> výsledek, který jde ukázat (W ušetřené, před a po), a obsah, ve kterém je divák ten chytrý, ne ten pomalý.</p></div>
+      <div class="rc"><h3>Bezpečí</h3><p>Bolí ho krk a záda v aero <span class="ev">zdroj 5</span>, bojí se zranění <span class="ev">zdroj 14</span> a nechce posílat fotky těla cizím <span class="ev est">odhad</span>.</p><p class="ans"><b>wattIF:</b> mobilita a limit 85 %, pohodlí 1 až 10, fotky neopustí telefon.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Devět žebříků „proč?“</h2>
+    <p class="lead">Každý začíná něčím, co jde vidět, a ptá se, dokud nedojde ke kořeni. Dole je, co z toho plyne pro aplikaci a obsah.</p>
+    <div class="lads">
+      <article class="lad">
+        <h3>Utratí tisíce za kolo, pozici neřeší</h3>
+        <p class="obs">57 % triatlonistů dá za kolo 3 000 až 7 500 USD <span class="ev">zdroj 12</span>. Pozice přitom mění odpor víc než vybavení <span class="ev">zdroj 27</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Chce být v závodě rychlejší a vybavení slibuje sekundy, které změřil výrobce. <span class="ev est">odhad</span></li>
+          <li><b>Proč vybavení, a ne pozici?</b> Vybavení je vidět, koupí se za odpoledne a má cenovku. Odpor vzduchu z pozice necítí. <span class="ev est">odhad</span></li>
+          <li><b>Proč pozici nezměří?</b> Tunel stojí 595 USD za hodinu a nejméně 2 hodiny, velodrom 699 USD <span class="ev">zdroj 7, 8</span>. Zdarma je jen Chungova metoda: okruh, bezvětří a zpracování dat <span class="ev">zdroj 9</span>.</li>
+          <li><b>Proč je to tak velká překážka?</b> Nemá čas. Každou hodinu navíc musí obhájit doma <span class="ev">zdroj 3</span>.</li>
+          <li><b>Proč raději platí?</b> Peníze za jistý slib jsou pro něj levnější než hodiny nejistého pokusu. <span class="ev est">odhad</span></li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Jistota výsledku za málo času</p>
+        <p class="so"><b>Pro wattIF:</b> dát pozici cenovku: kolik wattů a minut přinese změna. Srovnání „aero helma za tisíce, nebo lokty zdarma“.</p>
+      </article>
+      <article class="lad">
+        <h3>Honí watty a FTP</h3>
+        <p class="obs">Platí za trénink: TrainerRoad 21,99 USD měsíčně, TrainingPeaks 134,99 USD ročně, Zwift 19,99 USD měsíčně <span class="ev">zdroj 19–21</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Watty vidí na displeji při každé jízdě. Je to jediné číslo rychlosti, které má. <span class="ev est">odhad</span></li>
+          <li><b>Proč tolik záleží na čísle?</b> Ukazuje pokrok, a kvůli pokroku sport dělá: výzva, posouvání hranic, pocit úspěchu <span class="ev">zdroj 13</span>.</li>
+          <li><b>Proč nehledá rychlost v aero?</b> CdA nikdy neviděl, nemá ho kde sledovat. Přitom 0,01 m² CdA je při 40 km/h asi 8,5 W <span class="ev calc">výpočet</span>.</li>
+          <li><b>Proč ho žene srovnání?</b> Na Stravě porovnává s kamarády a cyklistických klubů tam přibylo 2,8× <span class="ev">zdroj 16</span>.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Měřitelný pokrok a místo ve skupině</p>
+        <p class="so"><b>Pro wattIF:</b> z CdA udělat číslo, které jde sledovat a zlepšovat jako FTP. Graf zlepšení a „ušetřené watty“, které jde sdílet.</p>
+      </article>
+      <article class="lad">
+        <h3>Sedá si z aero pozice</h3>
+        <p class="obs">Po zhruba dvou hodinách bolí krk, záda a sedlo, v aero zvládne o 10 až 35 W méně <span class="ev">zdroj 5, 6</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Pozice je nižší, než jeho tělo vydrží celý závod.</li>
+          <li><b>Proč tak nízko?</b> Věří „čím níž, tím rychleji“ a fit dělal jednou, při koupi kola <span class="ev">zdroj 11</span>.</li>
+          <li><b>Proč tomu věří?</b> Profíci jsou na fotkách nízko a u krátké časovky se to vyplatí <span class="ev">zdroj 4</span>. Na Ironmanu ale sedí v aero přes 5 hodin <span class="ev calc">výpočet</span>.</li>
+          <li><b>Proč to neřeší s odborníkem?</b> Fit stojí 300 až 450 USD <span class="ev">zdroj 10</span> a řeší hlavně pohodlí, aero běžně neměří <span class="ev est">odhad</span>.</li>
+          <li><b>Proč nemá vlastní řešení?</b> Nemá data o svém těle, tak bere obecnou radu.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Bezpečí těla a chybějící osobní data</p>
+        <p class="so"><b>Pro wattIF:</b> „nejrychlejší pozice, kterou udržíš celých 90 km“: mobilita s limitem 85 %, test výkonu v pozici 6 × 8 min, pohodlí 1 až 10.</p>
+      </article>
+      <article class="lad">
+        <h3>Uloží si recept, vysvětlení ne</h3>
+        <p class="obs">Reel o VO2 max: 35 059 zhlédnutí, 4,2 % uložení. „Proč neudržíš 40 km/h“: 0,5 % uložení <span class="ev our">naše reels</span>.</p>
+        <ol class="why">
+          <li><b>Proč ukládá recept?</b> Je hned použitelný: 20/10 × 8, 4 × 4 min, 30/15 s. Zítra ho odjede.</li>
+          <li><b>Proč chce hotový recept?</b> Nechce plánovat. Každé rozhodnutí stojí čas a energii, kterých má málo. <span class="ev est">odhad</span></li>
+          <li><b>Proč vysvětlení neuloží?</b> Je o fyzice obecně. Rada přišla až v 53. s, kdy se díval asi každý pátý <span class="ev our">naše reels</span>.</li>
+          <li><b>Proč užitečnost vyhrává nad zajímavostí?</b> Praktická hodnota je jeden ze šesti důvodů, proč lidé obsah šíří <span class="ev">zdroj 15</span>. Zajímavost bez návodu si nenechá.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Čas</p>
+        <p class="so"><b>Pro wattIF:</b> každé aero video jako recept („3 změny pozice, +34 W“) a karta k uložení do 15 s.</p>
+      </article>
+      <article class="lad">
+        <h3>Sdílí, co ho ukáže v dobrém světle</h3>
+        <p class="obs">Sdílení: VO2 max 1,8 %, „proč neudržíš 40 km/h“ 0,1 % <span class="ev our">naše reels</span>.</p>
+        <ol class="why">
+          <li><b>Proč posílá trénink?</b> Říká tím „trénuju chytře“ a pomáhá parťákovi, se kterým jezdí.</li>
+          <li><b>Proč neposílá aero video?</b> „Proč neudržíš 40“ může kamarádovi znít jako „jsi pomalý“. <span class="ev est">odhad</span></li>
+          <li><b>Proč na tom záleží?</b> Sdílení je společenská měna: lidé posílají to, v čem vypadají dobře <span class="ev">zdroj 15</span>.</li>
+          <li><b>Proč tolik řeší obraz ve skupině?</b> Sport je jeho identita a parta lidí s podobnými zájmy je důvod, proč u něj vydrží <span class="ev">zdroj 13</span>.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Identita a parta</p>
+        <p class="so"><b>Pro wattIF:</b> formulace, ve které je divák ten chytrý („rychlost zdarma, kterou většina nevidí“), a výzva poslat ji parťákovi u užitečné rady.</p>
+      </article>
+      <article class="lad">
+        <h3>Věří číslům a studiím</h3>
+        <p class="obs">Nejlépe dopadl reel postavený na třech studiích (Tabata, Helgerud, Rønnestad) <span class="ev our">naše reels</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Trénuje podle dat: wattmetr, TrainingPeaks, plány.</li>
+          <li><b>Proč podle dat?</b> Často má technickou nebo manažerskou práci a vyšší příjem; v USA 126 000 USD ročně (průzkum 2009) <span class="ev">zdroj 2</span>. Čísla jsou jeho jazyk. <span class="ev est">odhad pro Evropu</span></li>
+          <li><b>Proč mu čísla dávají jistotu?</b> Někdo to ověřil, takže nemusí riskovat vlastní čas.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Jistota</p>
+        <p class="so"><b>Pro wattIF:</b> každé číslo spočítané z modelu a s předpoklady (84 kg, rovina, bezvětří), u měření nejistota ±.</p>
+      </article>
+      <article class="lad">
+        <h3>Nevěří aplikacím, které slibují CdA z fotky</h3>
+        <p class="obs">Konkurence slibuje „virtuální CdA“ z pózy <span class="ev">zdroj 24</span>; Best Bike Split má nástroj Aero Analyzer <span class="ev">zdroj 22</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Ví, že aero je složité: tunely, CFD, profíci s inženýry.</li>
+          <li><b>Proč je to oprávněné?</b> Čelní plocha vysvětluje jen asi polovinu rozdílů v CdA mezi jezdci, tvar těla fotka nezná <span class="ev">README</span>.</li>
+          <li><b>Proč by uvěřil nám?</b> Měříme CdA z jízdy, ukazujeme nejistotu a říkáme, co aplikace neumí.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Jistota</p>
+        <p class="so"><b>Pro wattIF:</b> video „proč z fotky CdA spočítat nejde a jak to děláme my“. Zatím chybí a o důvěře rozhoduje nejvíc.</p>
+      </article>
+      <article class="lad">
+        <h3>Aplikaci hned nezkusí</h3>
+        <p class="obs">Aplikace je česky, obsah anglicky. Postup: stativ, čtyři pohledy, soubor .fit, okruh <span class="ev">README</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Námaha je vidět hned, zisk až po týdnech.</li>
+          <li><b>Proč odkládá?</b> Neví, jestli se to vyplatí, a nikde nevidí výsledek člověka jako je on. <span class="ev est">odhad</span></li>
+          <li><b>Proč potřebuje příběh?</b> Bez vlastních dat věří výsledkům lidí podobných sobě. <span class="ev est">odhad</span></li>
+          <li><b>Proč to rozhodne?</b> Překážky ve sportu jsou čas, peníze, strach a pochybnosti <span class="ev">zdroj 14</span>. Neznámá aplikace přidává všechny čtyři.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Čas a jistota</p>
+        <p class="so"><b>Pro wattIF:</b> první krok do 5 minut (jedna boční a jedna čelní fotka, jedna rada), 3 až 5 příběhů před a po, aplikace v angličtině.</p>
+      </article>
+      <article class="lad">
+        <h3>Proč vůbec závodí</h3>
+        <p class="obs">Průměrný věk na Ironmanu 40 let, na 70.3 39 let, ženy tvoří 22,5 % <span class="ev">zdroj 1</span>.</p>
+        <ol class="why">
+          <li><b>Proč?</b> Chce výzvu, posouvat hranice, zažít úspěch a flow a patřit k lidem s podobnými zájmy <span class="ev">zdroj 13</span>.</li>
+          <li><b>Proč právě ve středním věku?</b> Práce a rodina nechávají málo prostoru pro vlastní cíl. Závod je osobní projekt s jasným datem. <span class="ev est">odhad</span></li>
+          <li><b>Proč měřitelný?</b> Čas v cíli je objektivní důkaz, místa na mistrovství světa se dělí podle pořadí v kategorii.</li>
+          <li><b>Proč na důkazu záleží?</b> Potřeba kompetence, autonomie a sounáležitosti <span class="ev">zdroj 26</span>.</li>
+        </ol>
+        <p class="rootline"><b>Kořen</b>Identita a měřitelný pokrok</p>
+        <p class="so"><b>Pro wattIF:</b> neprodávat „aero“, ale lepší čas v cíli na stejném tréninku.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Kdo to je</h2>
+    <p class="lead">Pět skupin podle toho, jak dobře jim aplikace dnes sedí. Kořeny mají stejné, liší se tím, co je dovede k akci.</p>
+    <div class="segs">
+      <div class="sg"><span class="fit">Hlavní zákazník</span><h3>Triatlonista na dlouhé trati</h3><dl><dt>Kdo</dt><dd>70.3 a Ironman, 30 až 50 let <span class="ev">zdroj 1</span>, časovkářské kolo, často wattmetr (na mistrovství Ironmanu 45 % už v roce 2014 <span class="ev">zdroj 18</span>).</dd><dt>Chce</dt><dd>rychlejší kolo bez hodin navíc a pozici, ve které i dobře běží.</dd><dt>Kořen</dt><dd>čas a jistota</dd><dt>Spouštěč</dt><dd>nové kolo, nový wattmetr, zima na trenažéru, závod, kde si sedal z aero.</dd></dl></div>
+      <div class="sg"><span class="fit">Dobře sedí, malý trh</span><h3>Amatérský časovkář</h3><dl><dt>Kdo</dt><dd>závody na 20 až 40 km, rozhodují sekundy, CdA často zná.</dd><dt>Chce</dt><dd>CdA z jízdy s nejistotou a agresivnější pozici, kterou krátký závod snese <span class="ev">zdroj 4</span>.</dd><dt>Kořen</dt><dd>měřitelný pokrok a pořadí</dd><dt>Pozor</dt><dd>technicky zdatný a náročný; odhalí každé přehnané tvrzení.</dd></dl></div>
+      <div class="sg"><span class="fit">Velké publikum, mezera v aplikaci</span><h3>Silničář s wattmetrem</h3><dl><dt>Kdo</dt><dd>klub, skupinové jízdy, gran fondo; wattmetr používá 39 % čtenářů Cycling Weekly <span class="ev">zdroj 17, nepotvrzeno</span>.</dd><dt>Chce</dt><dd>udržet tempo skupiny, „40 km/h na rovině“.</dd><dt>Kořen</dt><dd>parta a pokrok</dd><dt>Mezera</dt><dd>aplikace míří na časovkářské kolo; aero na silničce (lokty, předloktí, +34 W <span class="ev calc">výpočet</span>) zatím jen ve videích.</dd></dl></div>
+      <div class="sg"><span class="fit lo">Kanál</span><h3>Fitter a trenér</h3><dl><dt>Kdo</dt><dd>bikefitteři a trenéři triatlonistů; platforma AiRO jich má přes 100 <span class="ev">zdroj 25</span>.</dd><dt>Chce</dt><dd>nabídnout klientům aero data bez tunelu a mít důvod k opakované návštěvě.</dd><dt>Kořen</dt><dd>odlišení od konkurence a příjem</dd></dl></div>
+      <div class="sg"><span class="fit lo">Dosah, ne zákazníci</span><h3>Vytrvalci z Reels</h3><dl><dt>Kdo</dt><dd>běžci a lidé, kteří trénují obecně; běh je na Stravě nejčastější aktivita <span class="ev">zdroj 16</span>.</dd><dt>Proč nás vidí</dt><dd>VO2 max je téma i pro ně, proto 35 tisíc zhlédnutí a 300 sledujících <span class="ev our">naše reels</span>.</dd><dt>Riziko</dt><dd>sledující, kteří časovkářské kolo nemají. Kdo přesně dal Sledovat, ukáže záložka Okruh uživatelů. <span class="ev est">odhad</span></dd></dl></div>
+    </div>
+    <p class="nots"><b>Kdo zákazník není:</b> začátečník bez wattmetru, profík s týmem a tunelem, kdo hledá léčbu bolesti (aplikace není zdravotnický prostředek) a kdo chce jedno kouzelné číslo z fotky.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Čemu věří a proč tomu věří</h2>
+    <p class="lead">Každé přesvědčení někde vzniklo. Když víme kde, víme, čím ho rozbít.</p>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Věří</th><th>Proč tomu věří</th><th>Proč to neplatí</th><th>Čím to rozbít</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Věří">„Rychlost se kupuje.“</td><td data-l="Proč tomu věří">Výrobci prodávají sekundy z tunelu, vybavení je vidět a nákup je jednodušší než změna těla.</td><td data-l="Proč to neplatí">Pozice má na odpor větší vliv než vybavení <span class="ev">zdroj 27</span>; 1 kg je na rovině při 40 km/h asi 0,45 W, 0,01 m² CdA asi 8,5 W <span class="ev calc">výpočet</span>.</td><td data-l="Čím to rozbít">srovnání „kolik W za korunu“</td></tr>
+        <tr><td data-l="Věří">„Musím víc trénovat.“</td><td data-l="Proč tomu věří">Wattmetr měří jen výkon a celý trh aplikací prodává trénink <span class="ev">zdroj 19–21</span>.</td><td data-l="Proč to neplatí">Při 40 km/h jde do vzduchu 85 až 88 % výkonu podle pozice <span class="ev calc">výpočet</span>.</td><td data-l="Čím to rozbít">stejné watty, jiná pozice, jiný čas</td></tr>
+        <tr><td data-l="Věří">„Čím níž, tím rychleji.“</td><td data-l="Proč tomu věří">Fotky profíků a intuice; u krátké časovky to platí <span class="ev">zdroj 4</span>.</td><td data-l="Proč to neplatí">Nejnižší pozice stála 16 W <span class="ev">zdroj 4</span>; kdo se po 2 h zvedne, ztratí víc, než získal.</td><td data-l="Čím to rozbít">„nejrychlejší pozice, kterou udržíš“</td></tr>
+        <tr><td data-l="Věří">„Aero měří jen profíci.“</td><td data-l="Proč tomu věří">Měření bylo dlouho jen v tunelu a na velodromu za stovky dolarů <span class="ev">zdroj 7, 8</span>.</td><td data-l="Proč to neplatí">S wattmetrem jde CdA změřit venku za 30 až 45 min <span class="ev">README</span>; je to méně přesné než tunel, na srovnání pozic to stačí <span class="ev">zdroj 9</span>.</td><td data-l="Čím to rozbít">video „tunel za 0 Kč“</td></tr>
+        <tr><td data-l="Věří">„Aero je jen pro rychlé.“</td><td data-l="Proč tomu věří">Úspora ve wattech roste s rychlostí, tak to vypadá.</td><td data-l="Proč to neplatí">Pomalejší jede déle, takže stejné zlepšení CdA mu ušetří víc minut <span class="ev calc">výpočet</span>.</td><td data-l="Čím to rozbít">„pomalí získají nejvíc“</td></tr>
+        <tr><td data-l="Věří">„Fit mám hotový.“</td><td data-l="Proč tomu věří">Fit se prodává jako jednorázová služba při koupi kola <span class="ev">zdroj 11</span>.</td><td data-l="Proč to neplatí">Pozice se mění s mobilitou, únavou a vybavením; běžný fit aero neměří <span class="ev est">odhad</span>.</td><td data-l="Čím to rozbít">video chybí</td></tr>
+        <tr><td data-l="Věří">„Aero a pohodlí jdou proti sobě.“</td><td data-l="Proč tomu věří">Vlastní bolest v aero <span class="ev">zdroj 5</span>.</td><td data-l="Proč to neplatí">Mobilita určuje, kam jít; cílem je udržitelná pozice, ne bolest.</td><td data-l="Čím to rozbít">video chybí</td></tr>
+        <tr><td data-l="Věří">„Z fotky to přesné nebude.“</td><td data-l="Proč tomu věří">Zná přehnané sliby aplikací <span class="ev">zdroj 24</span>.</td><td data-l="Proč to neplatí">Platí. Proto měříme z jízdy a ukazujeme nejistotu.</td><td data-l="Čím to rozbít">video chybí, rozhoduje o důvěře</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Proč se mu líbí naše příspěvky</h2>
+    <p class="lead">Dva reelsy, stejný jezdec a stejné barvy. Rozdíl je v tom, co si z nich divák odnese.</p>
+    <div class="cmp">
+      <div>
+        <div class="legend"><span><i style="background:var(--pu)"></i>VO2 max: 3 tréninky (36 s, 35 059 zhlédnutí)</span><span><i style="background:var(--cy)"></i>Proč neudržíš 40 km/h (72 s, zkušební, 2 521)</span></div>
+        <div class="bars" id="igbars">
+          <div class="br"><span>Uložení</span><div class="tr"><div class="f" style="width:70%"></div></div><span class="v">4,2 %</span></div>
+          <div class="br"><span></span><div class="tr"><div class="f b" style="width:8.3%"></div></div><span class="v">0,5 %</span></div>
+          <div class="br"><span>Sdílení</span><div class="tr"><div class="f" style="width:30%"></div></div><span class="v">1,8 %</span></div>
+          <div class="br"><span></span><div class="tr"><div class="f b" style="width:1.7%"></div></div><span class="v">0,1 %</span></div>
+          <div class="br"><span>To se mi líbí</span><div class="tr"><div class="f" style="width:86.7%"></div></div><span class="v">5,2 %</span></div>
+          <div class="br"><span></span><div class="tr"><div class="f b" style="width:45%"></div></div><span class="v">2,7 %</span></div>
+          <div class="br"><span>Dokoukáno (průměr)</span><div class="tr"><div class="f" style="width:49%"></div></div><span class="v">49 %</span></div>
+          <div class="br"><span></span><div class="tr"><div class="f b" style="width:29%"></div></div><span class="v">29 %</span></div>
+          <div class="br"><span>Vydrželo první 3 s</span><div class="tr"><div class="f" style="width:59%"></div></div><span class="v">59 %</span></div>
+          <div class="br"><span></span><div class="tr"><div class="f b" style="width:68%"></div></div><span class="v">68 %</span></div>
+        </div>
+        <p class="lead" style="margin-top:8px;font-size:14px">Statistiky Instagramu ze screenshotů (30. 11. a 3. 12. 2026). Uložení, sdílení a To se mi líbí na stupnici 0 až 6 %, ostatní 0 až 100 %. Dokoukáno = průměrná doba sledování z délky videa: 18 z 36 s a 21 ze 72 s.</p>
+      </div>
+      <div>
+        <ol class="why">
+          <li><b>Úvod funguje u obou.</b> „THIS is why…“ udržel první 3 s dokonce líp (68 %). Háček umíme.</li>
+          <li><b>Proč VO2 vyhrál?</b> Dal hotový recept, který zítra použije, a čísla ze studií. Přesně kořeny čas a jistota.</li>
+          <li><b>Proč aero prohrálo?</b> Vysvětlovalo, proč je 40 km/h těžké. Rada přišla v 53. s a sdílet „jsi pomalý“ se nikomu nechce.</li>
+          <li><b>Proč to nevadí aplikaci?</b> Aero téma je pro naše zákazníky, VO2 pro všechny vytrvalce. Potřebujeme aero obsah ve tvaru receptu.</li>
+        </ol>
+        <p class="rootline"><b>Pravidlo</b>Aero jako recept do 15 s, číslo z vlastního těla, divák je ten chytrý.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Cesta k zákazníkovi a kde odpadá</h2>
+    <p class="lead">U každé zastávky je důvod, proč tam dnes odejde. Červeně jsou nejslabší místa.</p>
+    <div class="route">
+      <div class="st"><h3>Spouštěč</h3><p>Nové kolo, wattmetr, zima, bolavý závod.</p><p class="drop">Týden před hlavním závodem nic měnit nechce.</p></div>
+      <div class="st"><h3>Reel</h3><p>Háček s číslem, recept k uložení.</p><p class="drop">Vysvětlení bez rady: odejde v prvních 10 s.</p></div>
+      <div class="st"><h3>Profil a bio</h3><p>Odkaz na čekací listinu: 50 % sleva na první 3 nastavení, 5 W, nebo peníze zpět.</p><p class="drop">Slib 5 W zatím nemá měřicí postup.</p></div>
+      <div class="st"><h3>Aplikace zdarma</h3><p>Úhly, mobilita, čelní plocha, CdA z jízdy.</p><p class="drop">Je česky a první krok je náročný.</p></div>
+      <div class="st"><h3>První výsledek</h3><p>Číslo z vlastního těla: watty a minuty.</p><p class="drop">Bez příběhu „před a po“ nevěří, že to platí.</p></div>
+      <div class="st"><h3>Placená služba a doporučení</h3><p>Nastavení pozice, výsledek, který pošle partě.</p><p class="drop">Služba zatím nemá cenu.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt price">
+  <div class="wrap">
+    <h2>Kolik je zvyklý platit</h2>
+    <p class="lead">Ceny, které už zná. Osa je logaritmická, aby se vešlo předplatné i kolo. Návrh pro wattIF je odhad, ne rozhodnutí.</p>
+    <div class="axis"><div></div><div><span>10 USD</span><span>100</span><span>1 000</span><span>10 000</span></div><div></div></div>
+    <div id="prices"><div class="br"><span>MyVeloFit (AI fit z videa)</span><div class="tr"><div class="f" style="width:18.1%"></div></div><span class="v">35 USD</span></div><div class="br"><span>Best Bike Split, rok</span><div class="tr"><div class="f" style="width:35.9%"></div></div><span class="v">asi 119 USD</span></div><div class="br"><span>TrainingPeaks Premium, rok</span><div class="tr"><div class="f" style="width:37.7%"></div></div><span class="v">135 USD</span></div><div class="br"><span>Zwift, rok</span><div class="tr"><div class="f" style="width:43.4%"></div></div><span class="v">200 USD</span></div><div class="br"><span>TrainerRoad, rok</span><div class="tr"><div class="f" style="width:44.1%"></div></div><span class="v">210 USD</span></div><div class="br"><span>Bikefit (aero neměří)</span><div class="tr"><div class="f" style="width:49.2%"></div><div class="f" style="left:49.2%;width:5.9%;opacity:.45"></div></div><span class="v">300–450 USD</span></div><div class="br"><span>wattIF služba (návrh)</span><div class="tr"><div class="f us" style="width:39.2%"></div><div class="f us" style="left:39.2%;width:7.4%;opacity:.45"></div></div><span class="v">150–250 USD</span></div><div class="br"><span>Velodrom s odborníkem, 2 h</span><div class="tr"><div class="f" style="width:61.5%"></div></div><span class="v">699 USD</span></div><div class="br"><span>Větrný tunel, 2 h</span><div class="tr"><div class="f" style="width:69.2%"></div></div><span class="v">1 190 USD</span></div><div class="br"><span>Časovkářské kolo (57 % lidí)</span><div class="tr"><div class="f" style="width:82.6%"></div><div class="f" style="left:82.6%;width:13.3%;opacity:.45"></div></div><span class="v">3 000–7 500 USD</span></div></div>
+    <p class="lead" style="margin-top:10px;font-size:14px">Zdroje 7, 8, 10, 12, 19–23. Ceny jsou z různých let a zemí, Best Bike Split uvádí víc cen. Aplikace zůstává zdarma; služba „nastavení pozice“ by stála pod bikefitem, protože aero měří a fit ne.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Co nevíme a jak se zeptat</h2>
+    <p class="lead">Nejslabší místo celé analýzy: žádný rozhovor se skutečným zákazníkem. Stačí 5 až 10 rozhovorů s triatlonisty a u každé odpovědi se ptát „proč?“, dokud nedojdeš k jednomu z pěti kořenů.</p>
+    <ol class="qs">
+      <li>Kdy jsi naposledy změnil něco na pozici na kole? <i>Proč zrovna tehdy? Co tě k tomu dovedlo?</i></li>
+      <li>Co jsi za poslední rok koupil, abys jel rychleji? <i>Proč tohle, a ne něco jiného? Jak víš, že to pomohlo?</i></li>
+      <li>Jak poznáš, že je tvoje aero pozice rychlá? <i>Proč tomu věříš? Co by tě přesvědčilo o opaku?</i></li>
+      <li>Co ti v aero pozici vadí v závodě? <i>Proč to zatím neřešíš?</i></li>
+      <li>Kolik bys dal za jistotu, že ušetříš 5 W? <i>Proč zrovna tolik? Za co jsi platil naposledy?</i></li>
+      <li>Komu bys poslal video o aero? <i>Proč jemu? Co by si o tobě pomyslel?</i></li>
+    </ol>
+    <p class="lead" style="margin-top:14px">Další, co chybí: počet licencí České triatlonové asociace (nenašel jsem), ceny bikefitu v Česku, kdo přesně dal Sledovat po reelu o VO2 max (záložka Okruh uživatelů) a ochota platit za službu.</p>
+  </div>
+</section>
+
+
+<section class="band">
+  <div class="wrap">
+    <h2>Jak tenhle soubor použít</h2>
+    <p class="lead">Je to jeden samostatný soubor bez skriptů. Otevře se v každém prohlížeči i bez internetu (jen písmo bude obyčejné) a klikání v mapě funguje dál.</p>
+    <p class="lead">Do nové konverzace s Claude ho přilož jako přílohu a napiš třeba: „V příloze je analýza zákazníků wattIF. Podle ní mi navrhni…“. Claude si z něj přečte všechny řetězce „proč?“, tabulky, čísla i zdroje.</p>
+  </div>
+</section>
+<section class="band alt">
+  <div class="wrap">
+    <h2>Zdroje</h2>
+    <ol class="src">
+      <li><a href="https://www.tri247.com/triathlon-news/age-group/ironman-challenge-family-participation-figures-2025">Tri247: IRONMAN a Challenge, účast 2025</a></li>
+      <li><a href="https://g3.wildapricot.org/Resources/Documents/TMOTT_Executive_Summary.pdf">TribeGroup: The Mind of the Triathlete (2009)</a></li>
+      <li><a href="https://slowtwitch.com/industry/digging-into-ironmans-data-on-participation-and-barriers-to-entry/">Slowtwitch: data IRONMAN o překážkách</a></li>
+      <li><a href="https://irep.ntu.ac.uk/id/eprint/39548">Faulkner a Jobling 2021: úhel kyčle a výkon</a></li>
+      <li><a href="https://www.bikeforums.net/general-cycling-discussion/1233705-neck-pain-aero-triathlon-bike.html">Bike Forums: bolest krku v aero</a></li>
+      <li><a href="https://forum.slowtwitch.com/t/is-it-normal-to-lose-power-when-in-aero-position/768385">Slowtwitch: ztráta výkonu v aero</a></li>
+      <li><a href="https://a2wt.com/cycling">A2 Wind Tunnel: ceník</a></li>
+      <li><a href="https://www.ero-sports.com/aero-testing">ERO Sports: aero testy na velodromu</a></li>
+      <li><a href="https://informahealthcare.com/doi/abs/10.1080/17483107.2017.1297857">Větrný tunel proti virtual elevation</a></li>
+      <li><a href="https://www.thepricer.org/how-much-does-a-bike-fit-cost/">ThePricer: cena bikefitu</a></li>
+      <li><a href="https://www.trainingpeaks.com/blog/what-to-take-into-consideration-when-getting-a-bike-fit/">TrainingPeaks: kdy dělat bikefit</a></li>
+      <li><a href="https://triathlon.mx/blogs/triathlon-news/the-future-of-triathlon-bikes-trends-and-insights-from-800-athletes">Průzkum Triathlete 2025: útraty za kolo</a></li>
+      <li><a href="https://real.mtak.hu/204832/1/Recreation%202024-2-Gerontology.pdf">Motivace finišerů Ironmanu nad 50 let (2024, 14 lidí)</a></li>
+      <li><a href="https://keep.lib.asu.edu/system/files/c7/81924/Liddell_asu_0010E_13076.pdf">Liddell: překážky u pozdních začátečníků (10 lidí)</a></li>
+      <li><a href="https://knowledge.wharton.upenn.edu/article/contagious-jonah-berger-on-why-things-catch-on/">Berger: proč lidé sdílejí (STEPPS)</a></li>
+      <li><a href="https://www.bikeradar.com/news/strava-year-in-sport-2025">BikeRadar: Strava Year in Sport 2025</a></li>
+      <li><a href="https://www.cyclingweekly.com/fitness/what-are-the-defining-traits-of-the-modern-amateur-cyclist">Cycling Weekly: amatérský cyklista (39 % jen z převzatého textu)</a></li>
+      <li><a href="https://dcrainmaker.com/2014/10/kona-power-analysis.html">DC Rainmaker: wattmetry na Kona 2014</a></li>
+      <li><a href="https://apps.apple.com/us/app/-/id934224107">TrainerRoad: cena v App Store</a></li>
+      <li><a href="https://www.trainingpeaks.com/pricing">TrainingPeaks: ceník</a></li>
+      <li><a href="https://www.zwift.com/ca/news/33635-how-much-does-zwift-cost-and-whats-included-everything-you-need-to-know">Zwift: cena předplatného</a></li>
+      <li><a href="https://bestbikesplit.com/pricing">Best Bike Split: ceník a Aero Analyzer</a></li>
+      <li><a href="https://www.myvelofit.com/campaign/pmax/">MyVeloFit</a></li>
+      <li><a href="https://apps.apple.com/ca/app/wattpose/id6761620219">WattPose v App Store</a></li>
+      <li><a href="https://bikebiz.com/airos-ai-cfd-aerodynamic-fit-platform-reaches-100-global-fitters/">BikeBiz: AiRO má 100 fitterů</a></li>
+      <li><a href="https://selfdeterminationtheory.org/theory/">Teorie sebeurčení (Deci a Ryan)</a></li>
+      <li><a href="https://core.ac.uk/download/35468689.pdf">University of Canterbury: aerodynamika pozice a vybavení</a></li>
+    </ol>
+    <p class="lead" style="font-size:14px">Naše data: statistiky Instagramu ze screenshotů autora. README: popis a známá omezení aplikace. Výpočty: model fyziky sady na videa (84 kg s kolem, Crr 0,004, 20 °C, rovina, bezvětří).</p>
+  </div>
+</section>
+</body>
+</html>
