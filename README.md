@@ -168,6 +168,17 @@ Osobní stránka autora, s aplikací nesouvisí a nevede na ni odkaz: https://zk
 - **Data:** jen v prohlížeči (localStorage, fotky zmenšené na 1200 px). Nic se neposílá, CSP zakazuje všechna spojení.
 - **Testy:** `tests/obleceni.js` (součást `npm test`) s umělou postavou a umělým tričkem: výpočet, odstranění pozadí, poloha a velikost v koláži, uložení. Na tabletu ani na skutečných fotkách zatím neověřeno.
 
+## Spojovač aktivit (`spojit-aktivity/`, stav 5. 12. 2026)
+
+Osobní nástroj autora, s aplikací nesouvisí a nevede na ni odkaz: https://zkovacevicfilip-del.github.io/test/spojit-aktivity/ Spojí 2 a víc aktivit ze Stravy do jedné (trasy v jedné mapě, vzdálenost, časy, tempo, tep, kadence, watty) a nahraje ji zpátky na Stravu.
+
+- **Připojení ke Stravě:** vlastní API aplikace autora na strava.com/settings/api (Authorization Callback Domain `zkovacevicfilip-del.github.io`). **Podle dokumentace Stravy jde API aplikaci vytvořit jen s předplatným Stravy.** Client ID a Client Secret se zadají do stránky a uloží jen v prohlížeči (localStorage), v kódu nejsou. Oprávnění `read,activity:read_all,activity:write`, token se sám obnovuje. Strava API volání z prohlížeče dovoluje (CORS ověřeno 5. 12. 2026).
+- **Bez Stravy API:** soubory GPX nebo TCX (na webu Stravy ⋯ → Exportovat GPX), výsledek se stáhne jako TCX a nahraje ručně na strava.com/upload/select. FIT zatím neumí.
+- **Sloučení:** aktivity se seřadí podle startu, každá je jedno kolo (lap). Časy zůstanou skutečné, mezera mezi aktivitami je pauza (čas pohybu a tempo se nezmění, celkový čas ji zahrne). Volba „Odstranit přestávky“ posune další aktivitu 1 s za konec předchozí. Překrývající se aktivity bez té volby nejdou. Vzdálenost navazuje, skok mezi koncem jedné a startem další trasy se nepočítá. Výšky se převezmou (v TCX zařízení „with barometer“).
+- **Nahrání:** TCX zabalený gzipem přes `POST /uploads` se `sport_type`, pak se čeká na zpracování. **Původní aktivity Strava API smazat neumí**, maže je autor ručně (stránka na ně dává odkazy). Strava může spojenou aktivitu odmítnout jako duplikát, dokud originály existují; stránka pak radí stáhnout zálohu, smazat originály a nahrát znovu.
+- **Soubory:** `index.html`, `spojit.css`, `jadro.js` (čtení GPX/TCX, převod dat ze Stravy, sloučení, souhrn, zápis TCX), `spojit.js` (stránka, přihlášení, mapa, nahrání). Mapa: Leaflet 1.9.4 ve `vendor/leaflet-1.9.4/` (licence BSD-2), dlaždice OpenStreetMap.
+- **Test:** `tests/spojit-aktivity.js` (součást `npm test`): vymyšlené trasy, soubory GPX a TCX, součty proti nezávislému výpočtu, obsah TCX, chybové stavy, a Strava s vymyšlenými odpověďmi (přihlášení, cizí `state`, obnova tokenu, seznam, nahrání, duplikát, odpojení). Se skutečnou Stravou ani na tabletu zatím neověřeno (chybí API klíče).
+
 ## Známá omezení
 
 - Čelní plocha se nepočítá z pozice kostry, ale z obrysu a jen na fotce zepředu. Odhad CdA platí jen pro malé změny pozice, ne pro jinou helmu nebo kombinézu.

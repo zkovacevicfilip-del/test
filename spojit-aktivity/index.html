@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spojovač aktivit</title>
+<meta name="theme-color" content="#17191B">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://www.strava.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
+<link rel="stylesheet" href="spojit.css?v=1">
+</head>
+<body>
+<main class="wrap">
+  <h1>Spojovač aktivit</h1>
+  <p class="muted">Vyber ze Stravy dvě a víc aktivit, spoj je do jedné (trasa, vzdálenost, časy a tempo) a nahraj ji zpátky na Stravu.</p>
+
+  <section class="card" id="strava">
+    <h2>1. Strava</h2>
+    <div id="nastaveni">
+      <details id="navod">
+        <summary>Jak získat klíče (jednou, asi 3 minuty)</summary>
+        <ol class="small">
+          <li>V prohlížeči otevři <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a>. Podle Stravy to jde jen s předplatným Stravy.</li>
+          <li>Vyplň název (třeba Spojovač), libovolnou kategorii, jako web <code id="webAdresa"></code> a hlavně <b>Authorization Callback Domain: <code id="domena"></code></b>. Když Strava chce ikonu, stačí libovolný obrázek.</li>
+          <li>Zkopíruj sem <b>Client ID</b> a <b>Client Secret</b>.</li>
+        </ol>
+        <p class="muted small">Klíče zůstanou jen v tomto prohlížeči. Odesílají se jen Stravě při přihlášení.</p>
+      </details>
+      <label class="pole">Client ID <input id="clientId" inputmode="numeric" autocomplete="off"></label>
+      <label class="pole">Client Secret <input id="clientSecret" type="password" autocomplete="off"></label>
+      <button class="btn" id="pripojit">Připojit Stravu</button>
+    </div>
+    <div id="pripojeno" class="hidden">
+      <p>Připojeno: <b id="jmeno"></b></p>
+      <button class="btn ghost" id="odpojit">Odpojit</button>
+    </div>
+    <p class="muted small hidden" id="jenWeb">Připojení ke Stravě funguje jen z webové adresy stránky, ne z uloženého souboru.</p>
+  </section>
+
+  <section class="card hidden" id="aktivityKarta">
+    <h2>2. Vyber aktivity</h2>
+    <div id="seznam" class="seznam"></div>
+    <button class="btn ghost" id="starsi">Načíst starší</button>
+  </section>
+
+  <section class="card" id="souboryKarta">
+    <h2 id="souboryNadpis">Nebo soubory GPX a TCX</h2>
+    <p class="muted small">Bez připojení ke Stravě: na webu Stravy dej u aktivity ⋯ → Exportovat GPX a soubory vyber tady.</p>
+    <input type="file" id="soubory" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" multiple>
+    <div id="seznamSouboru" class="seznam"></div>
+  </section>
+
+  <section class="card" id="spojitKarta">
+    <label class="check"><input type="checkbox" id="bezPrestavek"> Odstranit přestávky mezi aktivitami</label>
+    <p class="muted small">Bez této volby zůstanou skutečné časy: mezera mezi aktivitami bude pauza, takže čas pohybu a tempo se nezmění, jen celkový čas ji zahrne.</p>
+    <button class="btn" id="spojit" disabled>Spojit vybrané</button>
+  </section>
+
+  <section class="card hidden" id="vysledek">
+    <h2>3. Spojená aktivita</h2>
+    <div id="mapa" class="mapa"></div>
+    <p class="muted small hidden" id="bezGps">Aktivity nemají GPS (třeba trenažér), mapa se neukáže.</p>
+    <div class="dlazdice" id="dlazdice"></div>
+    <table class="tabulka" id="tabulka"></table>
+    <label class="pole">Název <input id="nazev" maxlength="200"></label>
+    <label class="pole">Druh aktivity <select id="druh"></select></label>
+    <label class="pole">Popis <textarea id="popis" rows="2" maxlength="2000"></textarea></label>
+    <div class="row">
+      <button class="btn" id="nahrat">Nahrát na Stravu</button>
+      <button class="btn ghost" id="stahnout">Stáhnout soubor TCX</button>
+    </div>
+    <p class="muted small hidden" id="rucne">Bez připojení ke Stravě stáhni soubor a nahraj ho na webu Stravy: <a href="https://www.strava.com/upload/select" target="_blank" rel="noopener">strava.com/upload/select</a>. Druh aktivity tam případně oprav ručně.</p>
+    <p class="muted small">Strava může spojenou aktivitu odmítnout jako duplikát, dokud existují původní aktivity. Pak si stáhni soubor (záloha), v aplikaci Strava smaž původní aktivity a nahraj znovu. Strava si čísla po nahrání přepočítá, mohou se trochu lišit.</p>
+    <ul class="small" id="puvodni"></ul>
+  </section>
+
+  <p class="status" id="stav" role="status" aria-live="polite"></p>
+</main>
+<script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
+<script src="jadro.js?v=1"></script>
+<script src="spojit.js?v=1"></script>
+</body>
+</html>
