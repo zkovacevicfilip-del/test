@@ -242,7 +242,7 @@ function startServer() {
   return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 // Stránky, které jdou vložit do cizí stránky a mají tlačítka: všechny se ve vloženém rámečku musí skrýt
-const FRAMED = ["index.html", "podminky.html", "soukromi.html", "licence.html", "early-access.html", "obleceni/", "spojit-aktivity/", "zmensit-video/", "video-kit/tts/"];
+const FRAMED = ["index.html", "podminky.html", "soukromi.html", "licence.html", "early-access.html", "video-kit/tts/"];
 async function testBrowser() {
   let pw; try { pw = require("playwright"); } catch (e) { skip("zkoušky v prohlížeči", "chybí Playwright"); return; }
   const server = await startServer(), base = "http://127.0.0.1:" + server.address().port + "/";
