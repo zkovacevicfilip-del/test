@@ -1,7 +1,7 @@
 // Service worker Zmenšovače videa: soubory stránky si uloží, takže aplikace funguje i bez internetu.
 // Když je internet, načte vždy nejnovější verzi ze sítě (a uloží ji), bez internetu použije uloženou.
-const CACHE = "zmensovac-v1";
-const SOUBORY = ["./", "index.html", "zmensit-video.css?v=2", "zmensit-video.js?v=2", "manifest.webmanifest?v=1", "ikony/icon-192.png?v=1", "ikony/favicon-32.png?v=1"];
+const CACHE = "zmensovac-v2";
+const SOUBORY = ["./", "index.html", "zmensit-video.css?v=3", "zmensit-video.js?v=3", "manifest.webmanifest?v=1", "ikony/icon-192.png?v=1", "ikony/favicon-32.png?v=1"];
 // každý soubor zvlášť: když jeden nejde stáhnout, ostatní se stejně uloží
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SOUBORY.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

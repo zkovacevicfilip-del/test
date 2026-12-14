@@ -1,4 +1,6 @@
 'use strict';
+// ochrana proti vložení stránky do cizího rámečku (clickjacking): ve vloženém rámečku se obsah skryje
+if (window.top !== window.self) { document.documentElement.classList.add("framed"); try { window.top.location.replace(window.self.location.href); } catch (e) { } }
 // Zmenšení videa v prohlížeči. Video se přehraje do plátna v menším rozlišení a znovu se zakóduje
 // (MediaRecorder: MP4/H.264, kde to prohlížeč umí, jinak WebM). Nic se neodesílá.
 // Kódování běží v reálném čase: minutové video trvá asi minutu.

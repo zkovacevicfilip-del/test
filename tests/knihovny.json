@@ -1,0 +1,13 @@
+{
+  "popis": "Převzaté knihovny, které web posílá do prohlížeče. tests/bezpecnost.js hlídá, že verze sedí se soubory, a s --osv (GitHub Actions) se ptá databáze zranitelností OSV. Při aktualizaci knihovny změň verzi i tady.",
+  "knihovny": [
+    { "nazev": "@mediapipe/tasks-vision", "verze": "0.10.14", "soubor": "vendor/mediapipe/tasks-vision-0.10.14/vision_bundle.js", "kde": "aplikace (pozice z fotek a videí)" },
+    { "nazev": "leaflet", "verze": "1.9.4", "soubor": "vendor/leaflet-1.9.4/leaflet.js", "obsahuje": "Leaflet 1.9.4", "kde": "spojit-aktivity" },
+    { "nazev": "gsap", "verze": "3.15.1", "soubor": "video-kit/engine/vendor/gsap.min.js", "obsahuje": "GSAP 3.15.1", "kde": "video-kit (výroba videí)" },
+    { "nazev": "three", "verze": "0.187.0", "soubor": "video-kit/engine/vendor/three.core.js", "obsahuje": "REVISION = '187'", "kde": "video-kit (výroba videí)" },
+    { "nazev": "kokoro-js", "verze": "1.2.1", "soubor": "video-kit/tts/vendor/NOTICE.txt", "obsahuje": "kokoro-js](https://www.npmjs.com/package/kokoro-js) 1.2.1", "kde": "video-kit/tts (hlas pro videa)" },
+    { "nazev": "@huggingface/transformers", "verze": "3.5.1", "soubor": "video-kit/tts/vendor/kokoro.web.js", "obsahuje": "version:\"3.5.1\"", "kde": "video-kit/tts, uvnitř kokoro-js" },
+    { "nazev": "phonemizer", "verze": "1.2.1", "soubor": "video-kit/tts/vendor/NOTICE.txt", "obsahuje": "phonemizer](https://www.npmjs.com/package/phonemizer) 1.2.1", "kde": "video-kit/tts, uvnitř kokoro-js" },
+    { "nazev": "onnxruntime-web", "verze": "1.22.0-dev.20250409-89f8206ba4", "soubor": "video-kit/tts/vendor/NOTICE.txt", "obsahuje": "1.22.0-dev.20250409-89f8206ba4", "kde": "video-kit/tts" }
+  ]
+}

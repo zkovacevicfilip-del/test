@@ -1,0 +1,35 @@
+# Bezpečnostní kontrola webu (tests/bezpecnost.js): pravidla stránek, klíče, převzaté knihovny a pravidla databáze.
+# Spouští se sama po každém nahrání na main a 1. den v měsíci (nové zranitelnosti v knihovnách), jde spustit i ručně:
+# GitHub -> Actions -> Bezpečnostní kontrola -> Run workflow. Když selže, GitHub pošle autorovi e-mail.
+# Ven se posílají jen názvy a verze převzatých knihoven do veřejné databáze zranitelností OSV (api.osv.dev).
+# Zkoušky v prohlížeči (rámeček, CSP, ID zařízení) běží v npm test, tady se přeskočí.
+name: Bezpečnostní kontrola
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrola:
+    name: Kontrola
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Bez cizích akcí: kód se stáhne přímo gitem (repozitář je veřejný, žádný přístupový klíč se neukládá).
+      - name: Stažení kódu
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/$REPO" "$SHA"
+          git checkout -q FETCH_HEAD
+
+      - name: Stránky, klíče, knihovny a databáze
+        run: node tests/bezpecnost.js --osv

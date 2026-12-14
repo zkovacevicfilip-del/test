@@ -1,5 +1,7 @@
 // Spojovač aktivit: připojení ke Stravě (OAuth), výběr aktivit, mapa, sloučení a nahrání zpět.
 // Výpočty jsou v jadro.js. Klíče a přihlášení se ukládají jen v tomto prohlížeči (localStorage).
+// ochrana proti vložení stránky do cizího rámečku (clickjacking): ve vloženém rámečku se obsah skryje
+if (window.top !== window.self) { document.documentElement.classList.add("framed"); try { window.top.location.replace(window.self.location.href); } catch (e) { } }
 (function () {
   "use strict";
   const J = window.Jadro, L = window.L;
