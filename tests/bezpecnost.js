@@ -214,11 +214,11 @@ function dbAttacks(sock, port) {
   const k = read("supabase/kontrola.sql");
   const rows = s => s.split("\n").filter(Boolean).map(l => l.split("|"));
   r = psql(k); const all = r.ok ? rows(r.out) : [];
-  ok("kontrola.sql: na databázi podle schema.sql je všech " + all.length + " bodů v pořádku", r.ok && all.length === 15 && all.every(x => x[2] === "t"), r.ok ? all.filter(x => x[2] !== "t").map(x => x[0] + " " + x[3]).join("; ") : r.out);
+  ok("kontrola.sql: na databázi podle schema.sql je všech " + all.length + " bodů v pořádku", r.ok && all.length === 16 && all.every(x => x[2] === "t"), r.ok ? all.filter(x => x[2] !== "t").map(x => x[0] + " " + x[3]).join("; ") : r.out);
   r = psql(`begin; alter table public.submissions disable row level security; grant select on public.submissions to anon; create table public.tajne(x int);
-    grant execute on function public.submission_json_ok(jsonb,int) to anon; alter table public.submissions disable trigger limit_submissions;\n${k}\nrollback;`);
+    grant execute on function public.submission_json_ok(jsonb,int) to anon; alter table public.submissions disable trigger limit_submissions; create table public.limity(x int);\n${k}\nrollback;`);
   const badRows = r.ok ? rows(r.out).filter(x => x[2] === "f").map(x => x[0]) : [];
-  ok("kontrola.sql: pozná vypnuté RLS, čtení pro anon, tabulku bez RLS, funkci pro anon i vypnutý limit", ["1", "2", "6", "7", "8", "10"].every(x => badRows.includes(x)), r.ok ? "selhaly body " + badRows.join(", ") : r.out);
+  ok("kontrola.sql: pozná vypnuté RLS, čtení pro anon, tabulku bez RLS, funkci pro anon, vypnutý limit i jinou databázi", ["0", "1", "2", "6", "7", "8", "10"].every(x => badRows.includes(x)), r.ok ? "selhaly body " + badRows.join(", ") : r.out);
   ok("kontrola.sql jen čte (žádný příkaz, který by něco změnil)", !/\b(insert|update|delete|alter|drop|grant|revoke|create|truncate)\b/i.test(k.replace(/^--.*$/gm, "").replace(/'[^']*'/g, "")));
 }
 

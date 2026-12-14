@@ -1,5 +1,6 @@
 -- Kontrola ochrany výzkumné databáze aplikace (projekt aero-pozice). Jen čte, nic nemění.
--- Spouští ji správce v Supabase: SQL Editor -> New query -> vlož celý soubor -> Run.
+-- Spouští ji správce v Supabase, projekt aero-pozice: https://supabase.com/dashboard/project/mtkxpqvrlvwicnnraevw/sql/new
+-- (SQL Editor -> New query) -> vlož celý soubor -> Run.
 -- Každý řádek je jeden bod ochrany: ok = true znamená v pořádku, detail říká proč.
 -- Vypíše jen nastavení a souhrnná čísla, nikdy data jezdců.
 -- Pravidla, která kontroluje, nastavuje supabase/schema.sql. Test: tests/bezpecnost.js.
@@ -53,6 +54,10 @@ pocet as (
       (xpath('/table/row/n/text()', query_to_xml('select count(*) as n from storage.buckets where public', false, false, '')))[1]::text::bigint end as verejne_buckety
 ),
 body(poradi, bod, ok, detail) as (
+  select 0, 'Dotaz běží v databázi aplikace (projekt aero-pozice, mtkxpqvrlvwicnnraevw)',
+    to_regclass('public.limity') is null,
+    case when to_regclass('public.limity') is null then 'ano' else 'NE: tohle je nová databáze wattCOUNTS (má tabulku limity), spusť dotaz v projektu mtkxpqvrlvwicnnraevw' end
+  union all
   select 1, 'Tabulka submissions má zapnutá pravidla přístupu (RLS)',
     coalesce((select relrowsecurity from pg_class, tab where oid = tab.t), false),
     case when (select t from tab) is null then 'tabulka chybí' else 'RLS ' ||
