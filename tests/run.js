@@ -156,7 +156,7 @@ async function runWidth(browser, base, width) {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const out = {};
       // Podmínky 2.0, Zásady 3.0 i Licence nesou nový název wattCOUNTS (15. 12. 2026)
-      for (const [u, ver, nazev] of [["podminky.html", "verze 2.0", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattCOUNTS"]]) {
+      for (const [u, ver, nazev] of [["podminky.html", "verze 2.1", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattCOUNTS"]]) {
         const d = await get(u), head = d.querySelector("#doc .muted"), t = d.body.textContent;
         out[u] = !!head && head.textContent.includes("Aplikace " + nazev + " · " + ver) && !!head.querySelector(".wm i") && d.title.endsWith("– " + nazev) && !/Aplikace Aero pozice|aplikace Aero pozice /.test(t);
       }
@@ -167,15 +167,19 @@ async function runWidth(browser, base, width) {
       out.mojeData = !!z.getElementById("moje-data");
       const pod = await get("podminky.html");
       out.ucetPodminky = /3\.4\s*Účet si můžeš vytvořit/.test(pod.body.textContent);
+      // Podmínky 2.1 nejsou vázané na adresu aplikace a nepopírají budoucí placené služby
+      const en = await get("terms.html"), oba = pod.body.innerHTML + en.body.innerHTML;
+      out.bezAdresy = !/github\.io/.test(oba) && !/mimo rámec podnikatelské|outside any business activity/.test(pod.body.textContent + en.body.textContent);
+      out.placene = /samostatnou smlouvou/.test(pod.getElementById("doc").textContent) && /separate contract/.test(en.getElementById("doc").textContent);
       return out;
     });
-    ok(T + "právní stránky nesou nový název a verzi (Podmínky 2.0, Zásady 3.0 s účtem a čekací listinou)", Object.values(legal).every(Boolean), JSON.stringify(legal));
-    // kdo přijal podmínky 1.1, musí přijmout verzi 2.0 s účtem
-    await page.evaluate(() => localStorage.setItem("aero.terms", JSON.stringify({ v: "2026-11-16", at: "2026-11-20T10:00:00.000Z" })));
+    ok(T + "právní stránky nesou nový název a verzi (Podmínky 2.1, Zásady 3.0 s účtem a čekací listinou)", Object.values(legal).every(Boolean), JSON.stringify(legal));
+    // kdo přijal podmínky 2.0 (verze tehdy datem), musí přijmout verzi 2.1
+    await page.evaluate(() => localStorage.setItem("aero.terms", JSON.stringify({ v: "2026-12-15", at: "2026-12-15T10:00:00.000Z" })));
     await page.reload({ waitUntil: "load" });
     const again = await visible("#termsGate");
     await page.locator("#tgOk").check(); await page.locator("#tgGo").click(); await page.locator("#termsGate").waitFor({ state: "hidden" });
-    ok(T + "po přijetí starých podmínek (1.1) se okno ukáže znovu a jde přijmout", again && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.terms")).v === "2026-12-15"));
+    ok(T + "po přijetí starých podmínek (2.0) se okno ukáže znovu a jde přijmout", again && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.terms")).v === "2.1"));
     ok(T + "všechny ikony (manifest, záložka, iPhone) se načtou ve správné velikosti", icons.every(s => { const m = s.match(/ (\d+x\d+) ~ (\d+x\d+)$/); return m && m[1] === m[2]; }), icons.join("; "));
   });
 
@@ -185,7 +189,7 @@ async function runWidth(browser, base, width) {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const ids = d => [...d.querySelectorAll("#doc [id]")].map(e => e.id).join(",");
       const out = {};
-      for (const [u, cz, ver] of [["privacy.html", "soukromi.html", "version 3.0"], ["terms.html", "podminky.html", "version 2.0"]]) {
+      for (const [u, cz, ver] of [["privacy.html", "soukromi.html", "version 3.0"], ["terms.html", "podminky.html", "version 2.1"]]) {
         const d = await get(u), c = await get(cz), head = d.querySelector("#doc .muted");
         out[u] = d.documentElement.lang === "en" && d.title.endsWith("– wattCOUNTS") && !!head && head.textContent.includes("App wattCOUNTS · " + ver) &&
           ids(d) === ids(c) && !!d.querySelector('.jazyk a[href="' + cz + '?lang=cs"]') && !!c.querySelector('.jazyk a[href="' + u + '?lang=en"]');
@@ -194,7 +198,7 @@ async function runWidth(browser, base, width) {
       out.ucet = !!ucet && ["openid, email and profile", "Limited Use", "Resend", "Turnstile", "Ireland", "24 hours"].every(k => ucet.textContent.includes(k));
       return out;
     });
-    ok(T + "anglické Zásady 3.0 a Podmínky 2.0 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
+    ok(T + "anglické Zásady 3.0 a Podmínky 2.1 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
     const kam = async (volba, u) => {
       await page.evaluate(v => { if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
       await page.goto(base + "/" + u, { waitUntil: "load" });
