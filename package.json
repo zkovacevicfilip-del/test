@@ -1,7 +1,7 @@
 {
-  "name": "wattif",
+  "name": "wattcounts",
   "private": true,
-  "description": "wattIF: statická webová aplikace. Tento soubor slouží jen ke spuštění testů (npm test), aplikace sama žádné balíčky nepotřebuje.",
+  "description": "wattCOUNTS: statická webová aplikace. Tento soubor slouží jen ke spuštění testů (npm test), aplikace sama žádné balíčky nepotřebuje.",
   "scripts": {
     "test": "node tests/run.js && node tests/bezpecnost.js && node tests/video-kit.js && node tests/ride3d.js && node tests/worlds3d.js && node tests/tts-prosody.mjs && node tests/zakaznici.js && node tests/prompty.js"
   }

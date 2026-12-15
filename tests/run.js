@@ -130,13 +130,13 @@ async function runWidth(browser, base, width) {
     ok(T + "po novém otevření se okno s podmínkami už neukáže", !(await visible("#termsGate")) && await visible("#s-mode"));
   });
 
-  // ----- logo a ikony (wattIF) -----
+  // ----- logo a ikony (wattCOUNTS od 15. 12. 2026) -----
   await step("logo a ikony", async () => {
     const logo = await page.evaluate(() => {
       const h = document.querySelector(".hero"), img = h && h.querySelector("h1.brand img"), r = img && img.getBoundingClientRect();
       return img ? { alt: img.alt, w: img.naturalWidth, shown: r.width > 100 && r.height > 15, text: h.innerText.trim() } : null;
     });
-    ok(T + "v hlavičce je jen logo wattIF (načtené, viditelné, bez dalšího textu)", !!logo && logo.alt === "wattIF" && logo.w > 0 && logo.shown && logo.text === "", JSON.stringify(logo));
+    ok(T + "v hlavičce je jen logo wattCOUNTS (načtené, viditelné, bez dalšího textu)", !!logo && logo.alt === "wattCOUNTS" && logo.w > 0 && logo.shown && logo.text === "", JSON.stringify(logo));
     const icons = await page.evaluate(async () => {
       const m = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
       const extra = [...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')].map(l => ({ src: l.getAttribute("href"), sizes: l.getAttribute("sizes") || "180x180" }));
@@ -146,15 +146,17 @@ async function runWidth(browser, base, width) {
       const m = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
       const wm = document.querySelector("#appVer .wm i");
       return { title: document.title, short: m.short_name, full: m.name, foot: document.getElementById("appVer").innerText,
-        purple: wm ? getComputedStyle(wm).color : "", old: /Aero pozice/.test(document.body.innerText + document.title + JSON.stringify(m)) };
+        purple: wm ? getComputedStyle(wm).color : "", old: /Aero pozice|wattIF/.test(document.body.innerText + document.title + JSON.stringify(m)),
+        // soubory ke stažení (záloha, moje data) už nesou nový název
+        oldFile: /"wattif-/.test((await (await fetch("history.js")).text()) + (await (await fetch("mydata.js")).text())) };
     });
-    ok(T + "aplikace se všude jmenuje wattIF (titulek, plocha, patička s fialovým IF), starý název nikde",
-      /^wattIF/.test(name.title) && name.short === "wattIF" && name.full === "wattIF" && /^wattIF · verze/.test(name.foot) && name.purple === "rgb(139, 61, 255)" && !name.old, JSON.stringify(name));
+    ok(T + "aplikace se všude jmenuje wattCOUNTS (titulek, plocha, patička s fialovým COUNTS), starý název nikde",
+      /^wattCOUNTS/.test(name.title) && name.short === "wattCOUNTS" && name.full === "wattCOUNTS" && /^wattCOUNTS · verze/.test(name.foot) && name.purple === "rgb(139, 61, 255)" && !name.old && !name.oldFile, JSON.stringify(name));
     const legal = await page.evaluate(async () => {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const out = {};
-      // Podmínky 2.0 a Zásady 3.0 už nesou nový název wattCOUNTS (15. 12. 2026), Licence zatím wattIF jako aplikace
-      for (const [u, ver, nazev] of [["podminky.html", "verze 2.0", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattIF"]]) {
+      // Podmínky 2.0, Zásady 3.0 i Licence nesou nový název wattCOUNTS (15. 12. 2026)
+      for (const [u, ver, nazev] of [["podminky.html", "verze 2.0", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattCOUNTS"]]) {
         const d = await get(u), head = d.querySelector("#doc .muted"), t = d.body.textContent;
         out[u] = !!head && head.textContent.includes("Aplikace " + nazev + " · " + ver) && !!head.querySelector(".wm i") && d.title.endsWith("– " + nazev) && !/Aplikace Aero pozice|aplikace Aero pozice /.test(t);
       }
@@ -175,6 +177,43 @@ async function runWidth(browser, base, width) {
     await page.locator("#tgOk").check(); await page.locator("#tgGo").click(); await page.locator("#termsGate").waitFor({ state: "hidden" });
     ok(T + "po přijetí starých podmínek (1.1) se okno ukáže znovu a jde přijmout", again && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.terms")).v === "2026-12-15"));
     ok(T + "všechny ikony (manifest, záložka, iPhone) se načtou ve správné velikosti", icons.every(s => { const m = s.match(/ (\d+x\d+) ~ (\d+x\d+)$/); return m && m[1] === m[2]; }), icons.join("; "));
+  });
+
+  // ----- anglické Podmínky a Zásady, jazyk podle volby na začátku (15. 12. 2026) -----
+  await step("jazyk právních stránek", async () => {
+    const en = await page.evaluate(async () => {
+      const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
+      const ids = d => [...d.querySelectorAll("#doc [id]")].map(e => e.id).join(",");
+      const out = {};
+      for (const [u, cz, ver] of [["privacy.html", "soukromi.html", "version 3.0"], ["terms.html", "podminky.html", "version 2.0"]]) {
+        const d = await get(u), c = await get(cz), head = d.querySelector("#doc .muted");
+        out[u] = d.documentElement.lang === "en" && d.title.endsWith("– wattCOUNTS") && !!head && head.textContent.includes("App wattCOUNTS · " + ver) &&
+          ids(d) === ids(c) && !!d.querySelector('.jazyk a[href="' + cz + '?lang=cs"]') && !!c.querySelector('.jazyk a[href="' + u + '?lang=en"]');
+      }
+      const p = await get("privacy.html"), ucet = p.getElementById("ucet");
+      out.ucet = !!ucet && ["openid, email and profile", "Limited Use", "Resend", "Turnstile", "Ireland", "24 hours"].every(k => ucet.textContent.includes(k));
+      return out;
+    });
+    ok(T + "anglické Zásady 3.0 a Podmínky 2.0 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
+    const kam = async (volba, u) => {
+      await page.evaluate(v => { if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
+      await page.goto(base + "/" + u, { waitUntil: "load" });
+      return page.url().slice(base.length + 1);
+    };
+    const cesty = {
+      enZasady: await kam("en", "soukromi.html#ucet"), enPodminky: await kam("en", "podminky.html"), deZasady: await kam("de", "soukromi.html"),
+      csZasady: await kam("cs", "privacy.html"), csPodminky: await kam("cs-CZ", "terms.html"),
+      vynucenaEn: await kam("cs", "privacy.html?lang=en"), bezVolby: await kam(null, "soukromi.html"), bezVolbyEn: await kam(null, "privacy.html")
+    };
+    ok(T + "Zásady a Podmínky se otevřou v jazyce zvoleném na začátku (cs česky, jiný anglicky, ?lang má přednost)",
+      cesty.enZasady === "privacy.html#ucet" && cesty.enPodminky === "terms.html" && cesty.deZasady === "privacy.html" && cesty.csZasady === "soukromi.html" &&
+      cesty.csPodminky === "podminky.html" && cesty.vynucenaEn === "privacy.html?lang=en" && cesty.bezVolby === "soukromi.html" && cesty.bezVolbyEn === "privacy.html", JSON.stringify(cesty));
+    const md = await page.evaluate(() => ({ id: document.getElementById("devid").textContent, stav: document.getElementById("md-state").textContent }));
+    ok(T + "správa vlastních dat na anglické stránce mluví anglicky", md.id === "not created yet" && /^You have not consented/.test(md.stav), JSON.stringify(md));
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(T + "anglické Zásady nepřetékají do strany", box.page <= box.win, box.page + " > " + box.win);
+    await page.goto(base + "/index.html", { waitUntil: "load" });
+    await page.locator("#topnav").waitFor();
   });
 
   // ----- 2. hlavní menu -----
@@ -265,6 +304,7 @@ async function runWidth(browser, base, width) {
       const f = document.getElementById("eaForm"), i = document.getElementById("eaEmail"), logo = document.querySelector(".ea-logo");
       return {
         lang: document.documentElement.lang, h1: document.querySelector("h1").textContent, text: document.body.innerText,
+        zasady: !!document.querySelector('#privacy a[href="privacy.html#cekaci-listina"]'),
         action: f.getAttribute("action"), method: f.method, type: i.type, name: i.name, required: i.required,
         logo: logo.getAttribute("src"), logoOk: logo.complete && logo.naturalWidth > 0,
         inline: document.querySelectorAll("script:not([src]), [onclick], [onsubmit], [style]").length,
@@ -272,10 +312,10 @@ async function runWidth(browser, base, width) {
       };
     });
     ok(L + "je anglicky a má hlavní slib v nadpisu", info.lang === "en" && /5 watts/.test(info.h1), info.lang + " / " + info.h1);
-    ok(L + "logo je ikona wattIF a načte se, starý název na stránce není", /icons\/icon\.svg/.test(info.logo) && info.logoOk && !/aero pos|aero poz/i.test(info.text), info.logo);
+    ok(L + "logo je ikona wattCOUNTS a načte se, starý název na stránce není", /icons\/icon\.svg/.test(info.logo) && info.logoOk && !/aero pos|aero poz/i.test(info.text), info.logo);
     ok(L + "říká, že se nic neplatí a jde o čekací listinu", /No payment now/.test(info.text) && /waitlist/.test(info.text) && /Unsubscribe anytime/.test(info.text));
     ok(L + "uvádí nabídku (50 % na první 3 nastavení, 5 W nebo vrácení peněz)", /50% off your first 3 position setups/.test(info.text) && /5 watts saved, or a full refund/.test(info.text));
-    ok(L + "uvádí, kdo e-mail sbírá a kde je uložený", /Filip Kovačević/.test(info.text) && /Kit \(ConvertKit LLC, USA\)/.test(info.text));
+    ok(L + "uvádí, kdo e-mail sbírá a kde je uložený", /Filip Kovačević/.test(info.text) && /Kit \(Kit, Inc\., USA\)/.test(info.text) && info.zasady);
     ok(L + "formulář posílá jen e-mail do Kitu", /^https:\/\/app\.kit\.com\/forms\/(\d+|KIT_FORM_ID)\/subscriptions$/.test(info.action) && info.method === "post" && info.type === "email" && info.name === "email_address" && info.required, JSON.stringify(info));
     ok(L + "žádný kód ani styl přímo v HTML", info.inline === 0, "nalezeno: " + info.inline);
     ok(L + "nic nepřetéká do šířky", info.overflow <= 0, "o " + info.overflow + " px");
