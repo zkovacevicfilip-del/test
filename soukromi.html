@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ochrana osobních údajů – wattIF</title>
+<title>Ochrana osobních údajů – wattCOUNTS</title>
 <meta name="theme-color" content="#17191B">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://mtkxpqvrlvwicnnraevw.supabase.co/rest/v1/rpc/; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -14,15 +14,17 @@
 <body>
 <main id="doc">
 <h1>Zásady ochrany osobních údajů</h1>
-<p class="muted">Aplikace <span class="wm">watt<i>IF</i></span> · verze 2.3 · účinné od 16. 11. 2026</p>
+<p class="muted">Aplikace <span class="wm">watt<i>COUNTS</i></span> · verze 3.0 · účinné od 15. 12. 2026</p>
 
 <div class="card sum">
   <h2>Stručně</h2>
   <ul>
     <li>Aplikaci můžeš používat úplně bez předávání osobních údajů provozovateli. <b>Fotky, videa a výsledky zůstávají ve tvém zařízení.</b></li>
-    <li>Při načtení aplikace zpracovává technické údaje (například IP adresu) hostingová služba GitHub. Při použití automatického obrysu čelní plochy také Google, ze kterého se stahuje model.</li>
+    <li>Při načtení aplikace zpracovává technické údaje (například IP adresu) hostingová služba GitHub, na doméně wattcounts.app služba Cloudflare. Při použití automatického obrysu čelní plochy také Google, ze kterého se stahuje model.</li>
+    <li>Když si vytvoříš <b>účet</b> (e-mailem a heslem, nebo přes Google), zpracovávám tvůj e-mail a údaje potřebné k přihlášení. Z účtu Google dostanu jen jméno, e-mail, profilový obrázek a identifikátor účtu (<a href="#ucet">Účet</a>).</li>
     <li>Do výzkumné databáze se odesílají jen čísla, <b>jen s tvým výslovným souhlasem</b> a jen když klepneš na Odeslat. Souhlas můžeš kdykoli odvolat a odeslaná data si sám stáhnout nebo smazat (<a href="#moje-data">Tvoje data</a>).</li>
-    <li>Nepoužívám cookies, analytické ani reklamní nástroje a údaje neprodávám.</li>
+    <li>Na čekací listinu tě zapíšu, jen když zápis potvrdíš v e-mailu (<a href="#cekaci-listina">Čekací listina</a>).</li>
+    <li>Nepoužívám analytické ani reklamní cookies a nástroje a údaje neprodávám.</li>
   </ul>
 </div>
 
@@ -31,9 +33,11 @@
   <ol class="toc">
     <li><a href="#spravce">Správce</a></li>
     <li><a href="#zarizeni">Data ve tvém zařízení</a></li>
-    <li><a href="#hosting">Hosting (GitHub Pages)</a></li>
+    <li><a href="#hosting">Hosting (GitHub Pages, Cloudflare)</a></li>
     <li><a href="#google">Model obrysu (Google)</a></li>
     <li><a href="#vyzkum">Dobrovolné sdílení do výzkumné databáze</a></li>
+    <li><a href="#ucet">Účet a přihlášení</a></li>
+    <li><a href="#cekaci-listina">Čekací listina</a></li>
     <li><a href="#email">Komunikace e-mailem</a></li>
     <li><a href="#claude">Text pro Claude</a></li>
     <li><a href="#rozhodovani">Automatizované rozhodování</a></li>
@@ -46,7 +50,7 @@
 
 <div class="card" id="spravce">
 <h2><span class="num">1.</span>Správce osobních údajů</h2>
-<p>Správcem je <b>Filip Kovačević</b>, fyzická osoba, provozovatel aplikace <span class="wm">watt<i>IF</i></span> (dříve Aero pozice). Kontakt: <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>.</p>
+<p>Správcem je <b>Filip Kovačević</b>, fyzická osoba, provozovatel aplikace <span class="wm">watt<i>COUNTS</i></span> (dříve wattIF a Aero pozice). Kontakt: <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>.</p>
 <p>Pověřenec pro ochranu osobních údajů jmenován není, protože to v tomto případě právní předpisy nevyžadují (čl. 37 GDPR).</p>
 <p class="muted">Zásady vycházejí z nařízení Evropského parlamentu a Rady (EU) 2016/679, obecné nařízení o ochraně osobních údajů (dále jen „GDPR“), ze zákona č. 110/2019 Sb., o zpracování osobních údajů, a ze zákona č. 127/2005 Sb., o elektronických komunikacích.</p>
 </div>
@@ -55,15 +59,16 @@
 <h2><span class="num">2.</span>Data ve tvém zařízení</h2>
 <p><span class="num">2.1</span>Fotky a videa zpracovává aplikace přímo ve tvém zařízení, včetně automatického hledání bodů těla modelem MediaPipe, který je součástí aplikace. Nikam se neodesílají a neukládají se.</p>
 <p><span class="num">2.2</span>Zadané údaje a výsledky (například výška, hmotnost, poznámky, úhly, výsledky testů mobility, varianty čelní plochy, jízdní data a Moje pozice) se ukládají jen v úložišti prohlížeče ve tvém zařízení. Provozovatel k nim nemá přístup a jako správce je nezpracovává.</p>
-<p><span class="num">2.3</span>Úložiště v zařízení aplikace používá jen pro funkce, které si sám vyžádáš: uložení nastavení a výsledků, záznam o přijetí podmínek a údaj o souhlasu se sdílením. Jde o technické ukládání nezbytné k poskytnutí služby, ke kterému není třeba souhlas (§ 89 odst. 3 zákona č. 127/2005 Sb.). Cookies, analytické ani reklamní nástroje aplikace nepoužívá.</p>
+<p><span class="num">2.3</span>Úložiště v zařízení aplikace používá jen pro funkce, které si sám vyžádáš: uložení nastavení a výsledků, záznam o přijetí podmínek, údaj o souhlasu se sdílením a přihlášení k účtu (při volbě Zůstat přihlášený zůstane uložené i po zavření aplikace, jinak se smaže s jejím zavřením). Jde o technické ukládání nezbytné k poskytnutí služby, ke kterému není třeba souhlas (§ 89 odst. 3 zákona č. 127/2005 Sb.). Cookies, analytické ani reklamní nástroje aplikace nepoužívá.</p>
 <p><span class="num">2.4</span>Soubory .fit se čtou jen ve tvém zařízení. Poloha GPS z nich slouží jen ke korekci větru a nikam se neodesílá.</p>
 <p><span class="num">2.5</span>Data v zařízení smažeš odinstalováním aplikace a vymazáním dat webu v nastavení prohlížeče. Tím se smažou i uložené pozice, proto si je předtím případně zálohuj.</p>
 </div>
 
 <div class="card" id="hosting">
-<h2><span class="num">3.</span>Hosting aplikace (GitHub Pages)</h2>
+<h2><span class="num">3.</span>Hosting (GitHub Pages a Cloudflare)</h2>
 <p>Aplikace se načítá ze služby GitHub Pages společnosti GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. Při načtení zpracovává GitHub technické údaje o požadavku, zejména IP adresu, a podle své dokumentace je ukládá pro účely zabezpečení služby, a to i u návštěvníků, kteří nejsou na GitHubu přihlášeni.</p>
 <p>GitHub tyto údaje zpracovává jako samostatný správce. Podrobnosti, včetně předávání údajů do USA, uvádí <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Prohlášení GitHubu o ochraně osobních údajů</a>.</p>
+<p>Stránky na doméně wattcounts.app a jejich ochranu před automatizovanými útoky zajišťuje pro mě jako zpracovatel společnost Cloudflare, Inc. (USA). Při návštěvě zpracovává technické údaje o požadavku, zejména IP adresu a údaje o prohlížeči, a k rozlišení lidí od robotů může uložit nezbytnou bezpečnostní cookie (§ 89 odst. 3 zákona č. 127/2005 Sb.). Předání do USA je zajištěno stejně jako v bodě 6.7.</p>
 <p>Právním základem pro využití hostingu je oprávněný zájem provozovatele na zpřístupnění a bezpečném provozu aplikace (čl. 6 odst. 1 písm. f) GDPR).</p>
 </div>
 
@@ -97,51 +102,73 @@
 <p><span class="num">5.11</span><b>Zabezpečení:</b> šifrované spojení (HTTPS), databáze, do které aplikace může jen zapisovat, čtení a správa jen přes účet správce, limity počtu odeslání a pseudonymizace. Databáze přijme jen čísla a krátké hodnoty (volný text odmítne) a jen záznamy se záznamem o souhlasu. Aplikace má pravidla prohlížeče proti spuštění cizího kódu a model od Googlu používá jen s ověřeným otiskem souboru.</p>
 </div>
 
+<div class="card" id="ucet">
+<h2><span class="num">6.</span>Účet a přihlášení</h2>
+<p><span class="num">6.1</span><b>Kdy:</b> jen když si v aplikaci vytvoříš účet, a to e-mailem a heslem, nebo přes svůj účet Google.</p>
+<p><span class="num">6.2</span><b>Jaké údaje:</b> e-mailová adresa; heslo, které se ukládá jen jako jednosměrný otisk (hash), takže ho nezná nikdo, ani já; čas registrace, potvrzení e-mailu a posledního přihlášení; u aktivního přihlášení IP adresa a typ prohlížeče. Při přihlášení přes Google navíc údaje podle bodu 6.4.</p>
+<p><span class="num">6.3</span><b>Účel a právní základ:</b> vytvoření a vedení účtu, přihlášení a jeho zabezpečení, tedy plnění smlouvy podle Podmínek použití (čl. 6 odst. 1 písm. b) GDPR). Ochrana proti zneužití, například hromadnému zakládání účtů roboty (bod 6.6), je můj oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR). Bez e-mailu a hesla, nebo bez účtu Google, účet vytvořit nejde. Aplikaci ale můžeš používat i bez účtu.</p>
+<p><span class="num">6.4</span><b>Přihlášení přes Google:</b> když zvolíš pokračování přes Google a potvrdíš to v okně Googlu, Google mi předá jen tvé jméno, e-mailovou adresu, informaci, zda je ověřená, odkaz na profilový obrázek a identifikátor účtu Google (oprávnění openid, email a profile). Používám je jen k vytvoření účtu, k přihlášení a k zobrazení jména v aplikaci. Nikomu je neposkytuji ani neprodávám a nepoužívám je k reklamě ani k profilování. K jiným údajům ve tvém účtu Google (například Gmail, kontakty nebo soubory) aplikace přístup nemá. Používání údajů z rozhraní Google se řídí pravidly Google API Services User Data Policy včetně požadavků Limited Use. Propojení zrušíš v nastavení účtu Google nebo zrušením účtu (bod 6.9). Údaje o samotném přihlášení zpracovává Google jako samostatný správce podle <a href="https://policies.google.com/privacy?hl=cs" target="_blank" rel="noopener">Zásad ochrany soukromí Google</a>.</p>
+<p><span class="num">6.5</span><b>E-maily k účtu:</b> kód k potvrzení e-mailu, kód k obnovení hesla a bezpečnostní upozornění (změna hesla nebo e-mailu, přidání nebo odebrání způsobu přihlášení) posílá z adresy na doméně wattcounts.app služba Resend společnosti Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA, jako můj zpracovatel. Zpracovává tvou e-mailovou adresu, obsah e-mailu a údaje o doručení. Jiné e-maily k účtu neposílám.</p>
+<p><span class="num">6.6</span><b>Ochrana proti zneužití:</b> registraci a přihlášení chrání služba Turnstile společnosti Cloudflare, Inc. (USA). Podle technických údajů prohlížeče (zejména IP adresa, otisk šifrovaného spojení a údaj User-Agent) ověří, že formulář vyplňuje člověk. Pro toto ověření je Cloudflare mým zpracovatelem, k vylepšování rozpoznávání robotů tyto údaje používá jako samostatný správce. Při registraci dále ukládám pseudonymizovaný otisk IP adresy (SHA-256) na 24 hodin, abych omezil počet nových účtů z jedné sítě, a porovnám e-mail s existujícími účty i bez teček a části za znakem +, aby jedna schránka měla jen jeden účet.</p>
+<p><span class="num">6.7</span><b>Zpracovatel a umístění dat:</b> účty pro mě vede Supabase Pte. Ltd. (Singapur) jako zpracovatel na základě stejné smlouvy jako v bodě 5.7. Data jsou uložená v datovém centru v Irsku (EU), předání mimo Evropský hospodářský prostor je zajištěno stejně jako v bodě 5.7. U služeb Resend a Cloudflare se sídlem v USA je předání zajištěno rozhodnutím Evropské komise o odpovídající ochraně pro společnosti zapojené do rámce EU-US Data Privacy Framework (prováděcí rozhodnutí Komise (EU) 2023/1795), případně standardními smluvními doložkami (prováděcí rozhodnutí Komise (EU) 2021/914), které jsou součástí smlouvy se zpracovatelem.</p>
+<p><span class="num">6.8</span><b>Doba uložení:</b> po dobu trvání účtu. Po jeho zrušení účet a údaje k němu bez zbytečného odkladu smažu, nejpozději do 1 měsíce. Otisk IP adresy se maže po 24 hodinách, údaje o aktivním přihlášení odhlášením nebo zrušením účtu. Provozní záznamy zpracovatelů se mažou podle jejich pravidel.</p>
+<p><span class="num">6.9</span><b>Zrušení účtu:</b> napiš mi z e-mailu, ke kterému účet patří. Zrušením účtu se nesmažou data ve tvém zařízení ani data ve výzkumné databázi, ta smažeš podle bodu 5.10.</p>
+</div>
+
+<div class="card" id="cekaci-listina">
+<h2><span class="num">7.</span>Čekací listina (předběžný přístup)</h2>
+<p><span class="num">7.1</span><b>Kdy:</b> když na stránce předběžného přístupu zadáš svůj e-mail a zápis potvrdíš odkazem v e-mailu, který ti přijde (dvojité potvrzení). Bez potvrzení ti nic dalšího nepošlu.</p>
+<p><span class="num">7.2</span><b>Účel a údaje:</b> informovat tě o spuštění předběžného přístupu a o nabídce na té stránce. Zpracovávám e-mailovou adresu, stav a čas zápisu a potvrzení a technické údaje, které při zápisu zaznamená služba Kit (například IP adresu), jako doklad tvého souhlasu.</p>
+<p><span class="num">7.3</span><b>Právní základ:</b> tvůj souhlas (čl. 6 odst. 1 písm. a) GDPR), který dáš potvrzením zápisu. Je dobrovolný. Odvoláš ho odkazem pro odhlášení v každém e-mailu nebo e-mailem mně, adresu pak smažu.</p>
+<p><span class="num">7.4</span><b>Zpracovatel:</b> e-mailovou adresu pro mě vede služba Kit společnosti Kit, Inc., 750 West Bannock Street #761, Boise, Idaho 83701-0761, USA, jako zpracovatel. Předání údajů do USA je zajištěno rozhodnutím Evropské komise o odpovídající ochraně pro společnosti zapojené do rámce EU-US Data Privacy Framework (prováděcí rozhodnutí Komise (EU) 2023/1795), případně standardními smluvními doložkami (prováděcí rozhodnutí Komise (EU) 2021/914), které jsou součástí smlouvy se zpracovatelem.</p>
+<p><span class="num">7.5</span><b>Doba uložení:</b> do odhlášení, nejdéle 2 roky od zápisu.</p>
+</div>
+
 <div class="card" id="email">
-<h2><span class="num">6.</span>Komunikace e-mailem</h2>
+<h2><span class="num">8.</span>Komunikace e-mailem</h2>
 <p>Když mi napíšeš, zpracovávám tvou e-mailovou adresu, obsah zprávy a případně ID zařízení, abych ti mohl odpovědět nebo vyřídit tvou žádost. Právním základem je oprávněný zájem na komunikaci s tebou (čl. 6 odst. 1 písm. f) GDPR), u žádostí o uplatnění práv podle GDPR plnění právní povinnosti (čl. 6 odst. 1 písm. c) GDPR).</p>
 <p>E-maily uchovávám po dobu nezbytnou k vyřízení a poté nejdéle 3 roky pro případ sporu. E-mailová schránka je vedena u služby Gmail společnosti Google.</p>
 </div>
 
 <div class="card" id="claude">
-<h2><span class="num">7.</span>Text pro Claude</h2>
+<h2><span class="num">9.</span>Text pro Claude</h2>
 <p>Aplikace jen připraví text k ručnímu zkopírování a nikam ho neodesílá. Text může obsahovat i citlivé údaje, například tvé poznámky o bolesti. Pokud ho vložíš do služby třetí strany, například Claude od společnosti Anthropic, řídí se další zpracování podmínkami a zásadami této služby. Zvaž, jaké údaje v něm sdílíš.</p>
 </div>
 
 <div class="card" id="rozhodovani">
-<h2><span class="num">8.</span>Automatizované rozhodování</h2>
+<h2><span class="num">10.</span>Automatizované rozhodování</h2>
 <p>Neprobíhá žádné automatizované rozhodování ani profilování s právními nebo podobně závažnými účinky (čl. 22 GDPR). Výpočty a doporučení probíhají jen ve tvém zařízení a slouží jen tobě.</p>
 </div>
 
 <div class="card" id="prava">
-<h2><span class="num">9.</span>Tvá práva</h2>
+<h2><span class="num">11.</span>Tvá práva</h2>
 <p>V rozsahu, ve kterém tvé osobní údaje zpracovávám, máš právo:</p>
 <ul>
-  <li>na <b>přístup</b> k údajům (čl. 15 GDPR) – stačí tlačítko Stáhnout moje data,</li>
+  <li>na <b>přístup</b> k údajům (čl. 15 GDPR) – u výzkumných dat stačí tlačítko Stáhnout moje data,</li>
   <li>na <b>opravu</b> nepřesných údajů (čl. 16 GDPR),</li>
-  <li>na <b>výmaz</b> (čl. 17 GDPR) – stačí tlačítko Smazat moje data,</li>
+  <li>na <b>výmaz</b> (čl. 17 GDPR) – u výzkumných dat stačí tlačítko Smazat moje data, účet zruším na žádost,</li>
   <li>na <b>omezení zpracování</b> (čl. 18 GDPR),</li>
   <li>na <b>přenositelnost</b> údajů ve strojově čitelném formátu (čl. 20 GDPR) – data se stáhnou jako soubor JSON,</li>
   <li><b>vznést námitku</b> proti zpracování na základě oprávněného zájmu (čl. 21 GDPR),</li>
   <li>kdykoli <b>odvolat souhlas</b> (čl. 7 odst. 3 GDPR),</li>
   <li>podat <b>stížnost</b> u Úřadu pro ochranu osobních údajů, Pplk. Sochora 727/27, 170 00 Praha 7, <a href="https://uoou.gov.cz" target="_blank" rel="noopener">uoou.gov.cz</a>, nebo u dozorového úřadu státu, kde máš bydliště nebo pracuješ.</li>
 </ul>
-<p>Žádosti posílej na <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>. Vyřídím je bezplatně, bez zbytečného odkladu, nejpozději do 1 měsíce (čl. 12 GDPR). Protože tě neznám jménem, k ověření slouží ID zařízení.</p>
+<p>Žádosti posílej na <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>. Vyřídím je bezplatně, bez zbytečného odkladu, nejpozději do 1 měsíce (čl. 12 GDPR). U výzkumných dat slouží k ověření ID zařízení, u účtu e-mail, ke kterému účet patří.</p>
 </div>
 
 <div class="card" id="deti">
-<h2><span class="num">10.</span>Děti</h2>
-<p>Souhlas se sdílením dat může udělit jen osoba starší 15 let (§ 7 zákona č. 110/2019 Sb.). Pokud zjistím, že data odeslala mladší osoba bez souhlasu zákonného zástupce, smažu je.</p>
+<h2><span class="num">12.</span>Děti</h2>
+<p>Souhlas se sdílením dat a se zápisem na čekací listinu může udělit jen osoba starší 15 let (§ 7 zákona č. 110/2019 Sb.). Účet si mladší osoba může vytvořit jen se souhlasem zákonného zástupce (bod 3.1 Podmínek použití). Pokud zjistím, že data odeslala mladší osoba bez souhlasu zákonného zástupce, smažu je.</p>
 </div>
 
 <div class="card" id="zmeny">
-<h2><span class="num">11.</span>Změny zásad</h2>
+<h2><span class="num">13.</span>Změny zásad</h2>
 <p>Zásady mohu aktualizovat, například při změně funkcí aplikace nebo právních předpisů. Podstatné změny oznámím v aplikaci. Pokud by se měnil rozsah sdílených údajů, aplikace si vyžádá nový souhlas.</p>
-<p class="muted">Verze 2.3, účinné od 16. 11. 2026 (změněn jen název aplikace z Aero pozice na <span class="wm">watt<i>IF</i></span>, jinak beze změny). Předchozí verze: 2.2 (od 8. 11. 2026, doplněna technická opatření v bodě 5.11), 2.1 (upřesněn zpracovatel Supabase Pte. Ltd.), 2.0 a 1.0 (od 7. 11. 2026).</p>
+<p class="muted">Verze 3.0, účinné od 15. 12. 2026: nový název <span class="wm">watt<i>COUNTS</i></span>, doplněny účet a přihlášení (bod 6), čekací listina (bod 7) a Cloudflare na doméně wattcounts.app (bod 3). Předchozí verze: 2.3 (od 16. 11. 2026, změněn jen název aplikace z Aero pozice na wattIF), 2.2 (od 8. 11. 2026, doplněna technická opatření v bodě 5.11), 2.1 (upřesněn zpracovatel Supabase Pte. Ltd.), 2.0 a 1.0 (od 7. 11. 2026).</p>
 </div>
 
 <div class="card" id="moje-data">
-<h2><span class="num">12.</span>Tvoje data ve výzkumné databázi</h2>
+<h2><span class="num">14.</span>Tvoje data ve výzkumné databázi</h2>
 <p id="md-state">Načítám…</p>
 <p class="muted">Anonymní ID zařízení: <code id="devid">–</code></p>
 <div class="row">

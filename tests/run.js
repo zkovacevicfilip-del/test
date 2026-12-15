@@ -153,19 +153,27 @@ async function runWidth(browser, base, width) {
     const legal = await page.evaluate(async () => {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const out = {};
-      for (const [u, ver] of [["podminky.html", "verze 1.1"], ["soukromi.html", "verze 2.3"], ["licence.html", "stav k"]]) {
+      // Podmínky 2.0 a Zásady 3.0 už nesou nový název wattCOUNTS (15. 12. 2026), Licence zatím wattIF jako aplikace
+      for (const [u, ver, nazev] of [["podminky.html", "verze 2.0", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattIF"]]) {
         const d = await get(u), head = d.querySelector("#doc .muted"), t = d.body.textContent;
-        out[u] = !!head && head.textContent.includes("Aplikace wattIF · " + ver) && !!head.querySelector(".wm i") && /– wattIF$/.test(d.title) && !/Aplikace Aero pozice|aplikace Aero pozice /.test(t);
+        out[u] = !!head && head.textContent.includes("Aplikace " + nazev + " · " + ver) && !!head.querySelector(".wm i") && d.title.endsWith("– " + nazev) && !/Aplikace Aero pozice|aplikace Aero pozice /.test(t);
       }
+      // Zásady 3.0 popisují účet, přihlášení Googlem, e-maily Resend, Turnstile a čekací listinu v Kitu
+      const z = await get("soukromi.html"), ucet = z.getElementById("ucet"), kit = z.getElementById("cekaci-listina");
+      out.ucet = !!ucet && ["openid, email a profile", "Limited Use", "Resend", "Turnstile", "Irsku", "24 hodin"].every(k => ucet.textContent.includes(k));
+      out.cekaci = !!kit && ["Kit, Inc.", "dvojité potvrzení", "čl. 6 odst. 1 písm. a)", "2 roky"].every(k => kit.textContent.includes(k));
+      out.mojeData = !!z.getElementById("moje-data");
+      const pod = await get("podminky.html");
+      out.ucetPodminky = /3\.4\s*Účet si můžeš vytvořit/.test(pod.body.textContent);
       return out;
     });
-    ok(T + "právní stránky nesou název wattIF a novou verzi (Podmínky 1.1, Zásady 2.3)", Object.values(legal).every(Boolean), JSON.stringify(legal));
-    // kdo přijal podmínky 1.0, musí po přejmenování přijmout verzi 1.1
-    await page.evaluate(() => localStorage.setItem("aero.terms", JSON.stringify({ v: "2026-11-08", at: "2026-11-09T10:00:00.000Z" })));
+    ok(T + "právní stránky nesou nový název a verzi (Podmínky 2.0, Zásady 3.0 s účtem a čekací listinou)", Object.values(legal).every(Boolean), JSON.stringify(legal));
+    // kdo přijal podmínky 1.1, musí přijmout verzi 2.0 s účtem
+    await page.evaluate(() => localStorage.setItem("aero.terms", JSON.stringify({ v: "2026-11-16", at: "2026-11-20T10:00:00.000Z" })));
     await page.reload({ waitUntil: "load" });
     const again = await visible("#termsGate");
     await page.locator("#tgOk").check(); await page.locator("#tgGo").click(); await page.locator("#termsGate").waitFor({ state: "hidden" });
-    ok(T + "po přijetí starých podmínek (1.0) se okno ukáže znovu a jde přijmout", again && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.terms")).v === "2026-11-16"));
+    ok(T + "po přijetí starých podmínek (1.1) se okno ukáže znovu a jde přijmout", again && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.terms")).v === "2026-12-15"));
     ok(T + "všechny ikony (manifest, záložka, iPhone) se načtou ve správné velikosti", icons.every(s => { const m = s.match(/ (\d+x\d+) ~ (\d+x\d+)$/); return m && m[1] === m[2]; }), icons.join("; "));
   });
 

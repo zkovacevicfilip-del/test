@@ -6,7 +6,7 @@ Interní dokument správce. Nemusí se zveřejňovat, ale na vyžádání ho mus
 - **Kontakt:** aeroanalysisapp@gmail.com
 - **Pověřenec pro ochranu osobních údajů:** nejmenován (není povinný podle čl. 37 GDPR: správce není orgán veřejné moci a jeho hlavní činností není rozsáhlé zpracování zvláštních kategorií údajů ani rozsáhlé systematické monitorování)
 - **Zástupce v EU:** nevyžaduje se (správce je usazen v EU)
-- **Datum vytvoření:** 8. 11. 2026, poslední revize: 8. 11. 2026
+- **Datum vytvoření:** 8. 11. 2026, poslední revize: 15. 12. 2026 (účet, čekací listina, Cloudflare)
 
 Proč záznam vedu, i když nemám zaměstnance: výjimka pro organizace do 250 zaměstnanců (čl. 30 odst. 5) neplatí, protože zpracování není příležitostné a zahrnuje údaje, které se mohou týkat zdraví (čl. 9).
 
@@ -41,9 +41,36 @@ Proč záznam vedu, i když nemám zaměstnance: výjimka pro organizace do 250 
 | **Lhůta pro výmaz** | Po dobu vyřízení, poté nejdéle 3 roky (promlčecí lhůta) pro případ sporu. |
 | **Opatření** | Dvoufázové ověření účtu Gmail, schránka používaná jen pro aplikaci. |
 
+## Činnost 3: Uživatelský účet a přihlášení (od Zásad 3.0, 15. 12. 2026)
+
+| | |
+|---|---|
+| **Účel** | Vytvoření a vedení účtu, přihlášení (e-mail a heslo, nebo Google), zabezpečení a ochrana proti hromadnému zakládání účtů. |
+| **Právní základ** | Plnění smlouvy podle Podmínek použití 2.0 (čl. 6 odst. 1 písm. b) GDPR); ochrana proti zneužití oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR). |
+| **Kategorie subjektů údajů** | Uživatelé, kteří si vytvoří účet. |
+| **Kategorie osobních údajů** | E-mail, otisk hesla, časy registrace, potvrzení a přihlášení, IP adresa a prohlížeč aktivního přihlášení; u Googlu jméno, e-mail, ověření e-mailu, odkaz na profilový obrázek a ID účtu Google; pseudonymizovaný otisk IP adresy (SHA-256) na 24 hodin. |
+| **Příjemci / zpracovatelé** | Supabase Pte. Ltd. (účty, projekt v Irsku), Plus Five Five, Inc. (Resend, e-maily s kódem a upozornění), Cloudflare, Inc. (Turnstile; pro vylepšování rozpoznávání robotů samostatný správce). |
+| **Předávání do třetích zemí** | Supabase: standardní smluvní doložky (2021/914). Resend a Cloudflare (USA): EU-US Data Privacy Framework (2023/1795), případně standardní smluvní doložky. |
+| **Lhůta pro výmaz** | Po dobu trvání účtu, po zrušení nejpozději do 1 měsíce; otisk IP adresy 24 hodin. |
+| **Opatření** | Heslo jen jako otisk, potvrzení e-mailu kódem, Turnstile, limity Supabase, hlídač nových účtů (`databaze/ucty.sql` v repozitáři wattIF), upozornění e-mailem na změny účtu. |
+
+## Činnost 4: Čekací listina pro předběžný přístup (od Zásad 3.0, 15. 12. 2026)
+
+| | |
+|---|---|
+| **Účel** | Informovat zájemce o spuštění předběžného přístupu (`early-access.html`). |
+| **Právní základ** | Souhlas potvrzený dvojitým potvrzením (čl. 6 odst. 1 písm. a) GDPR). |
+| **Kategorie subjektů údajů** | Zájemci, kteří se zapíšou a zápis potvrdí. |
+| **Kategorie osobních údajů** | E-mail, stav a čas zápisu a potvrzení, technické údaje o zápisu, které zaznamená Kit (například IP adresa). |
+| **Příjemci / zpracovatelé** | Kit, Inc., Boise, Idaho, USA. |
+| **Předávání do třetích zemí** | EU-US Data Privacy Framework (2023/1795), případně standardní smluvní doložky podle DPA Kitu. |
+| **Lhůta pro výmaz** | Do odhlášení, nejdéle 2 roky od zápisu. |
+| **Opatření** | Dvojité potvrzení, odhlášení v každém e-mailu, formulář bez cizího skriptu. |
+
 ## Činnosti, při kterých správce osobní údaje nezpracovává (pro úplnost)
 
 - **Data v zařízení uživatele** (fotky, videa, výsledky, Moje pozice, nastavení): zpracovávají se jen v prohlížeči uživatele, správce k nim nemá přístup.
+- **Doména wattcounts.app (Cloudflare):** Cloudflare, Inc. zpracovává jako zpracovatel IP adresy a údaje o prohlížeči návštěvníků a může uložit nezbytnou bezpečnostní cookie. Uvedeno v zásadách (oddíl 3).
 - **Hosting GitHub Pages:** GitHub, Inc. zpracovává IP adresy návštěvníků pro zabezpečení služby jako samostatný správce. Správce aplikace k těmto záznamům nemá přístup. Uvedeno v zásadách (oddíl 3).
 - **Model DeepLab od Googlu:** při použití funkce obrysu stahuje prohlížeč model ze serveru Google, Google získá IP adresu jako samostatný správce. Uvedeno v zásadách (oddíl 4).
 
