@@ -14,7 +14,7 @@
     if (!volba) { try { volba = localStorage.getItem("wattif.jazyk"); } catch (e) { } }
     if (volba) {
       var chce = /^cs\b/i.test(volba) ? "cs" : "en";
-      if (chce !== document.documentElement.lang) location.replace(druha + ".html" + location.search + location.hash);
+      if (chce !== document.documentElement.lang) location.replace(druha + (/\.html$/.test(location.pathname) ? ".html" : "") + location.search + location.hash);
     }
   }
   document.addEventListener("DOMContentLoaded", function () {

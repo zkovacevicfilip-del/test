@@ -1,0 +1,12 @@
+# Hlavičky pro https://wattcounts.app (Cloudflare Worker wattcounts). Soubor čte Cloudflare, sám se nezveřejní
+# (developers.cloudflare.com/workers/static-assets/headers, 17. 12. 2026).
+# no-transform: Cloudflare do stránek nic nevkládá. Skript Bot Fight Mode by přísné CSP aplikace zablokovalo
+# (developers.cloudflare.com/cloudflare-challenges/challenge-types/javascript-detections, oddíl Limitations).
+# Ostatní jako navrhy/_headers v repozitáři wattIF: bez vložení do cizí stránky, jen HTTPS, prohlížeč nehádá typ souboru.
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

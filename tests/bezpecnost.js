@@ -87,6 +87,12 @@ function testKeys() {
     /crypto\.randomUUID/.test(share) && !/Math\.random/.test(share));
   const ign = read(".gitignore");
   ok(".gitignore drží mimo repozitář soubory s tajnými údaji (.env, *.pem, *.key)", [".env", ".env.*", "*.pem", "*.key"].every(x => ign.split("\n").includes(x)));
+  // wattcounts.app (Cloudflare Worker wattcounts, 17. 12. 2026): zveřejní se jen aplikace, s bezpečnostními hlavičkami
+  const wr = JSON.parse(read("wrangler.json")), skryt = read(".assetsignore").split("\n"), hl = read("_headers");
+  const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "*.md", "package.json", "wrangler.json", "node_modules/"];
+  ok("wattcounts.app: Worker wattcounts zveřejní jen aplikaci, ne interní podklady, testy ani sadu na videa", wr.name === "wattcounts" && wr.assets && wr.assets.directory === "." && !wr.main && interni.every(x => skryt.includes(x)), interni.filter(x => !skryt.includes(x)).join(", "));
+  ok("wattcounts.app: hlavičky proti vložení do cizí stránky, jen HTTPS a Cloudflare do stránek nic nevkládá (no-transform)",
+    /^\/\*$/m.test(hl) && ["X-Frame-Options: DENY", "Content-Security-Policy: frame-ancestors 'none'", "Strict-Transport-Security: max-age=31536000", "X-Content-Type-Options: nosniff", "Cache-Control: public, max-age=0, must-revalidate, no-transform"].every(h => hl.includes("  " + h)));
 }
 
 // ---------- 3) Knihovny ----------

@@ -16,3 +16,6 @@ video-kit/work/
 
 # mezipaměť Pythonu (vzniká při testech)
 __pycache__/
+
+# Místní soubory nástroje wrangler (Cloudflare)
+.wrangler/

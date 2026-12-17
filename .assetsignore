@@ -1,0 +1,16 @@
+# Na https://wattcounts.app se zveřejní jen aplikace, právní stránky a čekací listina (Cloudflare Worker wattcounts).
+# Interní podklady, testy a nástroje zůstávají jen v repozitáři. Syntaxe jako .gitignore.
+.git
+.github/
+.claude/
+.gitignore
+node_modules/
+docs/
+supabase/
+tests/
+video-kit/
+*.md
+package.json
+package-lock.json
+wrangler.json
+.wrangler/

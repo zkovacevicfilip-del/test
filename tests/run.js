@@ -183,6 +183,23 @@ async function runWidth(browser, base, width) {
     ok(T + "všechny ikony (manifest, záložka, iPhone) se načtou ve správné velikosti", icons.every(s => { const m = s.match(/ (\d+x\d+) ~ (\d+x\d+)$/); return m && m[1] === m[2]; }), icons.join("; "));
   });
 
+  // ----- přestěhování na wattcounts.app (17. 12. 2026): upozornění jen na staré adrese github.io -----
+  await step("upozornění na novou adresu", async () => {
+    const tady = await page.locator("#presun").evaluate(e => e.classList.contains("hidden"));
+    const GH = "https://zkovacevicfilip-del.github.io/test/", ctx = await browser.newContext({ viewport: { width, height: 800 } });
+    await ctx.route(() => true, r => {
+      const u = new URL(r.request().url());
+      if (!u.href.startsWith(GH)) return r.abort();
+      const f = path.join(ROOT, decodeURIComponent(u.pathname.slice("/test/".length)) || "index.html");
+      return f.startsWith(ROOT + path.sep) && fs.existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404, body: "" });
+    });
+    const gh = await ctx.newPage();
+    await gh.goto(GH, { waitUntil: "load" });
+    const stara = await gh.locator("#presun").evaluate(e => ({ ukazane: !e.classList.contains("hidden"), odkaz: e.querySelector("a").href }));
+    await ctx.close();
+    ok(T + "na staré adrese github.io aplikace ukáže, že se přestěhovala na wattcounts.app, jinde ne", tady && stara.ukazane && stara.odkaz === "https://wattcounts.app/", JSON.stringify({ tady, stara }));
+  });
+
   // ----- anglické Podmínky a Zásady, jazyk podle volby na začátku (15. 12. 2026) -----
   await step("jazyk právních stránek", async () => {
     const en = await page.evaluate(async () => {

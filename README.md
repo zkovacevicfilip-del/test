@@ -4,7 +4,8 @@ Aplikace se do 16. 11. 2026 jmenovala **Aero pozice**.
 
 Webová aplikace pro zlepšení aerodynamické pozice na časovkářském kole. Běží celá v prohlížeči (žádný server, žádné účty), fotky a data se nikam neodesílají. Je určená jen pro osobní použití.
 
-- Web: https://zkovacevicfilip-del.github.io/test/ (GitHub Pages z větve `main`, složka root)
+- Web: https://wattcounts.app/ (od 17. 12. 2026). Cloudflare Worker `wattcounts` napojený na tento repozitář nasadí každou změnu na `main` (`wrangler.json`). Zveřejní jen aplikaci: interní podklady, testy, `docs/` a `video-kit/` vynechá `.assetsignore`. Hlavičky jsou v `_headers`, včetně `no-transform`, aby Cloudflare do stránek nevkládal skript, který by zablokovalo CSP. Adresy jsou bez `.html` (`/podminky`, `/soukromi`, `/terms`, `/privacy`), adresa s `.html` na ně přesměruje.
+- Stará adresa https://zkovacevicfilip-del.github.io/test/ (GitHub Pages z větve `main`, složka root) běží dál. Aplikace tam nahoře ukáže, že se přestěhovala, a jak přenést pozice zálohou (`pwa.js`). Sada na videa (`video-kit/`) je jen tady.
 - Soubory: `index.html` (stránka, část Pozice a mobilita, styly), `aero.js` (část Aero a výkon), `history.js` (Moje pozice), `share.js` (sdílení), `ui.js` (animace menu)
 - PWA: `manifest.webmanifest`, `sw.js` (jen úklid staré offline cache), `pwa.js` (tlačítko instalace), `icons/`
 
@@ -120,7 +121,7 @@ Spouští se jedním příkazem `npm test` v Claude Code (soubory `tests/run.js`
 
 ## Landing page pro předběžný přístup (`early-access.html`, stav 16. 11. 2026)
 
-Jednoduchá anglická stránka na sběr e-mailů zájemců o předběžný přístup (ověření zájmu, zatím žádný produkt ani platba). Adresa: https://zkovacevicfilip-del.github.io/test/early-access.html (odkaz do bia na Instagramu a Facebooku).
+Jednoduchá anglická stránka na sběr e-mailů zájemců o předběžný přístup (ověření zájmu, zatím žádný produkt ani platba). Adresa: https://wattcounts.app/early-access (dříve https://zkovacevicfilip-del.github.io/test/early-access.html; odkaz do bia na Instagramu a Facebooku).
 
 - **Soubory:** `early-access.html`, `early-access.css`, `early-access.js`. Vzhled jako aplikace, logo je ikona wattIF (`icons/icon.svg`).
 - **Nabídka na stránce:** 50 % sleva na první 3 nastavení pozice a úspora aspoň 5 W, jinak vrácení peněz. Pod formulářem je věta, že se nic neplatí a jde o čekací listinu.

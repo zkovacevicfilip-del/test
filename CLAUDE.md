@@ -28,6 +28,7 @@
 ## Vydávání
 
 - Hotovou a ověřenou změnu nahraj rovnou na větev `main` v repozitáři `zkovacevicfilip-del/test`. Je to trvalé výslovné svolení autora, neptej se na něj.
+- Z `main` se aplikace zveřejní na https://wattcounts.app (Cloudflare Worker `wattcounts`, jen soubory mimo `.assetsignore`) i na staré adrese https://zkovacevicfilip-del.github.io/test/. Nový veřejný soubor nebo složku zkontroluj proti `.assetsignore`; interní podklady na wattcounts.app nepatří.
 
 ## Bezpečnost
 
