@@ -197,7 +197,10 @@ async function runWidth(browser, base, width) {
     await gh.goto(GH, { waitUntil: "load" });
     const stara = await gh.locator("#presun").evaluate(e => ({ ukazane: !e.classList.contains("hidden"), odkaz: e.querySelector("a").href }));
     await ctx.close();
-    ok(T + "na staré adrese github.io aplikace ukáže, že se přestěhovala na wattcounts.app, jinde ne", tady && stara.ukazane && stara.odkaz === "https://wattcounts.app/", JSON.stringify({ tady, stara }));
+    // upozornění se ukáže, až je v pwa.js zapnuté PRESUN (aplikace už běží na wattcounts.app)
+    const presun = /const PRESUN = true;/.test(fs.readFileSync(path.join(ROOT, "pwa.js"), "utf8"));
+    ok(T + "na staré adrese github.io aplikace ukáže přestěhování na wattcounts.app, jen když je zapnuté (teď " + (presun ? "zapnuté" : "vypnuté") + "), jinde nikdy",
+      tady && stara.ukazane === presun && stara.odkaz === "https://wattcounts.app/", JSON.stringify({ tady, stara, presun }));
   });
 
   // ----- anglické Podmínky a Zásady, jazyk podle volby na začátku (15. 12. 2026) -----

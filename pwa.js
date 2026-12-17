@@ -1,7 +1,8 @@
 // Instalace aplikace na plochu (bez offline režimu).
 (() => {
-  // Stará adresa na github.io: aplikace se přestěhovala na wattcounts.app (17. 12. 2026)
-  if (/\.github\.io$/.test(location.hostname)) document.getElementById("presun").classList.remove("hidden");
+  // Stará adresa na github.io: aplikace se přestěhovala na wattcounts.app. PRESUN zapni (true), až tam aplikace poběží.
+  const PRESUN = false;
+  if (PRESUN && /\.github\.io$/.test(location.hostname)) document.getElementById("presun").classList.remove("hidden");
   const card = document.getElementById("pwaCard"), btn = document.getElementById("pwaInstall");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   let prompt = null;
