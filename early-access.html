@@ -14,7 +14,7 @@
 <script src="legal.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=11">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=11">
-<link rel="stylesheet" href="early-access.css?v=1">
+<link rel="stylesheet" href="early-access.css?v=2">
 </head>
 <body>
 <main class="ea">
@@ -34,10 +34,22 @@
 
   <ul class="ea-list">
     <li><span class="ea-dot" aria-hidden="true">1</span><span><b>50% off your first 3 position setups</b><span class="muted">For everyone on the early-access list.</span></span></li>
-    <li><span class="ea-dot" aria-hidden="true">2</span><span><b>5 watts saved, or a full refund</b><span class="muted">If we can't find you at least 5 W, you get your money back.</span></span></li>
+    <li><span class="ea-dot" aria-hidden="true">2</span><span><b>5 watts saved, or a full refund</b><span class="muted">If our calculation at 40 km/h can't find you at least 5 W, you get your money back. <a href="#guarantee">How we count the 5 W</a></span></span></li>
   </ul>
 
-  <p class="ea-fine">No payment now. This is a waitlist for a product that is still being built. We'll only email you about early access. Unsubscribe anytime. <a href="#privacy">Privacy</a></p>
+  <p class="ea-fine">No payment now. This is a waitlist for a product that is still being built. We'll only email you about early access. Unsubscribe anytime. <a href="#guarantee">5 W guarantee</a> · <a href="#privacy">Privacy</a></p>
+
+  <!-- Podmínky záruky 5 W (/pravo A, 20. 12. 2026): watty jen výpočtem z čelní plochy při 40 km/h, minus ztráta výkonu
+       z testu výkonu v pozici. Fyzika jako kalkulačka v aero.js (wheelPower, rhoOf 20 °C a 300 m, účinnost 97,5 %). -->
+  <section class="ea-terms" id="guarantee">
+    <h2>How we count the 5 W</h2>
+    <p>Draft terms of the guarantee. They will be part of the contract for the paid setup, which you will see before you pay.</p>
+    <p><b>What we compare.</b> Your position before the setup and the new position we set up with you. You take a photo of both from the front in the wattCOUNTS app, with the same bike, helmet, clothing and scale. The app measures your frontal area in each.</p>
+    <p><b>Watts saved by less drag.</b> ½ × ρ × Cd × (area before − area after) × v³ ÷ 0.975, at v = 40 km/h (11.1 m/s), air density ρ = 1.16 kg/m³ (20 °C, 300 m above sea level), drag coefficient Cd = 0.7 for both positions and 97.5% drivetrain efficiency. Each 0.01 m² less frontal area counts as 5.7 W.</p>
+    <p><b>Watts lost to a lower position.</b> If the new position costs you power, we subtract it. You ride the power test in the app: intervals in both positions with a power meter and a heart-rate strap. If your watts per heartbeat drop by more than 3% in the new position, we subtract that share of your average power in the old position. Without a power meter we can only count the drag part, and we tell you so before you pay.</p>
+    <p><b>The result</b> is watts saved minus watts lost. It is a calculation for still air on flat ground at 40 km/h, not a measurement on the road or in a wind tunnel. Real savings also depend on your speed, the wind and the shape of your position, not only its area.</p>
+    <p><b>Refund.</b> If the result is under 5 W, you get the full price of that setup back. Write to us within 30 days of the setup and we refund it within 14 days, to the way you paid.</p>
+  </section>
 
   <section class="ea-privacy" id="privacy">
     <h2>Privacy</h2>

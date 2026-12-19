@@ -34,9 +34,9 @@ h1{font-size:clamp(2.2rem,8.6vw,3.4rem);line-height:1.04;letter-spacing:-.04em;f
 .ea-dot{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pt);color:#fff;font-weight:700;font-size:.8rem;display:grid;place-items:center;margin-top:2px}
 .ea-fine{color:var(--muted);font-size:.8rem;line-height:1.5;margin:16px 0 0}
 
-.ea-privacy{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;line-height:1.55}
-.ea-privacy h2{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
-.ea-privacy p{margin:0 0 8px}
+.ea-terms,.ea-privacy{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;line-height:1.55}
+.ea-terms h2,.ea-privacy h2{font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:0 0 8px}
+.ea-terms p,.ea-privacy p{margin:0 0 8px}
 
 @media (min-width:700px){
   .ea{padding-top:56px}

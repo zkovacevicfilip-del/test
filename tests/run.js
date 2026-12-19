@@ -339,6 +339,13 @@ async function runWidth(browser, base, width) {
     ok(L + "logo je ikona wattCOUNTS a načte se, starý název na stránce není", /icons\/icon\.svg/.test(info.logo) && info.logoOk && !/aero pos|aero poz/i.test(info.text), info.logo);
     ok(L + "říká, že se nic neplatí a jde o čekací listinu", /No payment now/.test(info.text) && /waitlist/.test(info.text) && /Unsubscribe anytime/.test(info.text));
     ok(L + "uvádí nabídku (50 % na první 3 nastavení, 5 W nebo vrácení peněz)", /50% off your first 3 position setups/.test(info.text) && /5 watts saved, or a full refund/.test(info.text));
+    // Záruka 5 W (/pravo A, 20. 12. 2026): slib odkazuje na podmínky s měřicím postupem a příklad sedí se vzorcem
+    const zaruka = await page.evaluate(() => ({ odkaz: !!document.querySelector('.ea-list a[href="#guarantee"]'), text: (document.getElementById("guarantee") || {}).innerText || "" }));
+    const rho = 101325 * Math.pow(1 - 2.25577e-5 * 300, 5.25588) / (287.058 * (20 + 273.15)), naSetinu = 0.5 * rho * 0.7 * 0.01 * Math.pow(40 / 3.6, 3) / 0.975;
+    ok(L + "slib 5 W odkazuje na podmínky: výpočet z plochy při 40 km/h, odečet ztráty výkonu, vrácení peněz", zaruka.odkaz &&
+      /40 km\/h/.test(zaruka.text) && /Cd = 0\.7/.test(zaruka.text) && /ρ = 1\.16 kg\/m³/.test(zaruka.text) && /97\.5%/.test(zaruka.text) &&
+      zaruka.text.includes("counts as " + naSetinu.toFixed(1) + " W") && /more than 3%/.test(zaruka.text) && /minus watts lost/.test(zaruka.text) &&
+      /within 30 days/.test(zaruka.text) && /within 14 days/.test(zaruka.text) && /not a measurement/.test(zaruka.text), naSetinu.toFixed(2) + " W / " + zaruka.text.slice(0, 80));
     ok(L + "uvádí, kdo e-mail sbírá a kde je uložený", /Filip Kovačević/.test(info.text) && /Kit \(Kit, Inc\., USA\)/.test(info.text) && info.zasady);
     ok(L + "formulář posílá jen e-mail do Kitu", /^https:\/\/app\.kit\.com\/forms\/(\d+|KIT_FORM_ID)\/subscriptions$/.test(info.action) && info.method === "post" && info.type === "email" && info.name === "email_address" && info.required, JSON.stringify(info));
     ok(L + "žádný kód ani styl přímo v HTML", info.inline === 0, "nalezeno: " + info.inline);
