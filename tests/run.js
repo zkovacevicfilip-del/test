@@ -226,7 +226,7 @@ async function runWidth(browser, base, width) {
       await page.goto(base + "/" + u, { waitUntil: "load" });
       // legal.js přepne jazyk přesměrováním; WebKit hlásí „load“ dřív, než doběhne, proto počkat na stránku v čekaném jazyce
       const m = /[?&]lang=([a-z-]+)/i.exec(u), v = m ? m[1] : volba;
-      if (v) await page.waitForFunction(l => document.documentElement.lang === l && document.readyState === "complete", /^cs\b/i.test(v) ? "cs" : "en");
+      if (v) await page.waitForFunction(l => document.documentElement.lang === l && document.readyState === "complete", /^cs\b/i.test(v) ? "cs" : "en").catch(() => {}); // špatnou stránku ohlásí kontrola níž
       return page.url().slice(base.length + 1);
     };
     const cesty = {
