@@ -10,6 +10,8 @@ const data = require("./data.js");
 const ROOT = path.join(__dirname, "..");
 const WIDTHS = [412, 1000];
 const LIMIT_MS = 110000; // celý běh se musí vejít do 2 minut
+// Prohlížeč: výchozí Chromium. ENGINE=webkit spustí stejné testy v enginu Safari (iPhone, iPad), viz README, Automatické testy.
+const ENGINE = process.env.ENGINE || "chromium";
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".webmanifest": "application/manifest+json",
@@ -222,6 +224,9 @@ async function runWidth(browser, base, width) {
     const kam = async (volba, u) => {
       await page.evaluate(v => { if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
       await page.goto(base + "/" + u, { waitUntil: "load" });
+      // legal.js přepne jazyk přesměrováním; WebKit hlásí „load“ dřív, než doběhne, proto počkat na stránku v čekaném jazyce
+      const m = /[?&]lang=([a-z-]+)/i.exec(u), v = m ? m[1] : volba;
+      if (v) await page.waitForFunction(l => document.documentElement.lang === l && document.readyState === "complete", /^cs\b/i.test(v) ? "cs" : "en");
       return page.url().slice(base.length + 1);
     };
     const cesty = {
@@ -365,6 +370,8 @@ async function runWidth(browser, base, width) {
 
   // ----- 6. stránka pro převod textu na řeč (video-kit/tts) -----
   // Test běží bez internetu: model z Hugging Face se nestáhne, stránka to ale musí oznámit, ne spadnout.
+  // Jen v Chromiu: nástroj na hlas pro videa používá autor v Chromu a na wattcounts.app není (.assetsignore).
+  if (ENGINE === "chromium") {
   const foreignBefore = foreign.length;
   await step("převod textu na řeč: načtení a chyba bez sítě", async () => {
     const L = T + "hlas pro videa: ";
@@ -396,6 +403,7 @@ async function runWidth(browser, base, width) {
   ok(T + "hlas pro videa: mimo vlastní web chce jen model Kokoro z Hugging Face", ttsForeign.length > 0 && ttsForeign.every(u => u.startsWith("https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/")), ttsForeign.slice(0, 3).join(" | "));
   // chyby z téhle stránky jsou při běhu bez internetu očekávané (zablokované stažení modelu), nepočítají se
   for (let i = problems.length - 1; i >= 0; i--) if (/huggingface|Failed to fetch|net::ERR_FAILED|ERR_BLOCKED_BY_CLIENT/i.test(problems[i])) problems.splice(i, 1);
+  }
 
   // ----- 7. chyby za celý průchod -----
   await page.waitForTimeout(300);
@@ -416,12 +424,13 @@ async function runWidth(browser, base, width) {
   }, LIMIT_MS);
   let server, browser;
   try {
-    let chromium;
-    try { ({ chromium } = require("playwright")); }
+    let engine;
+    try { engine = require("playwright")[ENGINE]; }
     catch (e) { throw new Error("Playwright není k dispozici. Testy běží v cloudovém prostředí Claude Code, kde je předinstalovaný."); }
     server = await startServer();
     const base = "http://127.0.0.1:" + server.address().port;
-    browser = await chromium.launch();
+    console.log("Prohlížeč: " + ENGINE);
+    browser = await engine.launch();
     for (const w of WIDTHS) await runWidth(browser, base, w);
   } catch (e) {
     ok("testy doběhly", false, String(e && e.message || e).split("\n")[0]);
