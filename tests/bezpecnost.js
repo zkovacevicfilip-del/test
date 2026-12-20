@@ -86,13 +86,19 @@ function testKeys() {
   ok("anonymní ID zařízení vzniká z kryptograficky náhodných čísel (crypto.randomUUID), ne z Math.random",
     /crypto\.randomUUID/.test(share) && !/Math\.random/.test(share));
   const ign = read(".gitignore");
-  ok(".gitignore drží mimo repozitář soubory s tajnými údaji (.env, *.pem, *.key)", [".env", ".env.*", "*.pem", "*.key"].every(x => ign.split("\n").includes(x)));
+  ok(".gitignore drží mimo repozitář soubory s tajnými údaji (.env, *.pem, *.key, podpisové klíče Androidu)", [".env", ".env.*", "*.pem", "*.key", "*.keystore", "*.jks"].every(x => ign.split("\n").includes(x)));
   // wattcounts.app (Cloudflare Worker wattcounts, 17. 12. 2026): zveřejní se jen aplikace, s bezpečnostními hlavičkami
   const wr = JSON.parse(read("wrangler.json")), skryt = read(".assetsignore").split("\n"), hl = read("_headers");
-  const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "*.md", "package.json", "wrangler.json", "node_modules/"];
+  const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "android/", "*.md", "package.json", "wrangler.json", "node_modules/"];
   ok("wattcounts.app: Worker wattcounts zveřejní jen aplikaci, ne interní podklady, testy ani sadu na videa", wr.name === "wattcounts" && wr.assets && wr.assets.directory === "." && !wr.main && interni.every(x => skryt.includes(x)), interni.filter(x => !skryt.includes(x)).join(", "));
   ok("wattcounts.app: hlavičky proti vložení do cizí stránky, jen HTTPS a Cloudflare do stránek nic nevkládá (no-transform)",
     /^\/\*$/m.test(hl) && ["X-Frame-Options: DENY", "Content-Security-Policy: frame-ancestors 'none'", "Strict-Transport-Security: max-age=31536000", "X-Content-Type-Options: nosniff", "Cache-Control: public, max-age=0, must-revalidate, no-transform"].every(h => hl.includes("  " + h)));
+  // Android (Trusted Web Activity, 20. 12. 2026): assetlinks.json dokazuje, že aplikace app.wattcounts patří k wattcounts.app, jinak Android ukáže lištu prohlížeče
+  const al = JSON.parse(read(".well-known/assetlinks.json")), twa = JSON.parse(read("android/twa-manifest.json"));
+  ok("wattcounts.app: assetlinks.json pustí aplikaci app.wattcounts na celou obrazovku (otisky klíčů ve správném tvaru) a zveřejní se",
+    al.length > 0 && al.every(x => x.relation.includes("delegate_permission/common.handle_all_urls") && x.target.namespace === "android_app" && x.target.package_name === twa.packageId &&
+      x.target.sha256_cert_fingerprints.length > 0 && x.target.sha256_cert_fingerprints.every(f => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f))) &&
+    twa.packageId === "app.wattcounts" && twa.host === "wattcounts.app" && !skryt.some(x => /well-known/.test(x)), JSON.stringify(al));
 }
 
 // ---------- 3) Knihovny ----------

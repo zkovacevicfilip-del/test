@@ -19,3 +19,6 @@ __pycache__/
 
 # Místní soubory nástroje wrangler (Cloudflare)
 .wrangler/
+# podpisové klíče aplikace pro Android (Google Play): nikdy do repozitáře
+*.keystore
+*.jks

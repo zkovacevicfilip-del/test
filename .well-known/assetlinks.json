@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.wattcounts",
+      "sha256_cert_fingerprints": ["64:09:70:DC:6F:29:5C:C1:8D:7D:64:0F:05:1C:F0:DF:32:2B:46:76:82:4A:48:DD:76:BE:BD:6E:23:4B:E4:68"]
+    }
+  }
+]

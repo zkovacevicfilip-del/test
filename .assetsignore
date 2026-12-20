@@ -9,6 +9,7 @@ docs/
 supabase/
 tests/
 video-kit/
+android/
 *.md
 package.json
 package-lock.json
