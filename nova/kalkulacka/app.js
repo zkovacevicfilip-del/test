@@ -1,5 +1,6 @@
-/* Kalkulačka nové aplikace wattCOUNTS (wattcounts.app/nova/kalkulacka/, krok B2): návrh A Závod z navrhy/kalkulacka
-   v repozitáři wattIF, čas na kole podle závodu a kolik dá lepší pozice. Výpočet je ve vypocet.js (stejná fyzika jako aero.js).
+/* Kalkulačka nové aplikace wattCOUNTS (krok B2): návrh A Závod z navrhy/kalkulacka v repozitáři wattIF,
+   čas na kole podle závodu a kolik dá lepší pozice. Výpočet je ve vypocet.js (stejná fyzika jako aero.js).
+   Obrazovka žije v nova/index.html (#obsah-kalkulacka, adresa /nova/#kalkulacka); záhlaví, lištu a přepínání řídí ../app.js.
    Hodnoty sdílí s kalkulačkou současné aplikace (localStorage aero.v1, calc.c_…). Žádný skript v HTML: aplikace má CSP. */
 'use strict';
 {
@@ -195,11 +196,9 @@
   }
 
   // ---------- Řízení ----------
-  const obsah = document.getElementById('obsah');
+  const obsah = document.getElementById('obsah-kalkulacka');
   const ohlaseni = document.getElementById('ohlaseni');
-  const hlaseni = document.getElementById('hlaseni');
   const pripnuty = document.getElementById('pripnuty');
-  const omezenyPohyb = matchMedia('(prefers-reduced-motion: reduce)');
   let casovacOhlaseni = null;
   let posledniShrnuti = '';
 
@@ -244,7 +243,6 @@
   obsah.innerHTML = sablona();
   prepocitej({ ohlasit: false });
   nastavEnter();
-  obsah.classList.add('vstup');
 
   obsah.addEventListener('input', (e) => {
     const el = e.target;
@@ -295,32 +293,5 @@
       pripnuty.classList.toggle('je-videt', z.intersectionRatio < 0.5);
     }, { rootMargin: `-${vyskaProuzku}px 0px -110px 0px`, threshold: [0, 0.5, 1] });
     pozor.observe(document.getElementById('vysledek'));
-  }
-
-  // Hlášení nad lištou: zmizí po 5 s, při najetí myší čeká
-  let casovac = null;
-  const skryjHlaseni = () => { hlaseni.classList.remove('je-videt'); };
-  function ukazHlaseni(text) {
-    hlaseni.textContent = text;
-    hlaseni.classList.add('je-videt');
-    clearTimeout(casovac);
-    casovac = setTimeout(skryjHlaseni, 5000);
-  }
-  hlaseni.addEventListener('pointerenter', () => clearTimeout(casovac));
-  hlaseni.addEventListener('pointerleave', () => { casovac = setTimeout(skryjHlaseni, 2500); });
-
-  // Domů a panel Měřit jsou na hlavní stránce nové aplikace, Výsledky zatím v současné aplikaci
-  const CIL = { domu: '/nova/', merit: '/nova/#merit', vysledky: '/#hist' };
-  const PRIPRAVUJEME = {
-    profil: 'Profil v nové podobě se připravuje. Údaje o sobě zatím zadáváš u měření pozice.',
-    vice: 'Více (světlý režim, jazyk, Podmínky a Zásady) se připravuje. Podmínky a Zásady jsou zatím dole na stránce měření.',
-  };
-  for (const b of document.querySelectorAll('[data-cil]')) {
-    b.addEventListener('click', () => {
-      const cil = b.dataset.cil;
-      if (cil === 'kalkulacka') { window.scrollTo({ top: 0, behavior: omezenyPohyb.matches ? 'auto' : 'smooth' }); return; }
-      if (CIL[cil]) { location.href = CIL[cil]; return; }
-      ukazHlaseni(PRIPRAVUJEME[cil]);
-    });
   }
 }

@@ -11,8 +11,13 @@
 <meta name="description" content="wattCOUNTS: měřicí trasa k číslu, kolik tě stojí vzduch.">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=11">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=11">
-<link rel="stylesheet" href="styles.css?v=1">
-<script src="app.js?v=2" defer></script>
+<!-- Obě obrazovky v jedné stránce: přepínají se bez načítání. Každá má CSS ze svého návrhu, platí jen to aktivní (media v app.js). -->
+<link rel="stylesheet" href="pisma/pisma.css?v=1">
+<link rel="stylesheet" href="styles.css?v=2" id="css-domu">
+<link rel="stylesheet" href="kalkulacka/styles.css?v=2" id="css-kalkulacka" media="not all">
+<script src="kalkulacka/vypocet.js?v=1" defer></script>
+<script src="kalkulacka/app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 
@@ -23,10 +28,17 @@
   <img class="logo" src="/icons/wattcounts.svg?v=11" alt="wattCOUNTS" width="127" height="40">
 </header>
 
+<div class="pripnuty" id="pripnuty" aria-hidden="true" hidden>
+  <span class="pripnuty-popis">Čas na kole, <span class="pripnuty-trat"></span></span>
+  <span class="pripnuty-cas cislo">–</span>
+</div>
+
 <main class="obsah" id="obsah">
   <h1 class="nadpis">wattCOUNTS</h1>
   <noscript><p>Aplikace potřebuje zapnutý JavaScript.</p></noscript>
 </main>
+
+<main class="obsah" id="obsah-kalkulacka" hidden></main>
 
 <nav class="lista" aria-label="Hlavní nabídka">
   <ul class="lista-polozky">
@@ -49,6 +61,7 @@
 </nav>
 
 <p class="hlaseni" id="hlaseni" role="status" aria-live="polite"></p>
+<p class="vh" id="ohlaseni" role="status" aria-live="polite"></p>
 
 <dialog class="panel" id="panel" aria-labelledby="panel-nadpis">
   <div class="panel-hlava">

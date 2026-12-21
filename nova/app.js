@@ -2,7 +2,7 @@
 // podle návrhu B Trasa s ukazatelem postupu A (navrhy/domovska v repozitáři wattIF).
 // Postup se počítá ze skutečných měření v zařízení (localStorage současné aplikace). Samotné měření
 // a obrazovky, které ještě nejsou převedené, otevírá současná aplikace na wattcounts.app (odkazy CIL).
-// Kalkulačka (B2) je v kalkulacka/.
+// Převedené obrazovky (Domů, Kalkulačka z kalkulacka/app.js) jsou v jedné stránce a přepínají se bez načítání.
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
@@ -37,7 +37,7 @@
   // Kam vede měření a obrazovky, které nová aplikace zatím nemá (současná aplikace, odkaz.js tam otevře část)
   const CIL = {
     pozice: '/', plocha: '/#aero-area', vykon: '/#aero-pow', jizda: '/#aero-cda',
-    vysledky: '/#hist', kalkulacka: '/nova/kalkulacka/',
+    vysledky: '/#hist',
   };
 
   // ---------- Co je změřené (jen čtení, zápis dělá současná aplikace) ----------
@@ -195,6 +195,7 @@
   const panel = document.getElementById('panel');
   const fab = document.getElementById('fab');
   const hlaseni = document.getElementById('hlaseni');
+  const pripnuty = document.getElementById('pripnuty');
   const omezenyPohyb = matchMedia('(prefers-reduced-motion: reduce)');
   let stav = zmerene();
 
@@ -202,12 +203,10 @@
     stav = zmerene();
     obsah.innerHTML = trasa(stav);
     for (const el of document.querySelectorAll('.postup-draha')) el.style.setProperty('--postup', String(postup(stav).procent / 100));
-    obsah.classList.remove('vstup');
-    void obsah.offsetWidth;
-    obsah.classList.add('vstup');
   }
-  // Po návratu z měření (tlačítko Zpět, jiná karta) ukázat nový postup
-  window.addEventListener('pageshow', (e) => { if (e.persisted) vykresli(); });
+  // Po návratu z měření tlačítkem Zpět může prohlížeč vrátit stránku z paměti: načíst znovu, aby Domů
+  // i Kalkulačka ukázaly nově uložená data (např. CdA z jízdy přenesené do kalkulačky)
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   window.addEventListener('storage', (e) => { if (!e.key || e.key.startsWith('aero.')) vykresli(); });
 
   // Hlášení nad lištou: zmizí po 5 s, při najetí myší čeká
@@ -226,10 +225,45 @@
     profil: 'Profil v nové podobě se připravuje. Údaje o sobě zatím zadáváš u měření pozice.',
     vice: 'Více (světlý režim, jazyk, Podmínky a Zásady) se připravuje. Podmínky a Zásady jsou zatím dole na stránce měření.',
   };
+
+  // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, /nova/#kalkulacka Kalkulačka ----------
+  // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
+  const OBRAZOVKY = {
+    domu: { main: obsah, css: document.getElementById('css-domu'), titulek: 'wattCOUNTS' },
+    kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: 'Kalkulačka wattCOUNTS' },
+  };
+  let aktualni = null;
+  function ukaz(jmeno) {
+    if (jmeno === aktualni) return;
+    aktualni = jmeno;
+    if (panel.open) panel.close(); // panel má styl jen na Domů (Zpět z panelu na Kalkulačku)
+    for (const [k, o] of Object.entries(OBRAZOVKY)) {
+      o.main.hidden = k !== jmeno;
+      o.css.media = k === jmeno ? 'all' : 'not all';
+    }
+    pripnuty.hidden = jmeno !== 'kalkulacka';
+    for (const b of document.querySelectorAll('nav.lista [data-cil]')) {
+      if (b.dataset.cil === jmeno) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+    document.title = OBRAZOVKY[jmeno].titulek;
+    window.scrollTo(0, 0);
+    const el = OBRAZOVKY[jmeno].main;
+    el.classList.remove('vstup');
+    void el.offsetWidth; // nový začátek animace příchodu
+    el.classList.add('vstup');
+  }
+  const zAdresy = () => (location.hash === '#kalkulacka' ? 'kalkulacka' : 'domu');
+  function prejdi(jmeno) {
+    if (jmeno !== zAdresy()) history.pushState(null, '', jmeno === 'domu' ? location.pathname : `#${jmeno}`);
+    ukaz(jmeno);
+  }
+  window.addEventListener('popstate', () => ukaz(zAdresy()));
+
   for (const b of document.querySelectorAll('[data-cil]')) {
     b.addEventListener('click', () => {
       const cil = b.dataset.cil;
-      if (cil === 'domu') { window.scrollTo({ top: 0, behavior: omezenyPohyb.matches ? 'auto' : 'smooth' }); return; }
+      if (cil === aktualni) { window.scrollTo({ top: 0, behavior: omezenyPohyb.matches ? 'auto' : 'smooth' }); return; }
+      if (OBRAZOVKY[cil]) { prejdi(cil); return; }
       if (CIL[cil]) { location.href = CIL[cil]; return; }
       ukazHlaseni(PRIPRAVUJEME[cil]);
     });
@@ -240,11 +274,10 @@
     document.getElementById('panel-obsah').innerHTML = panelObsah(stav);
     panel.showModal();
   }
-  fab.addEventListener('click', otevriPanel);
+  fab.addEventListener('click', () => { prejdi('domu'); otevriPanel(); });
   document.getElementById('panel-zavrit').addEventListener('click', () => panel.close());
   panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
 
   vykresli();
-  // Měřit z jiné obrazovky nové aplikace vede sem (/nova/#merit) a panel se otevře hned
-  if (location.hash === '#merit') { history.replaceState(null, '', location.pathname); otevriPanel(); }
+  ukaz(zAdresy());
 }

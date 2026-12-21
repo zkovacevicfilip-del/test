@@ -454,9 +454,12 @@ async function runWidth(browser, base, width) {
     const i = { cda: 0.215, spd: 40, mr: 70, mb: 8.5, crr: 0.0035, eff: 97, temp: 15, alt: 0, pwr: 300, dist: 40 };
     await page.evaluate(i => localStorage.setItem("aero.v1", JSON.stringify({ areas: [], calc: { c_cda: "0,215", c_mr: "70", c_mb: "8.5", c_crr: "0.0035", c_eff: "97", c_temp: "15", c_alt: "0", c_pwr: "300", c_dist: "40" } })), i);
     await page.goto(base + "/nova/", { waitUntil: "load" });
+    // přepnutí v liště nesmí načítat stránku znovu (značka v okně přežije jen bez načtení)
+    await page.evaluate(() => { window.__bezNacteni = true; });
     await page.locator('nav.lista [data-cil="kalkulacka"]').click();
-    await page.waitForURL(/\/nova\/kalkulacka\/$/);
+    await page.waitForURL(/\/nova\/#kalkulacka$/);
     await page.locator("#vysledek .vysledek-cislo").waitFor();
+    ok(T + "kalkulačka: lišta přepne obrazovku hned, bez načítání stránky", await page.evaluate(() => window.__bezNacteni === true && document.getElementById("obsah").hidden && document.title === "Kalkulačka wattCOUNTS"));
     const z = await zahlaviNove(page);
     ok(T + "kalkulačka: stejné záhlaví a lišta, zvolená Kalkulačka", z.ok && z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Kalkulačka", JSON.stringify(z));
     const e = expected(i);
@@ -479,7 +482,10 @@ async function runWidth(browser, base, width) {
     await page.locator("#fab").click();
     await page.waitForURL(/\/nova\/$/);
     await page.locator("#panel").waitFor();
-    ok(T + "kalkulačka: Měřit otevře na Domů panel s měřením", await page.locator("#panel").isVisible());
+    ok(T + "kalkulačka: Měřit otevře na Domů panel s měřením, bez načítání", await page.locator("#panel").isVisible() && await page.evaluate(() => window.__bezNacteni === true && !document.getElementById("obsah").hidden));
+    await page.goBack();
+    await page.waitForURL(/\/nova\/#kalkulacka$/);
+    ok(T + "kalkulačka: Zpět vrátí Kalkulačku a zavře panel", await page.evaluate(() => !document.getElementById("obsah-kalkulacka").hidden && !document.getElementById("panel").open && window.__bezNacteni === true));
   });
 
   // ----- 7. chyby za celý průchod -----
