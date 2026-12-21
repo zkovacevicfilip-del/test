@@ -1,0 +1,15 @@
+{
+  "appId": "app.wattcounts",
+  "appName": "wattCOUNTS",
+  "webDir": "www",
+  "backgroundColor": "#17191B",
+  "server": {
+    "url": "https://wattcounts.app/nova/"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK"
+    }
+  }
+}

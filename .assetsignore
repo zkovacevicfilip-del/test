@@ -9,7 +9,7 @@ docs/
 supabase/
 tests/
 video-kit/
-android/
+nativni/
 *.md
 package.json
 package-lock.json

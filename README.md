@@ -48,11 +48,15 @@ Z fotek a videí ze čtyř pohledů (levá strana, pravá strana, zepředu, zeza
 - Dole na stránce jsou odkazy na Podmínky použití, Ochranu osobních údajů a Licence a údaj o verzi (`#appVer` v `index.html`), podle kterého se na tabletu pozná, jestli se načetla nová verze. Při každém vydání ho aktualizovat. Odkaz na manifest má taky `?v=` (stejné číslo jako ikony).
 - **Při změně kteréhokoli skriptu zvýšit číslo `?v=` u jeho načtení v `index.html`** (teď `aero.js` `?v=18`, `share.js` a `history.js` `?v=17`, `pwa.js` a `ui.js` `?v=15`, `terms.js` a `pos.js` `?v=2`, `boot.js` `?v=1`, `legal.css` `?v=3`; `share.js` se načítá i v `soukromi.html`), aby prohlížeč nevzal starou verzi ze své mezipaměti.
 
-### Android (Trusted Web Activity, od 20. 12. 2026)
-- Aplikace pro Android je obal, který otevře wattcounts.app v Chromu bez lišty prohlížeče (balíček `app.wattcounts`). Každá změna webu je hned i v ní. Plán vydání v Google Play je v repozitáři wattIF (`znalosti/vydani.md`, kroky C1 až C5).
-- `android/twa-manifest.json`: nastavení pro Bubblewrap 1.28.1 (název, barvy, ikony z `manifest.webmanifest`, cílové API 36). Projekt pro Android z něj vznikne příkazem `bubblewrap update`, sestaví ho `bubblewrap build` (potřebuje JDK 17 a Android SDK). Složka se nezveřejňuje (`.assetsignore`).
-- `.well-known/assetlinks.json` na wattcounts.app dokazuje, že aplikace patří k webu. Obsahuje otisk (SHA-256) podpisového klíče. Bez shody Android ukáže nahoře lištu s adresou. Pro Google Play se přidá otisk klíče z Play Console (App signing).
-- **Testovací APK (20. 12. 2026)** je podepsané testovacím klíčem, který zůstal jen v cloudové session (podpisové klíče nikdy do repozitáře, `.gitignore`). Novější testovací APK s jiným klíčem se přes staré nenainstaluje: starou aplikaci nejdřív odinstalovat a předtím pro jistotu stáhnout zálohu (Moje pozice → Stáhnout zálohu).
+### Android (Capacitor, od 21. 12. 2026)
+- Aplikace pro Android (balíček `app.wattcounts`) je obal s vlastním oknem prohlížeče (Android WebView), který otevře https://wattcounts.app/nova/. Každá změna webu je hned i v ní, nový balíček je potřeba jen při změně obalu. Plán vydání v Google Play je v repozitáři wattIF (`znalosti/vydani.md`, kroky C1 až C5).
+- Proč ne Trusted Web Activity: první testovací APK (20. 12. 2026) jen předávala wattcounts.app Chromu a na telefonu Xiaomi se po klepnutí nestalo nic. Obal s vlastním oknem se na stejném telefonu otevírá a funguje (ověřil autor 21. 12. 2026).
+- `nativni/`: `capacitor.config.json` (adresa, barvy), `android/` (projekt pro Android Studio a Gradle), `package.json` (Capacitor 9.2, Node 24 jako balíček, protože Capacitor 9 starší Node neumí). Složka se nezveřejňuje (`.assetsignore`).
+- Sestavení: v `nativni/` `npm install` a `npm run android` (potřebuje JDK 21 a Android SDK s platformou 37). Podpisový klíč se předává jen proměnnými prostředí `WATT_KS` (cesta ke klíči) a `WATT_KS_HESLO`, klíč ani heslo nikdy do repozitáře (`.gitignore`, kontrola v `tests/bezpecnost.js`).
+- Obal drží stránku mezi lištami telefonu a nad klávesnicí (`MainActivity.java`), lišty má tmavé se světlými ikonami. Fotky a videa otevírají fotoaparát telefonu bez oprávnění Fotoaparát (`<queries>` v `AndroidManifest.xml`). Tlačítko Zpět vrací o stránku zpět (`@capacitor/app`).
+- Data jsou v obalu odděleně od Chromu. Stažení souboru (záloha, moje data) v obalu zatím nefunguje, doplní se před vydáním.
+- `.well-known/assetlinks.json` na wattcounts.app obsahuje otisk (SHA-256) testovacího podpisového klíče a dokládá, že aplikace a doména k sobě patří. Pro Google Play se přidá otisk klíče z Play Console (App signing).
+- Testovací APK je podepsané testovacím klíčem, který je jen v cloudové session. Novější APK se stejným klíčem se nainstaluje přes starou, s jiným klíčem nejdřív starou odinstalovat (předtím stáhnout zálohu v Chromu).
 
 ### Část Aero a výkon (`aero.js`)
 1. **Kalkulačka:** z CdA, hmotnosti, Crr, teploty, nadmořské výšky a účinnosti spočítá watty při zvolené rychlosti (výchozí 40 km/h), rozpad na aero, valivý odpor a ztráty, čas na zadanou vzdálenost a tabulku citlivosti na změnu CdA. Pro orientaci: 0,01 m² CdA ≈ 8 W při 40 km/h.

@@ -1,0 +1,15 @@
+{
+  "name": "wattcounts-nativni",
+  "private": true,
+  "description": "Obal aplikace wattCOUNTS pro Android (Capacitor 9), později i iPhone a iPad",
+  "scripts": {
+    "android": "cap sync android && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "node": "^24.24.0"
+  }
+}

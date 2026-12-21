@@ -89,16 +89,18 @@ function testKeys() {
   ok(".gitignore drží mimo repozitář soubory s tajnými údaji (.env, *.pem, *.key, podpisové klíče Androidu)", [".env", ".env.*", "*.pem", "*.key", "*.keystore", "*.jks"].every(x => ign.split("\n").includes(x)));
   // wattcounts.app (Cloudflare Worker wattcounts, 17. 12. 2026): zveřejní se jen aplikace, s bezpečnostními hlavičkami
   const wr = JSON.parse(read("wrangler.json")), skryt = read(".assetsignore").split("\n"), hl = read("_headers");
-  const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "android/", "*.md", "package.json", "wrangler.json", "node_modules/"];
+  const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "nativni/", "*.md", "package.json", "wrangler.json", "node_modules/"];
   ok("wattcounts.app: Worker wattcounts zveřejní jen aplikaci, ne interní podklady, testy ani sadu na videa", wr.name === "wattcounts" && wr.assets && wr.assets.directory === "." && !wr.main && interni.every(x => skryt.includes(x)), interni.filter(x => !skryt.includes(x)).join(", "));
   ok("wattcounts.app: hlavičky proti vložení do cizí stránky, jen HTTPS a Cloudflare do stránek nic nevkládá (no-transform)",
     /^\/\*$/m.test(hl) && ["X-Frame-Options: DENY", "Content-Security-Policy: frame-ancestors 'none'", "Strict-Transport-Security: max-age=31536000", "X-Content-Type-Options: nosniff", "Cache-Control: public, max-age=0, must-revalidate, no-transform"].every(h => hl.includes("  " + h)));
-  // Android (Trusted Web Activity, 20. 12. 2026): assetlinks.json dokazuje, že aplikace app.wattcounts patří k wattcounts.app, jinak Android ukáže lištu prohlížeče
-  const al = JSON.parse(read(".well-known/assetlinks.json")), twa = JSON.parse(read("android/twa-manifest.json"));
-  ok("wattcounts.app: assetlinks.json pustí aplikaci app.wattcounts na celou obrazovku (otisky klíčů ve správném tvaru) a zveřejní se",
-    al.length > 0 && al.every(x => x.relation.includes("delegate_permission/common.handle_all_urls") && x.target.namespace === "android_app" && x.target.package_name === twa.packageId &&
+  // Android (Capacitor, od 21. 12. 2026): obal app.wattcounts ukáže wattcounts.app ve vlastním okně, bez Chromu.
+  // assetlinks.json zůstává: dokládá, že doména a aplikace podepsaná tímto klíčem k sobě patří (odkazy a přihlášení v aplikaci).
+  const al = JSON.parse(read(".well-known/assetlinks.json")), cap = JSON.parse(read("nativni/capacitor.config.json")), gr = read("nativni/android/app/build.gradle");
+  ok("Android: obal app.wattcounts otevírá jen https://wattcounts.app a assetlinks.json patří stejné aplikaci (otisky klíčů ve správném tvaru, zveřejní se)",
+    al.length > 0 && al.every(x => x.relation.includes("delegate_permission/common.handle_all_urls") && x.target.namespace === "android_app" && x.target.package_name === cap.appId &&
       x.target.sha256_cert_fingerprints.length > 0 && x.target.sha256_cert_fingerprints.every(f => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f))) &&
-    twa.packageId === "app.wattcounts" && twa.host === "wattcounts.app" && !skryt.some(x => /well-known/.test(x)), JSON.stringify(al));
+    cap.appId === "app.wattcounts" && new URL(cap.server.url).origin === "https://wattcounts.app" && !cap.server.cleartext && !cap.server.allowNavigation && !skryt.some(x => /well-known/.test(x)), JSON.stringify(cap.server));
+  ok("Android: heslo podpisového klíče obalu jen z prostředí sestavení, v repozitáři není", /storePassword System\.getenv\("WATT_KS_HESLO"\)/.test(gr) && !/(store|key)Password\s+["']/.test(gr));
 }
 
 // ---------- 3) Knihovny ----------
