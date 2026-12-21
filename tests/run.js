@@ -73,6 +73,14 @@ const CALC_CASES = [
 ];
 const FIELD = { cda: "c_cda", spd: "c_spd", mr: "c_mr", mb: "c_mb", crr: "c_crr", eff: "c_eff", temp: "c_temp", alt: "c_alt", pwr: "c_pwr", dist: "c_dist" };
 
+// ---------- záhlaví a spodní lišta nové aplikace (/nova/, podle tests/zahlavi.mjs v repozitáři wattIF) ----------
+const zahlaviNove = page => page.evaluate(() => {
+  const r = el => el.getBoundingClientRect(), h = document.querySelector("body > header.hlavicka"), pr = h.querySelector(".profil-tlacitko"), logo = h.querySelector(".logo");
+  const kruh = getComputedStyle(pr.querySelector(".avatar")).borderRadius;
+  return { ok: document.body.firstElementChild === h && pr.getAttribute("aria-label") === "Profil" && r(pr).width >= 44 && r(pr).height >= 44 && kruh === "50%" && r(logo).left > r(pr).right && logo.complete && logo.naturalWidth > 0,
+    lista: [...document.querySelectorAll("nav.lista button")].map(b => b.textContent.trim()).join("|"), aktualni: document.querySelector('nav.lista [aria-current="page"]').textContent.trim() };
+});
+
 // ---------- testy pro jednu šířku ----------
 async function runWidth(browser, base, width) {
   const T = "[" + width + " px] ";
@@ -410,16 +418,9 @@ async function runWidth(browser, base, width) {
     await page.evaluate(() => { localStorage.removeItem("aero.pos.v1"); localStorage.removeItem("aero.v1"); });
     await page.goto(base + "/nova/", { waitUntil: "load" });
     await page.locator(".postup-draha").waitFor();
-    const z = await page.evaluate(() => {
-      const r = el => el.getBoundingClientRect(), h = document.querySelector("body > header.hlavicka"), pr = h.querySelector(".profil-tlacitko"), logo = h.querySelector(".logo");
-      return { prvni: document.body.firstElementChild === h, nazev: pr.getAttribute("aria-label"), w: r(pr).width, hh: r(pr).height, kruh: getComputedStyle(pr.querySelector(".avatar")).borderRadius,
-        logoVpravo: r(logo).left > r(pr).right, logoNacteno: logo.complete && logo.naturalWidth > 0,
-        lista: [...document.querySelectorAll("nav.lista button")].map(b => b.textContent.trim()), aktualni: document.querySelector('nav.lista [aria-current="page"]').textContent.trim() };
-    });
-    ok(T + "nová aplikace: záhlaví s Profilem v kroužku vlevo (aspoň 44 px) a logem vpravo",
-      z.prvni && z.nazev === "Profil" && z.w >= 44 && z.hh >= 44 && z.kruh === "50%" && z.logoVpravo && z.logoNacteno, JSON.stringify(z));
-    ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů",
-      z.lista.join("|") === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista.join("|"));
+    const z = await zahlaviNove(page);
+    ok(T + "nová aplikace: záhlaví s Profilem v kroužku vlevo (aspoň 44 px) a logem vpravo", z.ok, JSON.stringify(z));
+    ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů", z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista);
     const prazdna = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent }));
     ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z fotek", prazdna.n === "20" && /^Pozice z fotek/.test(prazdna.ted), JSON.stringify(prazdna));
     // pozice ze 4 pohledů 5. 12. a jedna varianta čelní plochy
@@ -446,6 +447,39 @@ async function runWidth(browser, base, width) {
     await page.goto(base + "/#aero-area", { waitUntil: "load" });
     await page.locator("#a-area").waitFor();
     ok(T + "odkaz #aero-area otevře v současné aplikaci čelní plochu", await visible("#a-area") && !(await visible("#a-calc")));
+  });
+
+  await step("nová aplikace: kalkulačka", async () => {
+    // hodnoty z kalkulačky současné aplikace se převezmou (stejné úložiště aero.v1)
+    const i = { cda: 0.215, spd: 40, mr: 70, mb: 8.5, crr: 0.0035, eff: 97, temp: 15, alt: 0, pwr: 300, dist: 40 };
+    await page.evaluate(i => localStorage.setItem("aero.v1", JSON.stringify({ areas: [], calc: { c_cda: "0,215", c_mr: "70", c_mb: "8.5", c_crr: "0.0035", c_eff: "97", c_temp: "15", c_alt: "0", c_pwr: "300", c_dist: "40" } })), i);
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.locator('nav.lista [data-cil="kalkulacka"]').click();
+    await page.waitForURL(/\/nova\/kalkulacka\/$/);
+    await page.locator("#vysledek .vysledek-cislo").waitFor();
+    const z = await zahlaviNove(page);
+    ok(T + "kalkulačka: stejné záhlaví a lišta, zvolená Kalkulačka", z.ok && z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Kalkulačka", JSON.stringify(z));
+    const e = expected(i);
+    const k = await page.evaluate(() => ({ cas: document.querySelector("#vysledek .vysledek-cislo").textContent.trim(), pod: document.querySelector("#vysledek .vysledek-pod").textContent,
+      zavod: (document.querySelector('input[name="zavod"]:checked') || {}).value, hustota: document.getElementById("hustota").textContent }));
+    ok(T + "kalkulačka: převezme uložené hodnoty a čas na kole souhlasí s nezávislým výpočtem (40 km, 300 W, CdA 0,215)",
+      k.zavod === "olymp" && k.cas === clock(e.sec) && k.pod.includes(cz(e.kmh, 1) + "\u00a0km/h") && k.hustota === "1,225 kg/m³", JSON.stringify(k) + " čekáno " + clock(e.sec));
+    // nová hodnota se uloží pro obě kalkulačky
+    await page.locator("#k-pwr").fill("320");
+    await page.waitForTimeout(100);
+    const e2 = expected(Object.assign({}, i, { pwr: 320 }));
+    const ulozeno = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.v1")));
+    ok(T + "kalkulačka: změna výkonu přepočítá čas a uloží se, ostatní data aplikace zůstanou",
+      await page.locator("#vysledek .vysledek-cislo").innerText() === clock(e2.sec) && ulozeno.calc.c_pwr === "320" && ulozeno.calc.c_cda === "0,215" && Array.isArray(ulozeno.areas), JSON.stringify(ulozeno.calc));
+    await page.locator("#k-pwr").fill("5");
+    ok(T + "kalkulačka: chybná hodnota ukáže větu, co opravit, a místo času „–“, a neuloží se",
+      await page.locator("#k-pwr-ch").isVisible() && (await page.locator("#vysledek .vysledek-cislo").innerText()) === "–" && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.v1")).calc.c_pwr) === "320");
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(T + "kalkulačka: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
+    await page.locator("#fab").click();
+    await page.waitForURL(/\/nova\/$/);
+    await page.locator("#panel").waitFor();
+    ok(T + "kalkulačka: Měřit otevře na Domů panel s měřením", await page.locator("#panel").isVisible());
   });
 
   // ----- 7. chyby za celý průchod -----

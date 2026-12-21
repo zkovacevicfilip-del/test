@@ -2,6 +2,7 @@
 // podle návrhu B Trasa s ukazatelem postupu A (navrhy/domovska v repozitáři wattIF).
 // Postup se počítá ze skutečných měření v zařízení (localStorage současné aplikace). Samotné měření
 // a obrazovky, které ještě nejsou převedené, otevírá současná aplikace na wattcounts.app (odkazy CIL).
+// Kalkulačka (B2) je v kalkulacka/.
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
@@ -36,7 +37,7 @@
   // Kam vede měření a obrazovky, které nová aplikace zatím nemá (současná aplikace, odkaz.js tam otevře část)
   const CIL = {
     pozice: '/', plocha: '/#aero-area', vykon: '/#aero-pow', jizda: '/#aero-cda',
-    vysledky: '/#hist', kalkulacka: '/#aero-calc',
+    vysledky: '/#hist', kalkulacka: '/nova/kalkulacka/',
   };
 
   // ---------- Co je změřené (jen čtení, zápis dělá současná aplikace) ----------
@@ -234,13 +235,16 @@
     });
   }
 
-  fab.addEventListener('click', () => {
+  function otevriPanel() {
     skryjHlaseni();
     document.getElementById('panel-obsah').innerHTML = panelObsah(stav);
     panel.showModal();
-  });
+  }
+  fab.addEventListener('click', otevriPanel);
   document.getElementById('panel-zavrit').addEventListener('click', () => panel.close());
   panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
 
   vykresli();
+  // Měřit z jiné obrazovky nové aplikace vede sem (/nova/#merit) a panel se otevře hned
+  if (location.hash === '#merit') { history.replaceState(null, '', location.pathname); otevriPanel(); }
 }
