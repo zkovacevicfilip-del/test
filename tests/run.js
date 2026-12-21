@@ -33,7 +33,7 @@ function summary() {
 function startServer() {
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(req.url.split("?")[0]);
-    if (p === "/") p = "/index.html";
+    if (p.endsWith("/")) p += "index.html"; // /nova/ jako na wattcounts.app
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end("nenalezeno"); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
@@ -404,6 +404,49 @@ async function runWidth(browser, base, width) {
   // chyby z téhle stránky jsou při běhu bez internetu očekávané (zablokované stažení modelu), nepočítají se
   for (let i = problems.length - 1; i >= 0; i--) if (/huggingface|Failed to fetch|net::ERR_FAILED|ERR_BLOCKED_BY_CLIENT/i.test(problems[i])) problems.splice(i, 1);
   }
+
+  // ----- nová aplikace na /nova/ (krok B1 plánu vydání, 21. 12. 2026) -----
+  await step("nová aplikace: kostra a Domů", async () => {
+    await page.evaluate(() => { localStorage.removeItem("aero.pos.v1"); localStorage.removeItem("aero.v1"); });
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.locator(".postup-draha").waitFor();
+    const z = await page.evaluate(() => {
+      const r = el => el.getBoundingClientRect(), h = document.querySelector("body > header.hlavicka"), pr = h.querySelector(".profil-tlacitko"), logo = h.querySelector(".logo");
+      return { prvni: document.body.firstElementChild === h, nazev: pr.getAttribute("aria-label"), w: r(pr).width, hh: r(pr).height, kruh: getComputedStyle(pr.querySelector(".avatar")).borderRadius,
+        logoVpravo: r(logo).left > r(pr).right, logoNacteno: logo.complete && logo.naturalWidth > 0,
+        lista: [...document.querySelectorAll("nav.lista button")].map(b => b.textContent.trim()), aktualni: document.querySelector('nav.lista [aria-current="page"]').textContent.trim() };
+    });
+    ok(T + "nová aplikace: záhlaví s Profilem v kroužku vlevo (aspoň 44 px) a logem vpravo",
+      z.prvni && z.nazev === "Profil" && z.w >= 44 && z.hh >= 44 && z.kruh === "50%" && z.logoVpravo && z.logoNacteno, JSON.stringify(z));
+    ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů",
+      z.lista.join("|") === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista.join("|"));
+    const prazdna = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent }));
+    ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z fotek", prazdna.n === "20" && /^Pozice z fotek/.test(prazdna.ted), JSON.stringify(prazdna));
+    // pozice ze 4 pohledů 5. 12. a jedna varianta čelní plochy
+    await page.evaluate(() => {
+      localStorage.setItem("aero.pos.v1", JSON.stringify([{ id: "a", date: "2026-12-05T09:00:00.000Z", views: [{ view: "side" }] }]));
+      localStorage.setItem("aero.v1", JSON.stringify({ areas: [{ name: "Aero", area: 0.33 }] }));
+    });
+    await page.reload({ waitUntil: "load" });
+    const po = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent,
+      pod: [...document.querySelectorAll(".zastavka.je-hotovo:not(.je-start) .zastavka-pod")].map(e => e.textContent) }));
+    ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 60 %, u pozice datum měření a další je test výkonu",
+      po.n === "60" && /^Test výkonu/.test(po.ted) && po.pod[0] === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
+    await page.locator("#fab").click();
+    const hlavni = page.locator("#panel .tlacitko-hlavni");
+    ok(T + "nová aplikace: Měřit nabídne doporučené měření a vede do současného měření", await page.locator("#panel").isVisible() && await hlavni.getAttribute("href") === "/#aero-pow" && /test výkonu/.test(await hlavni.innerText()));
+    await page.locator("#panel-zavrit").click();
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
+    // Výsledky a měření zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
+    await page.locator('nav.lista [data-cil="vysledky"]').click();
+    await page.waitForURL(/\/#hist$/);
+    await page.locator("#s-hist").waitFor();
+    ok(T + "nová aplikace: Výsledky otevřou Moje pozice v současné aplikaci", await visible("#s-hist") && !(await visible("#s-mode")));
+    await page.goto(base + "/#aero-area", { waitUntil: "load" });
+    await page.locator("#a-area").waitFor();
+    ok(T + "odkaz #aero-area otevře v současné aplikaci čelní plochu", await visible("#a-area") && !(await visible("#a-calc")));
+  });
 
   // ----- 7. chyby za celý průchod -----
   await page.waitForTimeout(300);

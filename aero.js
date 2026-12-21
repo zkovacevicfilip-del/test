@@ -617,6 +617,7 @@ function renderPwSum() {
     const g = G2.get(l.label); g.n++; g.t += l.dur; g.p += (l.p || 0) * l.dur; if (l.hr != null) { g.hr += l.hr * l.dur; g.thr += l.dur; } if (l.cad != null) { g.cad += l.cad * l.dur; g.tc += l.dur; }
   });
   if (!G2.size) { $("pw_sum").innerHTML = "<h2>Srovnání pozic</h2><p class='muted'>" + (S.pwr.src === "man" ? "Přidej intervaly a vyber u nich pozici." : "Nahraj .fit soubor a ke kolům vyber pozici 1, 2 nebo 3.") + " Pak se tady objeví srovnání.</p>"; $("pw_outbox").classList.add("hidden"); return; }
+  if (!S.pwr.hotovo) { S.pwr.hotovo = new Date().toISOString().slice(0, 10); save(); } // den prvního srovnání pozic pro Domů v nové aplikaci (/nova/)
   const rows = POS_DEF.filter(p => G2.has(p.id)).map(p => { const g = G2.get(p.id); return { k: p.id, n: g.n, t: g.t, p: g.p / g.t, hr: g.thr ? g.hr / g.thr : null, cad: g.tc ? g.cad / g.tc : null, cf: S.pwr.comfort[p.id] }; });
   rows.forEach(r => { r.wpb = r.hr ? r.p / r.hr : null; });
   const b = rows.find(r => r.k === "1") || rows[0];
