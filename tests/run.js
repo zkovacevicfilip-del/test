@@ -439,11 +439,10 @@ async function runWidth(browser, base, width) {
     await page.locator("#panel-zavrit").click();
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
-    // Výsledky a měření zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
-    await page.locator('nav.lista [data-cil="vysledky"]').click();
-    await page.waitForURL(/\/#hist$/);
+    // Měření a úpravu pozic zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
+    await page.goto(base + "/#hist", { waitUntil: "load" });
     await page.locator("#s-hist").waitFor();
-    ok(T + "nová aplikace: Výsledky otevřou Moje pozice v současné aplikaci", await visible("#s-hist") && !(await visible("#s-mode")));
+    ok(T + "odkaz #hist otevře v současné aplikaci Moje pozice", await visible("#s-hist") && !(await visible("#s-mode")));
     await page.goto(base + "/#aero-area", { waitUntil: "load" });
     await page.locator("#a-area").waitFor();
     ok(T + "odkaz #aero-area otevře v současné aplikaci čelní plochu", await visible("#a-area") && !(await visible("#a-calc")));
@@ -486,6 +485,51 @@ async function runWidth(browser, base, width) {
     await page.goBack();
     await page.waitForURL(/\/nova\/#kalkulacka$/);
     ok(T + "kalkulačka: Zpět vrátí Kalkulačku a zavře panel", await page.evaluate(() => !document.getElementById("obsah-kalkulacka").hidden && !document.getElementById("panel").open && window.__bezNacteni === true));
+  });
+
+  await step("nová aplikace: výsledky", async () => {
+    // tři uložené pozice jako v návrhu A Deník: úhly z fotek, mobilita, čelní plocha, CdA z jízdy (souhrn kol, jak ho ukládá aero.js)
+    const strana = o => ({ n: 1, trunk: { mean: o[0] }, elbow: { mean: o[1] }, arm: { mean: o[2] }, hip: { mean: o[3], min: o[3], max: o[3] }, knee: { mean: o[4] } });
+    const poz = (id, name, date, L, R, elbW, x) => Object.assign({ id, rid: id, name, date: date + "T09:00:00.000Z", views: [{ view: "left" }, { view: "right" }], side: { left: strana(L), right: strana(R) }, front: { elbW: { mean: elbW } } }, x);
+    const P = [
+      poz("a", "Výchozí pozice", "2026-11-28", [14.0, 98.1, 87.6, 89.1, 147.1], [14.4, 98.9, 88.4, 90.1, 149.3], 0.78, { mobility: { m1: 64, m2: 172 }, area: { m2: 0.368 }, cda: { value: 0.252, sd: 0.0024, laps: 6, source: "jízda", date: "2026-12-01" } }),
+      poz("b", "Lokty <i>užší</i>", "2026-11-30", [13.7, 95.6, 85.1, 88.8, 147.2], [14.1, 96.4, 85.9, 89.6, 148.8], 0.70, { area: { m2: 0.352 }, cda: { value: 0.2412, sd: 0.0021, laps: 5, source: "jízda", date: "2026-12-01" } }),
+      poz("c", "Nižší hlava", "2026-12-04", [11.5, 95.1, 83.6, 86.9, 146.7], [12.1, 95.9, 84.4, 87.9, 148.5], 0.70, { area: { m2: 0.345 } }),
+    ];
+    await page.evaluate(P => { localStorage.setItem("aero.pos.v1", JSON.stringify(P)); localStorage.removeItem("aero.v1"); }, P);
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.evaluate(() => { window.__bezNacteni = true; });
+    await page.locator('nav.lista [data-cil="vysledky"]').click();
+    await page.waitForURL(/\/nova\/#vysledky$/);
+    await page.locator("#obsah-vysledky .hero").waitFor();
+    const z = await zahlaviNove(page);
+    ok(T + "výsledky: lišta přepne bez načítání, stejné záhlaví a lišta, zvolené Výsledky", await page.evaluate(() => window.__bezNacteni === true) && z.ok && z.aktualni === "Výsledky", JSON.stringify(z));
+    // nezávislý výpočet: výchozí hodnoty Kalkulačky (70.3, 250 W …), CdA 0,252 proti 0,2412
+    const kalk = { spd: 40, mr: 75, mb: 9, crr: 0.004, eff: 97.5, temp: 20, alt: 300, pwr: 250, dist: 90 };
+    const usetri = expected(Object.assign({}, kalk, { cda: 0.252 })).sec - expected(Object.assign({}, kalk, { cda: 0.2412 })).sec;
+    const v = await page.evaluate(() => { const h = document.querySelector("#obsah-vysledky .hero"); return { cislo: h.querySelector(".hero-cislo").textContent.replace(/\s+/g, " ").trim(), text: h.textContent, dny: [...document.querySelectorAll("#obsah-vysledky .osa-datum time")].map(t => t.getAttribute("datetime")), italika: document.querySelectorAll("#obsah-vysledky i").length, dalsi: (document.querySelector("#obsah-vysledky .dalsi-krok a.tlacitko") || {}).href }; });
+    ok(T + "výsledky: souhrn o kolik rychleji na 70.3 souhlasí s nezávislým výpočtem a rozdíl je průkazný",
+      v.cislo === clock(usetri) + " min" && v.text.includes("Průkazné") && v.text.includes("70.3 (90"), v.cislo + " čekáno " + clock(usetri));
+    ok(T + "výsledky: deník po dnech od nejnovějšího, další měření vede na test výkonu", v.dny.join() === "2026-12-04,2026-12-01,2026-11-30,2026-11-28" && /\/#aero-pow$/.test(v.dalsi), v.dny.join() + " " + v.dalsi);
+    ok(T + "výsledky: název pozice se ukáže jako text, ne jako HTML", v.italika === 0 && v.text.includes("<i>užší</i>"));
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(T + "výsledky: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
+    // po 1. měření: jen úhly a mobilita → rezerva kyčle jako v pos.js (limit 85 % rozsahu): 89,1 − (180 − 0,85 · 116) = 7,7 → 8°
+    await page.evaluate(P => localStorage.setItem("aero.pos.v1", JSON.stringify([Object.assign({}, P[0], { area: null, cda: null })])), P);
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#obsah-vysledky .hero").waitFor();
+    ok(T + "výsledky: po 1. měření souhrn ukáže, o kolik jde snížit trup (8°, kyčel 78 % rozsahu)", await page.evaluate(() => { const t = document.querySelector("#obsah-vysledky .hero").textContent; return t.includes("snížit až o") && t.includes("8°") && t.includes("78"); }));
+    // kyčel přes limit: mobilita 80° → limit 180 − 0,85 · 100 = 95°, v pozici 89,1° → zvednout trup aspoň o 6°
+    await page.evaluate(P => localStorage.setItem("aero.pos.v1", JSON.stringify([Object.assign({}, P[0], { area: null, cda: null, mobility: { m1: 80, m2: 172 } })])), P);
+    await page.reload({ waitUntil: "load" });
+    await page.locator("#obsah-vysledky .hero").waitFor();
+    ok(T + "výsledky: když pozice přesahuje mobilitu kyčle, souhrn řekne zvednout trup (aspoň o 6°)", await page.evaluate(() => { const t = document.querySelector("#obsah-vysledky .hero").textContent; return t.includes("zvedni aspoň o") && t.includes("6°") && !t.includes("snížit"); }));
+    // nový jezdec: prázdný stav vede na první měření
+    await page.evaluate(() => localStorage.removeItem("aero.pos.v1"));
+    await page.locator('nav.lista [data-cil="domu"]').click();
+    await page.locator('nav.lista [data-cil="vysledky"]').click();
+    ok(T + "výsledky: nový jezdec vidí, co mu které měření řekne, a tlačítko na pozici z fotek",
+      await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "/");
   });
 
   // ----- 7. chyby za celý průchod -----

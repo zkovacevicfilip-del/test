@@ -2,7 +2,7 @@
 // podle návrhu B Trasa s ukazatelem postupu A (navrhy/domovska v repozitáři wattIF).
 // Postup se počítá ze skutečných měření v zařízení (localStorage současné aplikace). Samotné měření
 // a obrazovky, které ještě nejsou převedené, otevírá současná aplikace na wattcounts.app (odkazy CIL).
-// Převedené obrazovky (Domů, Kalkulačka z kalkulacka/app.js) jsou v jedné stránce a přepínají se bez načítání.
+// Převedené obrazovky (Domů, Kalkulačka z kalkulacka/app.js, Výsledky z vysledky/) jsou v jedné stránce a přepínají se bez načítání.
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
@@ -37,7 +37,7 @@
   // Kam vede měření a obrazovky, které nová aplikace zatím nemá (současná aplikace, odkaz.js tam otevře část)
   const CIL = {
     pozice: '/', plocha: '/#aero-area', vykon: '/#aero-pow', jizda: '/#aero-cda',
-    vysledky: '/#hist',
+    mojePozice: '/#hist',
   };
 
   // ---------- Co je změřené (jen čtení, zápis dělá současná aplikace) ----------
@@ -226,11 +226,12 @@
     vice: 'Více (světlý režim, jazyk, Podmínky a Zásady) se připravuje. Podmínky a Zásady jsou zatím dole na stránce měření.',
   };
 
-  // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, /nova/#kalkulacka Kalkulačka ----------
+  // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, /nova/#kalkulacka Kalkulačka, /nova/#vysledky Výsledky ----------
   // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
   const OBRAZOVKY = {
     domu: { main: obsah, css: document.getElementById('css-domu'), titulek: 'wattCOUNTS' },
     kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: 'Kalkulačka wattCOUNTS' },
+    vysledky: { main: document.getElementById('obsah-vysledky'), css: document.getElementById('css-vysledky'), titulek: 'Výsledky wattCOUNTS' },
   };
   let aktualni = null;
   function ukaz(jmeno) {
@@ -246,13 +247,15 @@
       if (b.dataset.cil === jmeno) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     document.title = OBRAZOVKY[jmeno].titulek;
-    window.scrollTo(0, 0);
     const el = OBRAZOVKY[jmeno].main;
+    // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
+    if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, poradi: PORADI, cil: CIL, dalsi: stav.dalsi });
+    window.scrollTo(0, 0);
     el.classList.remove('vstup');
     void el.offsetWidth; // nový začátek animace příchodu
     el.classList.add('vstup');
   }
-  const zAdresy = () => (location.hash === '#kalkulacka' ? 'kalkulacka' : 'domu');
+  const zAdresy = () => { const h = location.hash.slice(1); return h !== 'domu' && Object.prototype.hasOwnProperty.call(OBRAZOVKY, h) ? h : 'domu'; };
   function prejdi(jmeno) {
     if (jmeno !== zAdresy()) history.pushState(null, '', jmeno === 'domu' ? location.pathname : `#${jmeno}`);
     ukaz(jmeno);

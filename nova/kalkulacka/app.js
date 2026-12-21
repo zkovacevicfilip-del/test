@@ -240,6 +240,9 @@
     prepocitej();
   }
 
+  // Výsledky počítají čas na kole se stejným výkonem a závodem (../vysledky/app.js)
+  window.wattifKalkulacka = { hodnoty, nazevTrate };
+
   obsah.innerHTML = sablona();
   prepocitej({ ohlasit: false });
   nastavEnter();
