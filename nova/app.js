@@ -6,31 +6,12 @@
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
+  // Pokyn autora 22. 12. 2026: v aplikaci je jen nezbytný text a další krok je vždy jasný. Vysvětlivky sem nevracet.
   const MERENI = {
-    pozice: {
-      nazev: 'Pozice z fotek', akuzativ: 'pozici z fotek',
-      co: 'Úhly těla ze 4 pohledů a co na pozici změnit.',
-      doba: 'asi 15 min',
-      potreba: ['kolo na trenažéru', 'telefon na stativu nebo podložce', 'svoji výšku a hmotnost'],
-    },
-    plocha: {
-      nazev: 'Čelní plocha', akuzativ: 'čelní plochu',
-      co: 'Kolik vzduchu rozrážíš: plocha z jedné fotky zepředu.',
-      doba: 'asi 5 min',
-      potreba: ['list A4 pro měřítko', '5 až 10 m místa před kolem', 'stativ nebo někoho, kdo vyfotí'],
-    },
-    vykon: {
-      nazev: 'Test výkonu ve 3 pozicích', akuzativ: 'test výkonu ve 3 pozicích',
-      co: 'Jestli tě aero pozice nestojí watty.',
-      doba: 'asi 70 min',
-      potreba: ['trenažér', 'wattmetr nebo chytrý trenažér'],
-    },
-    jizda: {
-      nazev: 'CdA z jízdy', akuzativ: 'CdA z jízdy',
-      co: 'Skutečný odpor vzduchu z tvé jízdy venku.',
-      doba: 'jízda venku, 4 až 6 kol',
-      potreba: ['wattmetr a snímač rychlosti', 'okruh bez brzdění, bezvětří', 'soubor .fit z jízdy'],
-    },
+    pozice: { nazev: 'Pozice z fotek', akuzativ: 'pozici z fotek', doba: 'asi 15 min', potreba: ['trenažér', 'stativ na telefon'] },
+    plocha: { nazev: 'Čelní plocha', akuzativ: 'čelní plochu', doba: 'asi 5 min', potreba: ['stativ na telefon', 'list papíru A4', '5 m místa před kolem'] },
+    vykon: { nazev: 'Výkon ve 2 pozicích', akuzativ: 'výkon ve 2 pozicích', doba: 'asi 45 min', potreba: ['chytrý trenažér, nebo trenažér a wattmetr'] },
+    jizda: { nazev: 'CdA z jízdy', akuzativ: 'CdA z jízdy', doba: '4 až 6 kol venku', potreba: ['wattmetr a snímač rychlosti', 'okruh bez brzdění', 'bezvětří'] },
   };
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
@@ -72,36 +53,27 @@
     return {
       hotovo,
       procent: procent(hotovo),
-      poDalsim: procent(hotovo + 1),
       text: `${procent(hotovo)} %, hotovo ${hotovo} z ${KROKU} kroků trasy`,
     };
   }
-  function vetaPostupu(s, p) {
-    if (!s.dalsi) return 'Máš za sebou celou trasu. Měřit můžeš znovu kdykoli, třeba po změně pozice.';
-    const zacatek = Object.keys(s.hotovo).length ? '' : 'Start máš za sebou. ';
-    return `${zacatek}${MERENI[s.dalsi].nazev} tě posune na ${p.poDalsim}&nbsp;%.`;
-  }
-
   // Souvislý pruh s procenty pod úvodem (vybraná podoba A)
   function ukazatel(s) {
     const p = postup(s);
     return `
       <section class="postup" aria-labelledby="postup-nadpis">
         <div class="postup-radek">
-          <h2 class="postup-nadpis" id="postup-nadpis">Postup trasy</h2>
+          <h2 class="postup-nadpis" id="postup-nadpis">Hotovo</h2>
           <p class="postup-cislo" aria-hidden="true"><span class="cislo">${p.procent}</span><span class="jednotka">%</span></p>
         </div>
         <div class="postup-draha" role="progressbar" aria-labelledby="postup-nadpis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.procent}" aria-valuetext="${p.text}">
           <span class="postup-vypln"></span>
         </div>
-        <p class="postup-pod">${vetaPostupu(s, p)}</p>
       </section>`;
   }
 
   // ---------- Pomůcky ----------
   const IKONY = {
     fajfka: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    hodiny: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     sipka: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
     vlajka: '<path d="M6 21V4"/><path d="M6 4h12v9H6"/><path d="M6 8.5h12M10 4v9M14 4v9" class="sachovnice"/>',
   };
@@ -111,18 +83,8 @@
 
   // ---------- Trasa ----------
   // Uvnitř seznamu zastávek je „Připrav si“ nadpis 2. úrovně, v kartě vedle trasy (od 900 px) 3. úrovně
-  function detailZastavky(k, trida, uroven) {
-    const d = MERENI[k];
-    return `
-      <div class="detail ${trida}">
-        <p class="detail-co">${d.co}</p>
-        <h${uroven} class="detail-nadpis">Připrav si</h${uroven}>
-        ${potrebaSeznam(k)}
-      </div>`;
-  }
+  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">Připrav si</h${uroven}>${potrebaSeznam(k)}`;
   function trasa(s) {
-    const pocet = Object.keys(s.hotovo).length;
-    const cisloDalsi = PORADI.indexOf(s.dalsi) + 1;
     const zastavky = PORADI.map((k, i) => {
       const stavZ = k in s.hotovo ? 'hotovo' : (k === s.dalsi ? 'ted' : 'ceka');
       const uzel = stavZ === 'hotovo' ? `${ikona('fajfka')}<span class="vh">hotovo</span>` : `<span>${i + 1}</span>`;
@@ -133,60 +95,48 @@
           <div class="zastavka-text">
             <p class="zastavka-nazev">${MERENI[k].nazev}${stavZ === 'ted' ? ' <span class="jsi-tady">Jsi tady</span>' : ''}</p>
             <p class="zastavka-pod">${pod}</p>
-            ${stavZ === 'ted' ? detailZastavky(k, 'detail-uvnitr', 2) : ''}
+            ${stavZ === 'ted' ? `<div class="detail-uvnitr">${pripravSi(k, 2)}</div>` : ''}
           </div>
         </li>`;
     }).join('');
-    let nadpis = 'Tvoje měřicí trasa';
-    let uvod = 'Čtyři zastávky k přesnému číslu, kolik tě stojí vzduch. Začni první, další se odemknou postupně.';
-    if (!s.dalsi) {
-      nadpis = 'Trasa je hotová';
-      uvod = 'Máš všechna čtyři měření. Výsledky najdeš ve Výsledcích.';
-    } else if (pocet) {
-      nadpis = pocet === 1 ? '1 zastávka je hotová' : `${pocet} zastávky jsou hotové`;
-      uvod = `Další zastávka je ${MERENI[s.dalsi].nazev.toLowerCase()}, ${MERENI[s.dalsi].doba}. Klidně zítra.`;
-    }
     return `
-      <h1 class="nadpis">${nadpis}</h1>
-      <p class="uvod">${uvod}</p>
+      <h1 class="nadpis">${s.dalsi ? 'Tvoje trasa' : 'Trasa je hotová'}</h1>
       ${ukazatel(s)}
       <ol class="trasa" aria-label="Zastávky měření">
         <li class="zastavka je-hotovo je-start">
           <span class="uzel">${ikona('fajfka')}<span class="vh">hotovo</span></span>
-          <div class="zastavka-text"><p class="zastavka-nazev">Start</p><p class="zastavka-pod">Aplikace je otevřená</p></div>
+          <div class="zastavka-text"><p class="zastavka-nazev">Start</p></div>
         </li>
         ${zastavky}
         <li class="zastavka je-cil${s.dalsi ? '' : ' je-hotovo'}">
           <span class="uzel">${ikona(s.dalsi ? 'vlajka' : 'fajfka')}</span>
-          <div class="zastavka-text"><p class="zastavka-nazev">Cíl</p><p class="zastavka-pod">Watty a minuty na tvé trati</p></div>
+          <div class="zastavka-text"><p class="zastavka-nazev">Cíl</p><p class="zastavka-pod">Tvůj čas na trati</p></div>
         </li>
       </ol>
       ${s.dalsi ? `<section class="karta detail-karta" aria-labelledby="b-zastavka">
-        <h2 class="karta-nadpis" id="b-zastavka">Zastávka ${cisloDalsi}: ${MERENI[s.dalsi].nazev}</h2>
-        ${detailZastavky(s.dalsi, 'detail-pod', 3)}
-      </section>
-      <p class="k-fab">Klepni na <b>Měřit</b> a vyraz na zastávku ${cisloDalsi}.</p>` : '<p class="k-fab">Klepni na <b>Měřit</b> a změř cokoli znovu.</p>'}`;
+        <h2 class="karta-nadpis" id="b-zastavka">${MERENI[s.dalsi].nazev}</h2>
+        ${pripravSi(s.dalsi, 3)}
+      </section>` : ''}
+      <p class="k-fab">Klepni na <b>Měřit</b>.</p>`;
   }
 
   // ---------- Panel Měřit ----------
   function panelObsah(s) {
     const ostatni = PORADI.filter((k) => k !== s.dalsi).map((k) => `
         <li><a class="jine" href="${CIL[k]}">
-          <span class="jine-text"><span class="jine-nazev">${MERENI[k].nazev}</span><span class="jine-pod">${k in s.hotovo ? `${hotovoText(s, k)}, změřit znovu` : MERENI[k].co}</span></span>
-          <span class="jine-doba">${MERENI[k].doba.replace('jízda venku, ', '')}</span>${ikona('sipka')}
+          <span class="jine-text"><span class="jine-nazev">${MERENI[k].nazev}</span></span>
+          <span class="jine-doba">${k in s.hotovo ? hotovoText(s, k) : MERENI[k].doba}</span>${ikona('sipka')}
         </a></li>`).join('');
     const d = s.dalsi && MERENI[s.dalsi];
     return `${d ? `
       <section class="doporucene" aria-labelledby="doporucene-nadpis">
-        <p class="doporucene-stitek">Doporučujeme teď</p>
         <h3 class="doporucene-nadpis" id="doporucene-nadpis">${d.nazev}</h3>
-        <p>${d.co}</p>
-        <p class="doba">${ikona('hodiny')}<span>${d.doba}, posune trasu na ${postup(s).poDalsim}&nbsp;%</span></p>
+        <p class="doba">${d.doba}</p>
         <p class="doporucene-maly">Připrav si</p>
         ${potrebaSeznam(s.dalsi)}
-        <a class="tlacitko-hlavni" href="${CIL[s.dalsi]}">Změřit ${d.akuzativ}</a>
+        <a class="tlacitko-hlavni" href="${CIL[s.dalsi]}">Začít</a>
       </section>
-      <h3 class="jine-nadpis">Jiné měření</h3>` : '<h3 class="jine-nadpis">Změřit znovu</h3>'}
+      <h3 class="jine-nadpis">Jiné měření</h3>` : ''}
       <ul class="jine-seznam">${ostatni}</ul>`;
   }
 
@@ -221,10 +171,7 @@
   hlaseni.addEventListener('pointerenter', () => clearTimeout(casovac));
   hlaseni.addEventListener('pointerleave', () => { casovac = setTimeout(skryjHlaseni, 2500); });
 
-  const PRIPRAVUJEME = {
-    profil: 'Profil v nové podobě se připravuje. Údaje o sobě zatím zadáváš u měření pozice.',
-    vice: 'Více (světlý režim, jazyk, Podmínky a Zásady) se připravuje. Podmínky a Zásady jsou zatím dole na stránce měření.',
-  };
+  const PRIPRAVUJEME = { profil: 'Profil připravujeme.', vice: 'Více připravujeme.' };
 
   // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, /nova/#kalkulacka Kalkulačka, /nova/#vysledky Výsledky ----------
   // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
@@ -249,7 +196,7 @@
     document.title = OBRAZOVKY[jmeno].titulek;
     const el = OBRAZOVKY[jmeno].main;
     // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
-    if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, poradi: PORADI, cil: CIL, dalsi: stav.dalsi });
+    if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, cil: CIL, dalsi: stav.dalsi });
     window.scrollTo(0, 0);
     el.classList.remove('vstup');
     void el.offsetWidth; // nový začátek animace příchodu

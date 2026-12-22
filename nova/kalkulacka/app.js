@@ -88,20 +88,18 @@
         <svg class="ikona podminky-sipka" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="podminky-telo">
         <div class="pole-mrizka">${pole('mb')}${pole('temp')}${pole('alt')}${pole('crr')}${pole('eff')}</div>
-        <p class="podminky-hustota">Hustota vzduchu z teploty a výšky: <b id="hustota">–</b></p>
       </div>
     </details>`;
   }
 
   const sablona = () => `
     <h1 class="nadpis">Tvůj čas na kole</h1>
-    <p class="uvod">Vyber závod a zadej výkon, který udržíš. Uvidíš čas na kole a kolik minut ti dá lepší pozice.</p>
     <div class="kalk-mrizka">
       <section class="vstupy" aria-labelledby="vstupy-nadpis">
         <h2 class="vh" id="vstupy-nadpis">Zadání</h2>
         ${zavody()}
         <div class="pole-mrizka">${pole('pwr')}${pole('mr')}</div>
-        ${pole('cda', { napoveda: ulozene.c_cda ? 'Tvoje uložená hodnota. Změřené CdA přeneseš z měření CdA z jízdy.' : 'Příklad, ne tvoje hodnota. Své CdA zjistíš měřením CdA z jízdy.' })}
+        ${pole('cda', { napoveda: ulozene.c_cda ? '' : 'Příklad, ne tvoje hodnota.' })}
       </section>
       <div class="vysledky">
         <section class="karta vysledek" id="vysledek" aria-labelledby="vysledek-nadpis"></section>
@@ -109,7 +107,7 @@
       </div>
       <div class="dalsi">
         ${podminky()}
-        <p class="poznamka">Bez větru a na rovině, jako v aplikaci. Vítr, kopce a zatáčky čas mění, rozdíly mezi hodnotami CdA ale zůstávají vypovídající.</p>
+        <p class="poznamka">Bez větru, na rovině.</p>
       </div>
     </div>`;
 
@@ -119,18 +117,16 @@
     return z && z.km ? `${z.nazev} (${z.km}&nbsp;km)` : `${km(hodnoty.dist)}&nbsp;km`;
   }
 
-  function metr(nazev, pod, podil, hodnota) {
+  function metr(nazev, podil, hodnota) {
     return `<li class="metr">
       <span class="metr-nazev">${nazev}</span>
       <span class="metr-hodnota">${hodnota}</span>
-      <span class="metr-pod">${pod}</span>
       <span class="metr-draha" aria-hidden="true"><span class="metr-vypln" data-podil="${Math.max(0, Math.min(1, podil)).toFixed(4)}"></span></span>
     </li>`;
   }
 
   const VYZVA = `<div class="vyzva">
-      <p class="vyzva-text">Kolik máš ty? Bez změřeného CdA je to jen příklad.</p>
-      <button type="button" class="tlacitko-druhe" data-zjistit>Zjisti své CdA</button>
+      <button type="button" class="tlacitko-druhe" data-zjistit>Změřit své CdA</button>
     </div>`;
 
   function vysledek(p) {
@@ -139,7 +135,7 @@
     if (!p) {
       return {
         hlavni: `${nadpis}<p class="vysledek-cislo cislo">–</p><p class="vysledek-pod">Oprav zvýrazněné pole.</p>`,
-        zlepseni: `${nadpisZlepseni}<p class="karta-pozn">Spočítá se, až budou všechna pole v pořádku.</p>${VYZVA}`,
+        zlepseni: `${nadpisZlepseni}${VYZVA}`,
         kratce: '–', shrnuti: '',
       };
     }
@@ -149,13 +145,11 @@
       const c = Math.round((p.cda - d * 0.01) * 1000) / 1000;
       if (c <= 0.05) continue;
       const t = V.jizda(p, c);
-      // Náskok v cíli: kolik trati by ti ještě zbývalo, když ten rychlejší dojede
-      radky.push({ c, d, usetri: j.cas - t.cas, naskok: (j.cas - t.cas) * j.v / 1000 });
+      radky.push({ c, usetri: j.cas - t.cas });
     }
     const nej = Math.max(...radky.map((r) => r.usetri), 1);
     const metry = radky.map((r) => metr(
       `CdA ${fmtCda(r.c)}`,
-      `o ${fmt(r.d / 100, 2)} menší, v cíli o ${jedn(fmt(r.naskok, 1), 'km')} dřív`,
       r.usetri / nej,
       `${rozdil(-r.usetri)}&nbsp;min`,
     )).join('');
@@ -165,7 +159,6 @@
         <p class="vysledek-pod">průměr ${jedn(fmt(j.kmh, 1), 'km/h')} při ${jedn(fmt(p.pwr, 0), 'W')}</p>`,
       zlepseni: `${nadpisZlepseni}
         <ul class="metr-seznam">${metry}</ul>
-        <p class="karta-pozn">Při ${jedn(fmt(j.kmh, 1), 'km/h')} stojí každých 0,01&nbsp;m² CdA ${jedn(fmt(V.zaSetinu(p, j.v), 1), 'W')}.</p>
         ${VYZVA}`,
       kratce: cas(j.cas),
       shrnuti: `Čas na kole ${cas(j.cas)}, průměr ${fmt(j.kmh, 1)} km/h.`,
@@ -208,7 +201,6 @@
     document.getElementById('vysledek').innerHTML = v.hlavni;
     document.getElementById('zlepseni').innerHTML = v.zlepseni;
     for (const el of obsah.querySelectorAll('.metr-vypln')) el.style.setProperty('--podil', el.dataset.podil);
-    document.getElementById('hustota').textContent = p ? `${fmt(p.rho, 3)} kg/m³` : '–';
     pripnuty.querySelector('.pripnuty-trat').innerHTML = nazevTrate();
     pripnuty.querySelector('.pripnuty-cas').textContent = v.kratce;
     aktualizujSouhrn();

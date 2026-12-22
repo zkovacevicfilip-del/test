@@ -88,9 +88,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .nadpis {
   font-family: var(--pismo-display); font-weight: 700;
   font-size: clamp(26px, 6.4vw, 40px); line-height: 1.1; letter-spacing: -0.01em;
-  text-wrap: balance; margin: 8px 0 12px; max-width: 18ch;
+  text-wrap: balance; margin: 8px 0 20px; max-width: 18ch;
 }
-.uvod { margin: 0 0 24px; color: var(--text-2); font-size: 17px; line-height: 1.5; max-width: 60ch; }
 .karta {
   background: var(--plocha); border: 1px solid var(--linka); border-radius: 20px;
   padding: 18px 20px;
@@ -102,7 +101,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .potreba li { display: flex; gap: 10px; align-items: flex-start; color: var(--text); }
 .potreba .ikona { width: 20px; height: 20px; margin-top: 2px; color: var(--tlumeny); }
 .doba { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--text-2); font-size: 15px; }
-.doba .ikona { width: 20px; height: 20px; color: var(--tlumeny); }
 .cislo { font-family: var(--pismo-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .jednotka { color: var(--tlumeny); font-size: 0.5em; margin-left: 3px; font-weight: 600; }
 .k-fab { margin: 12px 0 0; text-align: center; color: var(--text-2); font-size: 15px; }
@@ -141,7 +139,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   margin-top: 12px; padding: 16px 16px 18px; border-radius: 16px;
   background: var(--plocha); border: 1px solid var(--linka);
 }
-.detail-co { margin: 0 0 10px; color: var(--text-2); }
 .detail-nadpis { margin: 4px 0 8px; font-size: 14px; font-weight: 600; color: var(--text); }
 .detail-karta { display: none; }
 
@@ -153,7 +150,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .postup-nadpis { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
 .postup-cislo { margin: 0; font-size: 28px; line-height: 1; }
 .postup-cislo .jednotka { font-size: 0.55em; }
-.postup-pod { margin: 10px 0 0; color: var(--text-2); font-size: 15px; }
 .postup-draha {
   position: relative; overflow: hidden; height: 12px; border-radius: 999px;
   background: var(--draha);
@@ -254,7 +250,6 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   padding: 16px; border-radius: 12px; background: var(--plocha-2); border: 1px solid var(--linka-2);
 }
 .doporucene p { margin: 0 0 10px; color: var(--text-2); }
-.doporucene-stitek { color: var(--text-2) !important; font-size: 13px; font-weight: 600; margin-bottom: 4px !important; }
 .doporucene-nadpis { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
 .doporucene-maly { color: var(--text) !important; font-size: 14px; font-weight: 600; margin-bottom: 8px !important; }
 .doporucene .potreba { margin-bottom: 16px; }
@@ -277,7 +272,6 @@ a.tlacitko-hlavni { display: flex; align-items: center; justify-content: center;
 .jine:active { transform: scale(0.97); }
 .jine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .jine-nazev { font-weight: 600; }
-.jine-pod { color: var(--tlumeny); font-size: 13px; line-height: 1.35; }
 .jine-doba { color: var(--text-2); font-size: 13px; white-space: nowrap; }
 .jine .ikona { width: 18px; height: 18px; color: var(--tlumeny); }
 
@@ -292,7 +286,6 @@ a.tlacitko-hlavni { display: flex; align-items: center; justify-content: center;
   .obsah { padding-bottom: calc(var(--lista-vyska) + var(--fab-vysunuti) + var(--fab-prstenec) + 30px); }
   .hlaseni { bottom: calc(var(--lista-vyska) + var(--fab-vysunuti) + 34px); }
   .panel { margin: auto; max-width: 560px; border-radius: 24px; padding-bottom: 24px; }
-  .uvod { font-size: 18px; }
 }
 @media (min-width: 900px) {
   /* Trasa vodorovně, detail pod ní */

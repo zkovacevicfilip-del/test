@@ -50,11 +50,6 @@
     return { v, kmh: v * 3.6, cas: (p.dist * 1000) / v };
   }
 
-  /** Kolik wattů stojí každých 0,01 m² CdA při zadané rychlosti. */
-  function zaSetinu(p, v = p.v) {
-    return (0.5 * p.rho * 0.01 * v * v * v) / p.eff;
-  }
-
   // ---------- Česká čísla ----------
   const MINUS = '−';
   function cislo(text) {
@@ -80,5 +75,5 @@
     return (z > 0 ? '+' : z < 0 ? MINUS : '') + cas(Math.abs(z));
   }
 
-  koren.wattifVypocet = { G, hustota, parametry, vykonNaKole, rychlostPriVykonu, vykonNaRychlost, jizda, zaSetinu, cislo, fmt, cas, rozdil, MINUS };
+  koren.wattifVypocet = { G, hustota, parametry, vykonNaKole, rychlostPriVykonu, vykonNaRychlost, jizda, cislo, fmt, cas, rozdil, MINUS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
