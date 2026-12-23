@@ -359,7 +359,7 @@ async function runWidth(browser, base, width) {
     ok(L + "slib 5 W odkazuje na podmínky: výpočet z plochy při 40 km/h, odečet ztráty výkonu, vrácení peněz", zaruka.odkaz &&
       /40 km\/h/.test(zaruka.text) && /Cd = 0\.7/.test(zaruka.text) && /ρ = 1\.16 kg\/m³/.test(zaruka.text) && /97\.5%/.test(zaruka.text) &&
       zaruka.text.includes("counts as " + naSetinu.toFixed(1) + " W") && /more than 3%/.test(zaruka.text) && /minus watts lost/.test(zaruka.text) &&
-      /within 30 days/.test(zaruka.text) && /within 14 days/.test(zaruka.text) && /same watts in both positions \(within 2%\)/.test(zaruka.text) && /at a lower heart rate can just be easier riding, so that test doesn't count/.test(zaruka.text) && /not a measurement/.test(zaruka.text), naSetinu.toFixed(2) + " W / " + zaruka.text.slice(0, 80));
+      /within 30 days/.test(zaruka.text) && /within 14 days/.test(zaruka.text) && /same watts \(within 2%\) and the same cadence in both positions, in equal intervals in the order old, new, new, old/.test(zaruka.text) && /both photos and the original file/.test(zaruka.text) && /at a lower heart rate can just be easier riding, so that test doesn't count/.test(zaruka.text) && /not a measurement/.test(zaruka.text), naSetinu.toFixed(2) + " W / " + zaruka.text.slice(0, 80));
     ok(L + "uvádí, kdo e-mail sbírá a kde je uložený", /Filip Kovačević/.test(info.text) && /Kit \(Kit, Inc\., USA\)/.test(info.text) && info.zasady);
     ok(L + "formulář posílá jen e-mail do Kitu", /^https:\/\/app\.kit\.com\/forms\/(\d+|KIT_FORM_ID)\/subscriptions$/.test(info.action) && info.method === "post" && info.type === "email" && info.name === "email_address" && info.required, JSON.stringify(info));
     ok(L + "žádný kód ani styl přímo v HTML", info.inline === 0, "nalezeno: " + info.inline);
@@ -470,6 +470,54 @@ async function runWidth(browser, base, width) {
     await page.goto(base + "/#aero-area", { waitUntil: "load" });
     await page.locator("#a-area").waitFor();
     ok(T + "odkaz #aero-area otevře v současné aplikaci čelní plochu", await visible("#a-area") && !(await visible("#a-calc")));
+  });
+
+  // Útoky 23. 12. 2026: podvod v testu výkonu, vadné soubory a poškozená uložená data
+  await step("test výkonu: podvody", async () => {
+    await page.evaluate(() => localStorage.removeItem("aero.v1"));
+    await page.goto(base + "/#aero-pow", { waitUntil: "load" }); await page.reload({ waitUntil: "load" });
+    const nahraj = async (soubor, poradi) => {
+      await page.setInputFiles("#pw_file", soubor);
+      await page.waitForFunction(n => /Načteno/.test(document.querySelector("#pw_status").textContent) && document.querySelectorAll("#pw_laps select").length === n, poradi.length);
+      for (let i = 0; i < poradi.length; i++) await page.locator("#pw_laps select").nth(i).selectOption(poradi[i]);
+      return page.evaluate(() => ({ rozdil: (document.querySelector("#pw_sum tr:last-child td:nth-child(6)") || {}).textContent, veta: (document.querySelector("#pw_sum h3 + p") || {}).textContent || "" }));
+    };
+    const P = T + "test výkonu: ", nastupy = { w: i => i % 80 < 40 ? 400 : 80 };
+    const poctive = await nahraj(data.trenazer([{}, {}, {}, {}]), "1221");
+    ok(P + "poctivý test v pořadí 1, 2, 2, 1 platí a ztrátu neukáže", poctive.rozdil === "−0,2 %", JSON.stringify(poctive));
+    for (const [nazev, duvod, kola, poradi] of [
+      ["pořadí 1, 1, 2, 2", /pořadí nebylo/, [{}, {}, {}, {}], "1122"],
+      ["krátké intervaly v pozici 1", /netrvaly stejně dlouho/, [{ s: 180 }, { s: 720 }, { s: 720 }, { s: 180 }], "1221"],
+      ["nástupy jen v pozici 2", /víc kolísaly/, [{}, nastupy, nastupy, {}], "1221"],
+      ["sundaný hrudní pás", /chybí část tepu/, [{ bez: i => i > 90 }, {}, {}, { bez: i => i > 90 }], "1221"],
+      ["odpočinek uprostřed kola", /chybí část tepu/, [{ dira: [120, 420] }, {}, {}, { dira: [120, 420] }], "1221"],
+      ["jiná kadence", /kadence se liší o 40/, [{ cad: 75 }, { cad: 115 }, { cad: 115 }, { cad: 75 }], "1221"],
+    ]) { const r = await nahraj(data.trenazer(kola), poradi); ok(P + "podvod neprojde: " + nazev, r.rozdil === "neplatí" && duvod.test(r.veta), JSON.stringify(r)); }
+    const bezWattu = await nahraj(data.fit([{ s: 300, w: () => null, hr: () => 140 }]), "1");
+    ok(P + "soubor bez wattů aplikaci neshodí a nic netvrdí", bezWattu.rozdil === "reference" && !/%/.test(bezWattu.veta), JSON.stringify(bezWattu));
+    await page.setInputFiles("#pw_file", data.fit(Array.from({ length: 1001 }, () => ({ s: 1, w: () => 200, hr: () => 140 }))));
+    await page.waitForFunction(() => /Tolik kol/.test(document.querySelector("#pw_status").textContent));
+    ok(P + "soubor s víc než tisícem kol se odmítne", true);
+  });
+  await step("poškozená uložená data", async () => {
+    const vady = [5, true, "x", [null], { calc: 1, areas: 1, pwr: 1, pos: 1 }, { areas: [null, 7, { name: "bez plochy" }], refIdx: 9 }, { pwr: { src: "man", man: [null, 1, { pos: "1", min: true, p: true, hr: true }], comfort: { 1: '"><img src=x id=vetrelec>' } } }];
+    const spatne = [];
+    for (const v of vady) {
+      await page.evaluate(x => { localStorage.setItem("aero.v1", JSON.stringify(x)); localStorage.setItem("aero.pos.v1", JSON.stringify([null, 3, { id: "a", rid: "a", name: "Zůstanu", date: "2026-12-01T10:00:00Z", views: [null] }])); }, v);
+      await page.goto(base + "/#hist", { waitUntil: "load" }); await page.reload({ waitUntil: "load" });
+      const r = await page.evaluate(() => ({ kalkulacka: !!document.querySelector("#c_out, #c_res") || document.querySelectorAll("#a-calc .card").length > 0, pozic: document.querySelectorAll("#histRoot .card[data-id]").length, vetrelec: !!document.getElementById("vetrelec") }));
+      if (!r.kalkulacka || r.pozic !== 1 || r.vetrelec) spatne.push(JSON.stringify(v) + " → " + JSON.stringify(r));
+    }
+    ok(T + "poškozená uložená data aplikaci neshodí a zdravá pozice zůstane", !spatne.length, spatne.join("; "));
+    // Měřit v nové aplikaci uloží pozici, zatímco je současná aplikace otevřená v jiné záložce
+    const druha = await context.newPage(); await druha.goto(base + "/nova/", { waitUntil: "load" });
+    await druha.evaluate(() => { const P = JSON.parse(localStorage.getItem("aero.pos.v1")).filter(x => x && x.id); P.push({ id: "b", rid: "b", name: "Z měření", date: "2026-12-02T10:00:00Z", views: [] }); localStorage.setItem("aero.pos.v1", JSON.stringify(P)); });
+    await druha.close();
+    await page.waitForFunction(() => document.querySelectorAll("#histRoot .card[data-id]").length === 2);
+    await page.evaluate(() => { const i = document.querySelector('#histRoot [data-h="note"]'); i.value = "x"; i.dispatchEvent(new Event("change", { bubbles: true })); });
+    ok(T + "pozice uložená v jiné záložce se nepřepíše", await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")).map(r => r.id).sort().join() === "a,b"));
+    await page.evaluate(() => { localStorage.removeItem("aero.v1"); localStorage.removeItem("aero.pos.v1"); });
+    await page.reload({ waitUntil: "load" });
   });
 
   await step("nová aplikace: kalkulačka", async () => {

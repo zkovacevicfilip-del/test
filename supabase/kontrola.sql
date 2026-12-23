@@ -44,6 +44,15 @@ limit_fn as (
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname = 'limit_submissions'
 ),
+tvar_fn as (
+  select coalesce(string_agg(prosrc, ' '), '') as kod
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public' and p.proname = 'submission_json_ok'
+),
+limity as (
+  select case when to_regclass('public.limity') is null then null else (xpath('/table/row/t/text()',
+    query_to_xml('select string_agg(nazev || '' '' || hodnota, '', '' order by nazev) as t from public.limity where nazev not like ''ucty%''', false, false, '')))[1]::text end as t
+),
 pocet as (
   select
     case when to_regclass('auth.users') is null then null else
@@ -54,9 +63,9 @@ pocet as (
       (xpath('/table/row/n/text()', query_to_xml('select count(*) as n from storage.buckets where public', false, false, '')))[1]::text::bigint end as verejne_buckety
 ),
 body(poradi, bod, ok, detail) as (
-  select 0, 'Dotaz běží v databázi aplikace (projekt aero-pozice, mtkxpqvrlvwicnnraevw)',
-    to_regclass('public.limity') is null,
-    case when to_regclass('public.limity') is null then 'ano' else 'NE: tohle je nová databáze wattCOUNTS (má tabulku limity), spusť dotaz v projektu mtkxpqvrlvwicnnraevw' end
+  select 0, 'Běží nejnovější pravidla (supabase/schema.sql z 23. 12. 2026)',
+    (select kod like '%scale(%' from tvar_fn),
+    case when (select kod like '%scale(%' from tvar_fn) then 'ano' else 'NE: spusť znovu celý soubor supabase/schema.sql' end
   union all
   select 1, 'Tabulka submissions má zapnutá pravidla přístupu (RLS)',
     coalesce((select relrowsecurity from pg_class, tab where oid = tab.t), false),
@@ -106,16 +115,11 @@ body(poradi, bod, ok, detail) as (
     exists (select 1 from pg_trigger, tab where tgrelid = tab.t and tgname = 'limit_submissions' and tgenabled = 'O'),
     case when exists (select 1 from pg_trigger, tab where tgrelid = tab.t and tgname = 'limit_submissions' and tgenabled = 'O') then 'zapnutý' else 'chybí nebo je vypnutý' end
   union all
-  select 11, 'Limity 50 za den ze zařízení, 600 za hodinu, 5000 za den, 300 MB, jen čísla a souhlas',
-    (select kod ~ '>= 50\s+then' and kod ~ '>= 600\s' and kod ~ '>= 5000\s' and kod like '%300 * 1024 * 1024%'
-       and kod like '%submission_json_ok%' and kod like '%consent%' from limit_fn),
-    (select concat_ws(', ',
-       case when kod ~ '>= 50\s+then' then '50/den ano' else '50/den CHYBÍ' end,
-       case when kod ~ '>= 600\s' then '600/h ano' else '600/h CHYBÍ' end,
-       case when kod ~ '>= 5000\s' then '5000/den ano' else '5000/den CHYBÍ' end,
-       case when kod like '%300 * 1024 * 1024%' then '300 MB ano' else '300 MB CHYBÍ' end,
-       case when kod like '%submission_json_ok%' then 'jen čísla ano' else 'jen čísla CHYBÍ' end,
-       case when kod like '%consent%' then 'souhlas ano' else 'souhlas CHYBÍ' end) from limit_fn)
+  select 11, 'Limity 50 za den ze zařízení, 600 za hodinu, 5000 za den, 300 MB, stažení 50 MB za den, jen čísla a souhlas',
+    coalesce((select t from limity) = 'stazeni_mb_den 50, tabulka_mb 300, zapisy_den 5000, zapisy_hodina 600, zapisy_zarizeni_den 50', false)
+      and (select kod like '%submission_json_ok%' and kod like '%consent%' from limit_fn),
+    coalesce((select t from limity), 'tabulka limity chybí') || (select concat_ws('', case when kod not like '%submission_json_ok%' then ', jen čísla CHYBÍ' end,
+      case when kod not like '%consent%' then ', souhlas CHYBÍ' end) from limit_fn)
   union all
   select 12, 'Tabulka submissions je pod stropem 300 MB',
     coalesce((select pg_total_relation_size(t) from tab) <= 300 * 1024 * 1024, false),

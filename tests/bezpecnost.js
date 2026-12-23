@@ -192,7 +192,7 @@ function dbAttacks(sock, port) {
     ["HTML a skript", `{"name":"<script>alert(1)</script>",${C}}`], ["e-mail", `{"name":"jan@example.com",${C}}`],
     ["odkaz", `{"name":"https://evil.example",${C}}`], ["volný text", `{"note":"bolí mě koleno",${C}}`],
     ["text delší než 40 znaků", `{"name":"${"a".repeat(41)}",${C}}`], ["klíč s nepovolenými znaky", `{"bad key":1,${C}}`],
-    ["obrovské číslo", `{"x":1e12,${C}}`], ["vnoření hlubší než 6", `{"a":{"b":{"c":{"d":{"e":{"f":{"g":{"h":1}}}}}}},${C}}`],
+    ["obrovské číslo", `{"x":1e12,${C}}`], ["číslo s 16 tisíci nulami (řádek o 410 B by se stahoval jako 15 MB)", `{"x":1e-16000,${C}}`], ["vnoření hlubší než 6", `{"a":{"b":{"c":{"d":{"e":{"f":{"g":{"h":1}}}}}}},${C}}`],
     ["pole delší než 500", `{"a":[${Array(501).fill(1).join(",")}],${C}}`],
     ["víc než 64 klíčů", `{${Array.from({ length: 65 }, (_, i) => `"k${i}":1`).join(",")},${C}}`],
     ["záznam bez souhlasu", `{"knee":145}`], ["souhlas ve špatném tvaru", `{"knee":145,"consent":{"v":"ano","at":"vcera"}}`],
@@ -207,6 +207,7 @@ function dbAttacks(sock, port) {
   r = psql(`select count(*) from public.get_my_data('x'' or 1=1 --')`, "anon"); ok("databáze: SQL injection místo ID neprojde (ID musí být UUID)", !r.ok, r.out);
   const before = psql("select count(*) from public.submissions").out;
   r = psql(`select public.delete_my_data('${dev()}')`, "anon"); ok("databáze: delete_my_data s cizím ID nic nesmaže", r.ok && r.out === "0", r.out);
+  r = psql("select public.delete_my_data(gen_random_uuid()) from generate_series(1, 200); select count(*) from public.get_my_data(gen_random_uuid());".repeat(3), "anon"); ok("databáze: 600 cizích volání s vymyšleným ID nezablokuje práva ostatních", r.ok && psql(`select count(*) from public.get_my_data('${D1}')`, "anon").out === "3", r.out.slice(-200));
   r = psql("select public.delete_my_data(null)", "anon"); ok("databáze: delete_my_data bez ID nic nesmaže", r.ok && (r.out === "0" || r.out === ""), r.out);
   ok("databáze: po pokusech o smazání zůstala všechna data", psql("select count(*) from public.submissions").out === before);
 
@@ -229,10 +230,10 @@ function dbAttacks(sock, port) {
   const rows = s => s.split("\n").filter(Boolean).map(l => l.split("|"));
   r = psql(k); const all = r.ok ? rows(r.out) : [];
   ok("kontrola.sql: na databázi podle schema.sql je všech " + all.length + " bodů v pořádku", r.ok && all.length === 16 && all.every(x => x[2] === "t"), r.ok ? all.filter(x => x[2] !== "t").map(x => x[0] + " " + x[3]).join("; ") : r.out);
-  r = psql(`begin; alter table public.submissions disable row level security; grant select on public.submissions to anon; create table public.tajne(x int);
-    grant execute on function public.submission_json_ok(jsonb,int) to anon; alter table public.submissions disable trigger limit_submissions; create table public.limity(x int);\n${k}\nrollback;`);
+  r = psql(`begin; alter table public.submissions disable row level security; grant select on public.submissions to anon; create table public.tajne(x int); grant select on public.tajne to anon;
+    grant execute on function public.submission_json_ok(jsonb,int) to anon; alter table public.submissions disable trigger limit_submissions; insert into public.limity values ('volani_hodina', 60, 'stará pravidla');\n${k}\nrollback;`);
   const badRows = r.ok ? rows(r.out).filter(x => x[2] === "f").map(x => x[0]) : [];
-  ok("kontrola.sql: pozná vypnuté RLS, čtení pro anon, tabulku bez RLS, funkci pro anon, vypnutý limit i jinou databázi", ["0", "1", "2", "6", "7", "8", "10"].every(x => badRows.includes(x)), r.ok ? "selhaly body " + badRows.join(", ") : r.out);
+  ok("kontrola.sql: pozná vypnuté RLS, čtení pro anon, tabulku bez RLS, funkci pro anon, vypnutý limit i stará pravidla", ["11", "1", "2", "6", "7", "8", "10"].every(x => badRows.includes(x)), r.ok ? "selhaly body " + badRows.join(", ") : r.out);
   ok("kontrola.sql jen čte (žádný příkaz, který by něco změnil)", !/\b(insert|update|delete|alter|drop|grant|revoke|create|truncate)\b/i.test(k.replace(/^--.*$/gm, "").replace(/'[^']*'/g, "")));
 }
 

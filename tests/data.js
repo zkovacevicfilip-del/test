@@ -36,8 +36,40 @@ function validBackup(n) {
 const json = x => Buffer.from(JSON.stringify(x, null, 1), "utf8");
 const file = (name, buffer) => ({ name, mimeType: "application/json", buffer });
 
+// Soubor .fit z trenažéru (bez GPS). kola: [{ s: délka v s, w: i => watty nebo null, hr: i => tep nebo null, cad, pauza: s po kole, dira: [od, do] bez záznamu }]
+const CRC = [0, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400];
+const crc = b => { let c = 0; for (const x of b) for (const n of [x & 15, x >> 4]) c = (c >> 4) ^ CRC[c & 15] ^ CRC[n]; return c; };
+const u16 = x => { const b = Buffer.alloc(2); b.writeUInt16LE(x); return b; }, u32 = x => { const b = Buffer.alloc(4); b.writeUInt32LE(x); return b; };
+function fit(kola) {
+  const def = (typ, zprava, pole) => Buffer.concat([Buffer.from([0x40 | typ, 0, 0]), u16(zprava), Buffer.from([pole.length, ...pole.flat()])]);
+  const casti = [def(0, 20, [[253, 4, 0x86], [7, 2, 0x84], [3, 1, 2], [4, 1, 2]]), def(1, 19, [[253, 4, 0x86], [2, 4, 0x86], [7, 4, 0x86]])], lapy = [];
+  let t = 1e9;
+  for (const k of kola) {
+    const od = t;
+    for (let i = 0; i < k.s; i++, t++) {
+      if (k.dira && i >= k.dira[0] && i < k.dira[1]) continue;
+      const w = k.w(i), h = k.hr(i);
+      casti.push(Buffer.concat([Buffer.from([0]), u32(t), u16(w == null ? 0xffff : Math.round(w)), Buffer.from([h == null ? 0xff : Math.round(h), k.cad || 90])]));
+    }
+    lapy.push(Buffer.concat([Buffer.from([1]), u32(t), u32(od), u32((t - od) * 1000)])); t += k.pauza || 0;
+  }
+  const data = Buffer.concat([...casti, ...lapy]), hl = Buffer.concat([Buffer.from([14, 16]), u16(2132), u32(data.length), Buffer.from(".FIT")]);
+  const f = Buffer.concat([hl, u16(crc(hl)), data]);
+  return { name: "test.fit", mimeType: "application/octet-stream", buffer: Buffer.concat([f, u16(crc(f))]) };
+}
+// Jezdec, kterému pozice nic nebere: tep dobíhá za watty i kadencí (45 s) a pomalu roste únavou. Přes tep se zkouší podvody v testu výkonu.
+function trenazer(kola) {
+  let hr = 100, t = 0;
+  return fit(kola.map(k0 => {
+    const k = { s: 480, w: () => 240, cad: 90, pauza: 180, bez: () => false, ...k0 }, H = [];
+    for (let i = 0; i < k.s; i++, t++) { hr += (60 + 0.38 * k.w(i) + 0.25 * (k.cad - 90) + 0.1 * t / 60 - hr) / 45; H.push(hr); }
+    t += k.pauza; hr = 105 + (hr - 105) * Math.exp(-k.pauza / 45);
+    return { ...k, hr: i => k.bez(i) ? null : H[i] };
+  }));
+}
+
 module.exports = {
-  validBackup,
+  validBackup, fit, trenazer,
   // soubory pro pole „Načíst zálohu“
   files: {
     valid: n => file("zaloha-platna.json", json(validBackup(n))),

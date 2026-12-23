@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = "aero.pos.v1";
-  const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a.filter(r => r && typeof r === "object") : []; } catch (e) { return []; } };
   let P = read();
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { return false; } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,7 +33,7 @@
   const MOB = [["m1", "Mobilita kyčle"], ["m2", "Mobilita ramene"], ["m3", "Mobilita kotníku"], ["m4", "Předklon vsedě"]];
   const cdaOf = r => r.cda && r.cda.value > 0 ? r.cda.value : null;
   const srcOf = r => {
-    const v = Array.isArray(r.views) ? r.views.filter(x => !/^m\d$/.test(x.view)) : [];
+    const v = Array.isArray(r.views) ? r.views.filter(x => x && !/^m\d$/.test(x.view)) : [];
     if (!v.length) return r.mobility && MOB.some(m => ok(r.mobility[m[0]])) ? "jen mobilita" : "bez úhlů";
     return v.some(x => x.video) ? "video" : "fotky";
   };
@@ -70,7 +70,7 @@
   const CDA = { value: v => v, sd: v => isNum(v) ? v : null, laps: v => isNum(v) ? v : null, source: v => ["jízda", "plocha", "ručně"].includes(v) ? v : "ručně", wind: v => !!v, date: v => tok(v, 30) };
   const REC = {
     id: v => v, rid: v => v, name: v => txt(v, 80).trim() || "Pozice", note: v => txt(v, 500), mode: v => tok(v, 10),
-    date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) && tok(v) ? v : new Date().toISOString(),
+    date: v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) && tok(v) && !isNaN(Date.parse(v)) ? v : new Date().toISOString(),
     views: v => Array.isArray(v) ? v.slice(0, 20).filter(x => obj(x) && tok(x.view, 10)).map(x => ({ view: x.view, video: !!x.video, frames: isNum(x.frames) ? x.frames : 1, edited: !!x.edited })) : [],
     rider: v => nums(v, 1), side: v => nums(v, 1), front: v => nums(v, 1), back: v => nums(v, 1), mobility: v => nums(v, 1),
     area: v => obj(v) && isNum(v.m2) ? pickK(v, AREA) : null,
@@ -106,7 +106,7 @@
   // ---------- veřejné funkce pro ostatní části aplikace ----------
   function add(data, name) {
     const r = Object.assign(JSON.parse(JSON.stringify(data || {})), { id: uuid(), rid: uuid(), name: name || ("Pozice " + (P.length + 1)), date: new Date().toISOString(), note: "", area: null, cda: null, comfort: null, sentHash: null });
-    P.push(r); store(); return r;
+    P.push(r); if (!store()) { P.pop(); return null; } return r;
   }
   const list = () => P.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(r => ({ id: r.id, label: r.name + " (" + czDate(r.date) + ")", cda: cdaOf(r) }));
   function setCdA(id, cda) { const r = P.find(x => x.id === id); if (!r) return false; r.cda = cda; store(); if (visible()) render(); return true; }
@@ -127,7 +127,7 @@
         const h = hash(JSON.stringify(d));
         if (box._last === h) { msg.textContent = "Tahle pozice už je uložená."; return; }
         const nm = $(boxId + "_name").value.trim();
-        const r = add(d, nm || null); box._last = h; $(boxId + "_name").value = "";
+        const r = add(d, nm || null); if (!r) { msg.textContent = "Uložit se nepodařilo, v zařízení není místo."; return; } box._last = h; $(boxId + "_name").value = "";
         msg.textContent = "Uloženo jako „" + r.name + "“. Najdeš ji v záložce Moje pozice.";
       };
     }
@@ -137,7 +137,7 @@
 
   // ---------- vykreslení záložky Moje pozice ----------
   const sel = [];
-  const areasSaved = () => { try { const s = JSON.parse(localStorage.getItem("aero.v1")); return Array.isArray(s && s.areas) ? s.areas : []; } catch (e) { return []; } };
+  const areasSaved = () => { try { const s = JSON.parse(localStorage.getItem("aero.v1")); return Array.isArray(s && s.areas) ? s.areas.filter(a => a && a.area > 0) : []; } catch (e) { return []; } };
 
   function card(r, best) {
     const chips = METRICS.map(m => { const v = m.get(r); return ok(v) ? `<span class="hchip">${m.short} <b>${fmt(v, m.d)}${m.unit}</b></span>` : ""; }).join("") +
@@ -281,6 +281,11 @@
       bmsg("Záloha stažená.");
     }
   });
+
+  // Pozice mezitím mohlo uložit Měřit v nové aplikaci (jiná záložka, návrat tlačítkem Zpět): starý seznam by je při dalším uložení smazal
+  const znovu = () => { P = read(); if (visible()) render(); };
+  window.addEventListener("storage", e => { if (!e.key || e.key === KEY) znovu(); });
+  window.addEventListener("pageshow", e => { if (e.persisted) znovu(); });
 
   window.aeroHist = { list, setCdA, render, saveBox, clearSaveBox };
 })();

@@ -9,7 +9,7 @@ const LS = "aero.v1";
 
 // ---------- pomocné ----------
 const num = (id, d) => { const el = $(id); if (!el) return d; const x = parseFloat(String(el.value).replace(",", ".")); return isFinite(x) ? x : d; };
-const fmt = (x, d) => (isFinite(x) ? x.toFixed(d) : "–").replace(".", ",");
+const fmt = (x, d) => (Number.isFinite(x) ? x.toFixed(d) : "–").replace(".", ",");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Statistika: průměr, směrodatná odchylka a 95% interval rozdílu dvou skupin (t-test se společným rozptylem)
 const meanSd = a => { const n = a.length, m = n ? a.reduce((x, y) => x + y, 0) / n : NaN, sd = n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) * (y - m), 0) / (n - 1)) : NaN; return { n, m, sd }; };
@@ -26,7 +26,17 @@ const hms = s => { if (!isFinite(s) || s < 0) return "–"; s = Math.round(s); c
 const sgn = (x, d) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), d);
 function load() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
 function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } }
-const S = load(); if (S.refCdA > 0 && Array.isArray(S.areas) && S.areas[S.refIdx || 0] && !(S.areas[S.refIdx || 0].mcda > 0)) { S.areas[S.refIdx || 0].mcda = S.refCdA; } delete S.refCdA; if (!S.calc) S.calc = {}; if (!Array.isArray(S.areas)) S.areas = []; if (typeof S.refIdx !== "number") S.refIdx = 0;
+// Uložený stav se správným tvarem: jediná poškozená hodnota by jinak shodila celou část Aero a výkon
+function stav() {
+  const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {}, pole = x => Array.isArray(x) ? x.filter(y => y && typeof y === "object") : [], cislo = x => Number.isFinite(x) ? x : null;
+  const s = obj(load());
+  s.calc = obj(s.calc); s.pos = obj(s.pos); s.areas = pole(s.areas).filter(a => Number.isFinite(a.area) && a.area > 0);
+  if (!s.areas[s.refIdx]) s.refIdx = 0;
+  s.pwr = Object.assign({ src: "fit" }, obj(s.pwr)); s.pwr.man = pole(s.pwr.man).map(r => ({ ...r, min: cislo(r.min), p: cislo(r.p), hr: cislo(r.hr), cad: cislo(r.cad) })); s.pwr.comfort = obj(s.pwr.comfort);
+  const ref = s.areas[s.refIdx]; if (s.refCdA > 0 && ref && !(ref.mcda > 0)) ref.mcda = s.refCdA;
+  delete s.refCdA; return s;
+}
+const S = stav();
 
 function rhoOf(tempC, altM) { const p = 101325 * Math.pow(1 - 2.25577e-5 * altM, 5.25588); return p / (287.058 * (tempC + 273.15)); }
 function wheelPower(v, P) { return 0.5 * P.rho * P.cda * v * v * v + P.crr * P.m * G * v; }
@@ -107,6 +117,8 @@ function parseFIT(buf) {
       readData(def, null);
     }
   } } catch (e) { throw e instanceof RangeError ? new Error("Poškozený soubor.") : e; }
+  // Podvržený soubor by jinak zaplnil paměť nebo stránku zasekl: tisíc kol ani milion sekund žádná jízda nemá
+  if (laps.length > 1000 || records.length > 1e6) throw new Error("Tolik kol nebo záznamů jízda nemá.");
   const rec = records.filter(r => r.t != null).sort((a, b) => a.t - b.t);
   let lp = laps.filter(l => l.end != null).map(l => ({ start: l.start != null ? l.start : (l.elapsed != null ? l.end - Math.round(l.elapsed) : null), end: l.end })).filter(l => l.start != null && l.end > l.start).sort((a, b) => a.start - b.start);
   return { records: rec, laps: lp };
@@ -189,7 +201,7 @@ $("s-aero").innerHTML = `
     <h2>Test výkonu ve 2 pozicích</h2>
         <div id="pw_pos"></div>
     <h3>Jak na to</h3>
-    <p class="muted">Jeď 4 intervaly po 8 min se <b>stejnými watty jako v závodě</b>, mezi nimi 4 min lehce, v pořadí pozic <b>1, 2, 2, 1</b>. Na chytrém trenažéru zapni ERG. Když watty v nové pozici neudržíš, uber je v obou a test zopakuj. Před každým intervalem zmáčkni Lap. Mezi pozicemi měň jen pozici, ne sedlo ani kliky.</p>
+    <p class="muted">Jeď 4 intervaly po 8 min se <b>stejnými watty jako v závodě</b> a stejnou kadencí, mezi nimi 4 min lehce, v pořadí pozic <b>1, 2, 2, 1</b>. Na chytrém trenažéru zapni ERG. Když watty v nové pozici neudržíš, uber je v obou a test zopakuj. Před každým intervalem zmáčkni Lap. Mezi pozicemi měň jen pozici, ne sedlo ani kliky.</p>
   </div>
   <div class="card">
     <h2>Odkud vezmu data</h2>
@@ -272,7 +284,8 @@ $("aTabs").onclick = e => {
 
 // ---------- 1. kalkulačka ----------
 const CALC_IDS = ["c_cda", "c_spd", "c_mr", "c_mb", "c_crr", "c_eff", "c_temp", "c_alt", "c_pwr", "c_dist"];
-CALC_IDS.forEach(id => { if (S.calc[id] != null && S.calc[id] !== "") $(id).value = S.calc[id]; });
+const vyplnCalc = () => CALC_IDS.forEach(id => { if (S.calc[id] != null && S.calc[id] !== "") $(id).value = S.calc[id]; });
+vyplnCalc();
 if ((S.calc.c_mr == null || S.calc.c_mr === "") && $("h") && $("h").value) $("c_mr").value = $("h").value;
 CALC_IDS.forEach(id => { $(id).addEventListener("input", () => { S.calc[id] = $(id).value; save(); renderCalc(); renderAreaList(); }); });
 function renderCalc() {
@@ -478,7 +491,7 @@ function renderAreaList() {
     const d = (x.area / ref.area - 1) * 100, ok = same(x), p = M && ok ? M.pred(x.area) : null, w = p ? wattsAt(c, p.cda) : null;
     const out = p && (x.area < M.lo - 0.05 * M.lo || x.area > M.hi + 0.05 * M.hi);
     const hw = p && p.half != null ? wattsAt(c, p.cda + p.half) - w : null;
-    h += `<tr><td><label class="chk" style="margin:0"><input type="radio" name="arref" data-i="${i}"${i === S.refIdx ? " checked" : ""}><span>${esc(x.name)}<small>${x.bike ? "jezdec + kolo" : "jen jezdec"}, ${x.scale === "a4" ? "A4" : "kolo"}, ${esc(x.date)}</small></span></label></td><td>${fmt(x.area, 3)}</td><td>${i === S.refIdx ? "reference" : sgn(d, 1) + " %"}</td>` +
+    h += `<tr><td><label class="chk" style="margin:0"><input type="radio" name="arref" data-i="${i}"${i === S.refIdx ? " checked" : ""}><span>${esc(x.name)}<small>${x.bike ? "jezdec + kolo" : "jen jezdec"}, ${x.scale === "a4" ? "A4" : "kolo"}</small></span></label></td><td>${fmt(x.area, 3)}</td><td>${i === S.refIdx ? "reference" : sgn(d, 1) + " %"}</td>` +
       `<td><input type="text" inputmode="decimal" autocomplete="off" data-mc="${i}" value="${x.mcda > 0 ? String(x.mcda).replace(".", ",") : ""}" placeholder="–" style="width:80px;padding:6px"></td>` +
       (M ? (p ? `<td${out ? " class='flag'" : ""}>${fmt(p.cda, 3)}${p.half != null ? "<small>± " + fmt(p.half, 3) + "</small>" : ""}${out ? "<small>mimo změřený rozsah</small>" : ""}</td><td>${fmt(w, 0)}${hw != null ? "<small>± " + fmt(hw, 0) + "</small>" : ""}</td><td>${i === S.refIdx ? "–" : sgn(w - wRef, 0)}</td>` : `<td>–<small>měřeno jinak</small></td><td>–</td><td>–</td>`) : "") +
       `<td><button class="xbtn" data-del="${i}" aria-label="Smazat">×</button></td></tr>`;
@@ -520,8 +533,6 @@ const POS_DEF = [
   { id: "1", name: "Pozice 1: současná (reference)", desc: "" },
   { id: "2", name: "Pozice 2", desc: "" }
 ];
-if (!S.pos) S.pos = {}; if (!S.pwr) S.pwr = { src: "fit", man: [], comfort: {} };
-if (!S.pwr.comfort) S.pwr.comfort = {}; if (!Array.isArray(S.pwr.man)) S.pwr.man = [];
 const PW = { laps: [] };
 const cz = (n, a, b, c) => n === 1 ? a : (n >= 2 && n <= 4 ? b : c);
 const posName = id => (POS_DEF.find(p => p.id === id) || {}).name || id;
@@ -530,7 +541,7 @@ function renderPosBox() {
     <label for="pd_${p.id}" style="margin-top:6px">Popis nastavení (výška, úhly, délka nástavců…)</label>
     <input id="pd_${p.id}" type="text" data-pd="${p.id}" placeholder="Doplníš po měření" value="${esc(S.pos[p.id] != null ? S.pos[p.id] : p.desc)}">
     <label for="pc_${p.id}" style="margin-top:6px">Pohodlí v této pozici (1 špatné až 10 výborné)</label>
-    <input id="pc_${p.id}" type="number" inputmode="decimal" min="1" max="10" step="1" data-pc="${p.id}" value="${S.pwr.comfort[p.id] != null ? S.pwr.comfort[p.id] : ""}"></div>`).join("");
+    <input id="pc_${p.id}" type="number" inputmode="decimal" min="1" max="10" step="1" data-pc="${p.id}" value="${S.pwr.comfort[p.id] != null ? esc(S.pwr.comfort[p.id]) : ""}"></div>`).join("");
 }
 $("pw_pos").addEventListener("input", e => {
   if (e.target.dataset.pd) { S.pos[e.target.dataset.pd] = e.target.value; save(); }
@@ -558,7 +569,7 @@ $("pw_file").onchange = async e => {
       if (!L.length) throw new Error("bez záznamů");
       L.forEach((l, i) => {
         const dur = l.recs[l.recs.length - 1].t - l.recs[0].t + 1;
-        PW.laps.push({ file: f.name, n: i + 1, dur, p: avgOf(l.recs, "pwr"), hr: avgOf(l.recs, "hr"), cad: avgOf(l.recs, "cad"), label: "", whole: !!l.whole });
+        PW.laps.push({ file: f.name, n: i + 1, dur, p: avgOf(l.recs, "pwr"), hr: avgOf(l.recs, "hr"), cad: avgOf(l.recs, "cad"), label: "", whole: !!l.whole, ...pwZaznam(l.recs, dur) });
       });
     } catch (err) { errs.push(f.name + ": " + (err.message || err)); }
   }
@@ -568,6 +579,15 @@ $("pw_file").onchange = async e => {
   renderPwLaps();
 };
 $("pw_min").oninput = () => renderPwLaps();
+// np = normovaný výkon (z 30s průměrů, ukáže nástupy), cele = podíl kola se zaznamenaným tepem i watty, stred = čas středu kola
+function pwZaznam(R, dur) {
+  let s = 0, q = 0, n = 0, c = 0;
+  R.forEach((r, i) => {
+    s += r.pwr || 0; if (i > 29) s -= R[i - 30].pwr || 0; if (i > 28) { q += Math.pow(s / 30, 4); n++; }
+    const dt = i ? r.t - R[i - 1].t : 1; if (r.pwr != null && r.hr != null && dt <= 5) c += dt;
+  });
+  return { np: n ? Math.pow(q / n, 0.25) : null, cele: c / dur, stred: (R[0].t + R[R.length - 1].t) / 2 };
+}
 const posSelect = (cur, attr) => `<select ${attr} style="padding:6px"><option value="">–</option>${POS_DEF.map(p => `<option value="${p.id}"${cur === p.id ? " selected" : ""}>${p.id}</option>`).join("")}</select>`;
 function renderPwLaps() {
   const min = num("pw_min", 120), multi = new Set(PW.laps.map(l => l.file)).size > 1;
@@ -606,7 +626,7 @@ $("pw_man").addEventListener("click", e => { const d = e.target.closest("[data-m
 function pwIntervals() {
   if (S.pwr.src === "man") return S.pwr.man.filter(r => POS_DEF.some(p => p.id === r.pos) && r.min > 0 && r.p > 0).map(r => ({ label: r.pos, dur: r.min * 60, p: r.p, hr: r.hr > 0 ? r.hr : null, cad: r.cad > 0 ? r.cad : null }));
   const min = num("pw_min", 120);
-  return PW.laps.filter(l => l.dur >= min && l.label).map(l => ({ label: l.label, dur: l.dur, p: l.p, hr: l.hr, cad: l.cad }));
+  return PW.laps.filter(l => l.dur >= min && l.label).map(l => ({ label: l.label, dur: l.dur, p: l.p, hr: l.hr, cad: l.cad, np: l.np, cele: l.cele, stred: l.stred }));
 }
 // Test platí jen se stejnými watty v obou pozicích, rozdíl do 2 % (autor 23. 12. 2026, záruka 5 W na early-access.html): s watty klesá i tep,
 // takže slabší šlapání by vypadalo jako ztráta. Méně wattů při stejném nebo vyšším tepu je ztráta skutečná a počítá se.
@@ -614,16 +634,28 @@ function pwPlati(a, b) {
   const [min, max] = a.p < b.p ? [a, b] : [b, a];
   return min.p >= 0.98 * max.p || Math.round(min.hr) >= Math.round(max.hr);
 }
+// Proč test pozic r a b neplatí, nebo "". Tep zvedne i kadence, nástupy, delší interval a únava ke konci testu, takže by šla
+// ztráta vyrobit i v pozici, která nic nebere (vyzkoušeno 23. 12. 2026 na modelu tepu, až −11 %). Z ručních čísel se pozná jen část.
+function pwDuvod(r, b) {
+  const lisi = (x, y, o) => Math.min(x, y) < (1 - o) * Math.max(x, y);
+  if (lisi(r.t, b.t, 0.1)) return "pozice netrvaly stejně dlouho";
+  if (r.stred && Math.abs(r.stred - b.stred) > (r.t + b.t) / (r.n + b.n) / 2) return "pořadí nebylo 1, 2, 2, 1 a tep během testu sám roste";
+  if (Math.min(r.cele, b.cele) < 0.95) return "v záznamu chybí část tepu nebo wattů";
+  if (r.np && lisi(r.np / r.p, b.np / b.p, 0.02)) return "v jedné pozici watty víc kolísaly";
+  if (r.cad && b.cad && Math.abs(r.cad - b.cad) > 5) return `kadence se liší o ${fmt(Math.abs(r.cad - b.cad), 0)} ot/min`;
+  return pwPlati(r, b) ? "" : `o ${fmt(Math.abs(r.p / b.p - 1) * 100, 1)} % ${r.p < b.p ? "méně wattů a nižší" : "víc wattů a vyšší"} tep`;
+}
 function renderPwSum() {
   const I = pwIntervals(), G2 = new Map();
   I.forEach(l => {
-    if (!G2.has(l.label)) G2.set(l.label, { t: 0, p: 0, hr: 0, thr: 0, cad: 0, tc: 0, n: 0 });
+    if (!G2.has(l.label)) G2.set(l.label, { t: 0, p: 0, hr: 0, thr: 0, cad: 0, tc: 0, n: 0, np: 0, stred: 0, cele: 1 });
     const g = G2.get(l.label); g.n++; g.t += l.dur; g.p += (l.p || 0) * l.dur; if (l.hr != null) { g.hr += l.hr * l.dur; g.thr += l.dur; } if (l.cad != null) { g.cad += l.cad * l.dur; g.tc += l.dur; }
+    if (l.stred) { g.np += l.np * l.dur; g.stred += l.stred * l.dur; g.cele = Math.min(g.cele, l.cele); }
   });
   if (!G2.size) { $("pw_sum").innerHTML = "<h2>Srovnání pozic</h2><p class='muted'>" + (S.pwr.src === "man" ? "Přidej intervaly a vyber u nich pozici." : "Nahraj .fit soubor a ke kolům vyber pozici 1 nebo 2.") + " Pak se tady objeví srovnání.</p>"; $("pw_outbox").classList.add("hidden"); return; }
-  const rows = POS_DEF.filter(p => G2.has(p.id)).map(p => { const g = G2.get(p.id); return { k: p.id, n: g.n, t: g.t, p: g.p / g.t, hr: g.thr ? g.hr / g.thr : null, cad: g.tc ? g.cad / g.tc : null, cf: S.pwr.comfort[p.id] }; });
+  const rows = POS_DEF.filter(p => G2.has(p.id)).map(p => { const g = G2.get(p.id); return { k: p.id, n: g.n, t: g.t, p: g.p / g.t, hr: g.thr ? g.hr / g.thr : null, cad: g.tc ? g.cad / g.tc : null, np: g.np / g.t, stred: g.stred / g.t, cele: g.cele, cf: S.pwr.comfort[p.id] }; });
   rows.forEach(r => { r.wpb = r.hr ? r.p / r.hr : null; });
-  const b = rows.find(r => r.k === "1") || rows[0], plati = r => !!(r.wpb && b.wpb) && pwPlati(r, b);
+  const b = rows.find(r => r.k === "1") || rows[0], plati = r => !!(r.wpb && b.wpb) && !pwDuvod(r, b);
   if (!S.pwr.hotovo && rows.some(r => r !== b && plati(r))) { S.pwr.hotovo = new Date().toISOString().slice(0, 10); save(); } // den prvního platného srovnání pro Domů a Výsledky v nové aplikaci (/nova/)
   let h = `<h2>Srovnání pozic</h2><div class="scroll"><table class="wide"><tr><td>Pozice</td><td>Čas</td><td>Ø W</td><td>Ø tep</td><td>W/tep</td><td>Rozdíl W/tep</td><td>Pohodlí</td></tr>`;
   rows.forEach(r => { const d = plati(r) ? (r.wpb / b.wpb - 1) * 100 : null; h += `<tr><td>${esc(posName(r.k))}<small>${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}${r.cad ? ", " + fmt(r.cad, 0) + " ot/min" : ""}</small></td><td>${hms(r.t)}</td><td>${fmt(r.p, 0)}</td><td>${r.hr ? fmt(r.hr, 0) : "–"}</td><td>${r.wpb ? fmt(r.wpb, 2) : "–"}</td><td${d != null && d < -3 ? " class='flag'" : ""}>${r === b ? "reference" : d != null ? sgn(d, 1) + " %" : r.wpb && b.wpb ? "neplatí" : "–"}</td><td>${r.cf != null ? fmt(r.cf, 0) + "/10" : "–"}</td></tr>`; });
@@ -631,9 +663,9 @@ function renderPwSum() {
   const notes = [];
   const ivals = k => I.filter(l => l.label === k && l.p > 0 && l.hr > 0).map(l => l.p / l.hr);
   rows.filter(r => r !== b).forEach(r => {
-    const dP = (r.p / b.p - 1) * 100, t = tTest(ivals(r.k), ivals(b.k));
+    const t = tTest(ivals(r.k), ivals(b.k));
     if (!r.wpb || !b.wpb) notes.push(`${esc(posName(r.k))}: bez tepu test nepozná, jestli pozice bere výkon. Zopakuj ho se snímačem tepu.`);
-    else if (!plati(r)) notes.push(`${esc(posName(r.k))}: test neplatí, o ${fmt(Math.abs(dP), 1)} % ${dP < 0 ? "méně wattů a nižší" : "víc wattů a vyšší"} tep. Zopakuj ho se stejnými watty v obou pozicích.`);
+    else if (!plati(r)) notes.push(`${esc(posName(r.k))}: test neplatí, ${pwDuvod(r, b)}. Zopakuj ho v obou pozicích stejně.`);
     else if (t) {
       const base = meanSd(ivals(b.k)).m, d = t.d / base * 100, hp = t.half / base * 100;
       notes.push(t.sig ? `${esc(posName(r.k))}: ${sgn(d, 1)} ± ${fmt(hp, 1)} % ve wattech na tep. Rozdíl je průkazný, ${d < 0 ? "pozice zřejmě brzdí výkon. Ověř opakovaným testem v jiný den." : "v této pozici šlapeš efektivněji."}`
@@ -914,6 +946,12 @@ $("cd_chart").addEventListener("pointerdown", chartHover);
 $("cd_chart").addEventListener("pointerleave", () => { $("cd_tip").classList.add("hidden"); drawChart(); });
 window.addEventListener("resize", () => { if (CD.fitRes && !$("s-aero").classList.contains("hidden") && curPane === "cda") drawChart(); });
 if (window.matchMedia) { try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (CD.fitRes) drawChart(); paintOverlay(); drawArea(); }); } catch (e) { } }
+
+// Nová aplikace (/nova/) zapisuje do stejného úložiště. Po změně v jiné záložce a po návratu tlačítkem Zpět načíst znovu,
+// jinak by další uložení odsud její data přepsalo starým stavem. Totéž dělá history.js s uloženými pozicemi.
+const nactiZnovu = () => { Object.assign(S, stav()); vyplnCalc(); renderCalc(); renderAreaList(); renderPosBox(); renderMan(); applySrc(); };
+window.addEventListener("storage", e => { if (!e.key || e.key === LS) nactiZnovu(); });
+window.addEventListener("pageshow", e => { if (e.persisted) nactiZnovu(); });
 
 // pro testy
 window.__aero = { parseFIT, fitVE, buildSegs, rhoOf, speedAt, calcParams };
