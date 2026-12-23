@@ -189,7 +189,7 @@ $("s-aero").innerHTML = `
     <h2>Test výkonu ve 2 pozicích</h2>
         <div id="pw_pos"></div>
     <h3>Jak na to</h3>
-    <p class="muted">Jeď 4 intervaly po 8 min se stejným úsilím, mezi nimi 4 min lehce, v pořadí pozic <b>1, 2, 2, 1</b>. Před každým intervalem zmáčkni Lap. Mezi pozicemi měň jen pozici, ne sedlo ani kliky.</p>
+    <p class="muted">Jeď 4 intervaly po 8 min se <b>stejnými watty jako v závodě</b>, mezi nimi 4 min lehce, v pořadí pozic <b>1, 2, 2, 1</b>. Na chytrém trenažéru zapni ERG. Když watty v nové pozici neudržíš, uber je v obou a test zopakuj. Před každým intervalem zmáčkni Lap. Mezi pozicemi měň jen pozici, ne sedlo ani kliky.</p>
   </div>
   <div class="card">
     <h2>Odkud vezmu data</h2>
@@ -204,7 +204,7 @@ $("s-aero").innerHTML = `
       <div id="pw_laps" class="scroll"></div>
     </div>
     <div id="pw_manbox" class="hidden" style="margin-top:10px">
-      <p class="muted">Pro každý interval napiš pozici (1 nebo 2), délku a průměry, které ukazuje tvůj cyklopočítač nebo trenažér. Tep a kadence nejsou povinné, ale bez tepu nejde srovnat watty na tep.</p>
+      <p class="muted">Pro každý interval napiš pozici (1 nebo 2), délku a průměry, které ukazuje tvůj cyklopočítač nebo trenažér. Kadence není povinná, bez tepu ale test nepozná, jestli pozice bere výkon.</p>
       <div id="pw_man" class="scroll"></div>
       <div class="row"><button class="btn ghost" id="pw_addrow">Přidat interval</button><button class="btn ghost" id="pw_clearman">Smazat ruční data</button></div>
     </div>
@@ -608,6 +608,12 @@ function pwIntervals() {
   const min = num("pw_min", 120);
   return PW.laps.filter(l => l.dur >= min && l.label).map(l => ({ label: l.label, dur: l.dur, p: l.p, hr: l.hr, cad: l.cad }));
 }
+// Test platí jen se stejnými watty v obou pozicích, rozdíl do 2 % (autor 23. 12. 2026, záruka 5 W na early-access.html): s watty klesá i tep,
+// takže slabší šlapání by vypadalo jako ztráta. Méně wattů při stejném nebo vyšším tepu je ztráta skutečná a počítá se.
+function pwPlati(a, b) {
+  const [min, max] = a.p < b.p ? [a, b] : [b, a];
+  return min.p >= 0.98 * max.p || Math.round(min.hr) >= Math.round(max.hr);
+}
 function renderPwSum() {
   const I = pwIntervals(), G2 = new Map();
   I.forEach(l => {
@@ -615,32 +621,34 @@ function renderPwSum() {
     const g = G2.get(l.label); g.n++; g.t += l.dur; g.p += (l.p || 0) * l.dur; if (l.hr != null) { g.hr += l.hr * l.dur; g.thr += l.dur; } if (l.cad != null) { g.cad += l.cad * l.dur; g.tc += l.dur; }
   });
   if (!G2.size) { $("pw_sum").innerHTML = "<h2>Srovnání pozic</h2><p class='muted'>" + (S.pwr.src === "man" ? "Přidej intervaly a vyber u nich pozici." : "Nahraj .fit soubor a ke kolům vyber pozici 1 nebo 2.") + " Pak se tady objeví srovnání.</p>"; $("pw_outbox").classList.add("hidden"); return; }
-  if (!S.pwr.hotovo) { S.pwr.hotovo = new Date().toISOString().slice(0, 10); save(); } // den prvního srovnání pozic pro Domů v nové aplikaci (/nova/)
   const rows = POS_DEF.filter(p => G2.has(p.id)).map(p => { const g = G2.get(p.id); return { k: p.id, n: g.n, t: g.t, p: g.p / g.t, hr: g.thr ? g.hr / g.thr : null, cad: g.tc ? g.cad / g.tc : null, cf: S.pwr.comfort[p.id] }; });
   rows.forEach(r => { r.wpb = r.hr ? r.p / r.hr : null; });
-  const b = rows.find(r => r.k === "1") || rows[0];
+  const b = rows.find(r => r.k === "1") || rows[0], plati = r => !!(r.wpb && b.wpb) && pwPlati(r, b);
+  if (!S.pwr.hotovo && rows.some(r => r !== b && plati(r))) { S.pwr.hotovo = new Date().toISOString().slice(0, 10); save(); } // den prvního platného srovnání pro Domů a Výsledky v nové aplikaci (/nova/)
   let h = `<h2>Srovnání pozic</h2><div class="scroll"><table class="wide"><tr><td>Pozice</td><td>Čas</td><td>Ø W</td><td>Ø tep</td><td>W/tep</td><td>Rozdíl W/tep</td><td>Pohodlí</td></tr>`;
-  rows.forEach(r => { const d = (r.wpb && b.wpb) ? (r.wpb / b.wpb - 1) * 100 : null; h += `<tr><td>${esc(posName(r.k))}<small>${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}${r.cad ? ", " + fmt(r.cad, 0) + " ot/min" : ""}</small></td><td>${hms(r.t)}</td><td>${fmt(r.p, 0)}</td><td>${r.hr ? fmt(r.hr, 0) : "–"}</td><td>${r.wpb ? fmt(r.wpb, 2) : "–"}</td><td${d != null && d < -3 ? " class='flag'" : ""}>${r === b ? "reference" : d != null ? sgn(d, 1) + " %" : "–"}</td><td>${r.cf != null ? fmt(r.cf, 0) + "/10" : "–"}</td></tr>`; });
+  rows.forEach(r => { const d = plati(r) ? (r.wpb / b.wpb - 1) * 100 : null; h += `<tr><td>${esc(posName(r.k))}<small>${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}${r.cad ? ", " + fmt(r.cad, 0) + " ot/min" : ""}</small></td><td>${hms(r.t)}</td><td>${fmt(r.p, 0)}</td><td>${r.hr ? fmt(r.hr, 0) : "–"}</td><td>${r.wpb ? fmt(r.wpb, 2) : "–"}</td><td${d != null && d < -3 ? " class='flag'" : ""}>${r === b ? "reference" : d != null ? sgn(d, 1) + " %" : r.wpb && b.wpb ? "neplatí" : "–"}</td><td>${r.cf != null ? fmt(r.cf, 0) + "/10" : "–"}</td></tr>`; });
   h += "</table></div>";
   const notes = [];
-  const ivals = (k, useHr) => I.filter(l => l.label === k && l.p > 0 && (!useHr || l.hr > 0)).map(l => useHr ? l.p / l.hr : l.p);
+  const ivals = k => I.filter(l => l.label === k && l.p > 0 && l.hr > 0).map(l => l.p / l.hr);
   rows.filter(r => r !== b).forEach(r => {
-    const dP = (r.p / b.p - 1) * 100, useHr = !!(r.wpb && b.wpb), t = tTest(ivals(r.k, useHr), ivals(b.k, useHr));
-    if (t) {
-      const base = meanSd(ivals(b.k, useHr)).m, d = t.d / base * 100, hp = t.half / base * 100, what = useHr ? "wattech na tep" : "wattech (bez tepu, platí jen při stejném pocitovém úsilí)";
-      notes.push(t.sig ? `${esc(posName(r.k))}: ${sgn(d, 1)} ± ${fmt(hp, 1)} % ve ${what}. Rozdíl je průkazný, ${d < 0 ? "pozice zřejmě brzdí výkon. Ověř opakovaným testem v jiný den." : "v této pozici šlapeš efektivněji."}`
-        : `${esc(posName(r.k))}: ${sgn(d, 1)} ± ${fmt(hp, 1)} % ve ${what}. Rozdíl není průkazný, je v šumu měření.` + (Math.abs(d) >= 2 ? (t.need <= 8 ? ` Pro jistotu by bylo potřeba asi ${t.need} ${cz(t.need, "interval", "intervaly", "intervalů")} v každé pozici.` : " Na průkazný výsledek by bylo potřeba mnohem víc intervalů, pozice ber jako srovnatelné.") : " Výkon pozice zřejmě neomezuje."));
-    } else if (r.wpb && b.wpb) {
+    const dP = (r.p / b.p - 1) * 100, t = tTest(ivals(r.k), ivals(b.k));
+    if (!r.wpb || !b.wpb) notes.push(`${esc(posName(r.k))}: bez tepu test nepozná, jestli pozice bere výkon. Zopakuj ho se snímačem tepu.`);
+    else if (!plati(r)) notes.push(`${esc(posName(r.k))}: test neplatí, o ${fmt(Math.abs(dP), 1)} % ${dP < 0 ? "méně wattů a nižší" : "víc wattů a vyšší"} tep. Zopakuj ho se stejnými watty v obou pozicích.`);
+    else if (t) {
+      const base = meanSd(ivals(b.k)).m, d = t.d / base * 100, hp = t.half / base * 100;
+      notes.push(t.sig ? `${esc(posName(r.k))}: ${sgn(d, 1)} ± ${fmt(hp, 1)} % ve wattech na tep. Rozdíl je průkazný, ${d < 0 ? "pozice zřejmě brzdí výkon. Ověř opakovaným testem v jiný den." : "v této pozici šlapeš efektivněji."}`
+        : `${esc(posName(r.k))}: ${sgn(d, 1)} ± ${fmt(hp, 1)} % ve wattech na tep. Rozdíl není průkazný, je v šumu měření.` + (Math.abs(d) >= 2 ? (t.need <= 8 ? ` Pro jistotu by bylo potřeba asi ${t.need} ${cz(t.need, "interval", "intervaly", "intervalů")} v každé pozici.` : " Na průkazný výsledek by bylo potřeba mnohem víc intervalů, pozice ber jako srovnatelné.") : " Výkon pozice zřejmě neomezuje."));
+    } else {
       const d = (r.wpb / b.wpb - 1) * 100;
       notes.push(Math.abs(d) <= 3 ? `${esc(posName(r.k))}: rozdíl ${sgn(d, 1)} % ve wattech na tep je v šumu, výkon pozice zřejmě neomezuje.` : d < 0 ? `${esc(posName(r.k))}: o ${fmt(-d, 1)} % méně wattů na tep než reference. Pozice může brzdit výkon, ověř opakováním.` : `${esc(posName(r.k))}: o ${fmt(d, 1)} % více wattů na tep než reference.`);
-    } else notes.push(`${esc(posName(r.k))}: bez tepu srovnáváš jen výkon (${sgn(dP, 1)} % proti referenci). Interval musí být jeden na jednu pozici při stejném pocitovém úsilí.`);
+    }
     if (r.cf != null && b.cf != null && r.cf <= b.cf - 2) notes.push(`${esc(posName(r.k))}: pohodlí je o ${fmt(b.cf - r.cf, 0)} ${cz(Math.round(b.cf - r.cf), "bod", "body", "bodů")} horší než reference, delší časovku v ní můžeš nezvládnout udržet.`);
   });
   if (!rows.some(r => r.k === "1")) notes.push("Chybí pozice 1 (reference), srovnání proto bere jako referenci první dostupnou pozici.");
   const counts = rows.map(r => r.n); if (Math.min.apply(null, counts) < 2) notes.push("Pozice s jediným intervalem je méně spolehlivá. Pořadí 1, 2, 2, 1 dává dva intervaly na pozici.");
   h += `<h3>Je rozdíl skutečný?</h3><p style="margin-top:4px">${notes.join("<br>")}</p><p class="muted">± je 95% nejistota spočítaná z rozptylu jednotlivých intervalů, potřebuješ aspoň 2 intervaly v každé pozici. Tep roste s únavou, teplem a pořadím intervalů, proto dodrž pořadí 1, 2, 2, 1 a závěr potvrď opakovaným testem v jiný den.</p>`;
   $("pw_sum").innerHTML = h;
-  $("pw_out").value = "Testoval jsem výkon ve dvou pozicích na trenažéru (stejné intervaly, stejné pocitové úsilí, pořadí 1, 2, 2, 1).\n\n" +
+  $("pw_out").value = "Testoval jsem výkon ve dvou pozicích na trenažéru (stejné intervaly, stejné watty, pořadí 1, 2, 2, 1).\n\n" +
     POS_DEF.filter(p => G2.has(p.id)).map(p => `- ${p.name}: ${(S.pos[p.id] != null ? S.pos[p.id] : p.desc) || "bez popisu"}`).join("\n") + "\n\nVýsledky:\n" +
     rows.map(r => `- Pozice ${r.k}: ${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}, celkem ${hms(r.t)}, Ø ${fmt(r.p, 0)} W, Ø tep ${r.hr ? fmt(r.hr, 0) : "–"}, ${r.wpb ? fmt(r.wpb, 2) + " W/tep" : "bez tepu"}${r.cad ? ", kadence " + fmt(r.cad, 0) : ""}${r.cf != null ? ", pohodlí " + r.cf + "/10" : ""}`).join("\n") +
     "\n\nVyhodnocení aplikace (95% nejistota z rozptylu intervalů):\n" + notes.map(n => "- " + n.replace(/&[a-z#0-9]+;/g, m => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" }[m] || m))).join("\n") +

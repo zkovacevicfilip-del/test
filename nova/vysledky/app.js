@@ -238,11 +238,11 @@
         <div class="osa-telo"><ul class="zaznamy">${z.join('')}</ul></div>
       </li>`;
     });
-    // Varianty čelní plochy a ručně zadaný test výkonu nemají datum
-    if (D.bezData.varianty || D.bezData.vykon) {
+    // Varianty čelní plochy nemají datum
+    if (D.bezData.varianty) {
       dny.push(`<li class="osa-den">
         <h3 class="osa-datum">Bez data</h3>
-        <div class="osa-telo"><ul class="zaznamy">${D.bezData.varianty ? zaznamVarianty(D) : ''}${D.bezData.vykon ? zaznamVykon() : ''}</ul></div>
+        <div class="osa-telo"><ul class="zaznamy">${zaznamVarianty(D)}</ul></div>
       </li>`);
     }
     return `${NADPIS}

@@ -133,8 +133,7 @@
 
     // Test výkonu a varianty čelní plochy (aero.v1)
     const pwr = aero.pwr || {};
-    const intervaly = Array.isArray(pwr.man) && pwr.man.some((r) => r && r.pos && r.min > 0 && r.p > 0);
-    const vykon = pwr.hotovo || intervaly ? { datum: den(pwr.hotovo) } : null;
+    const vykon = pwr.hotovo ? { datum: den(pwr.hotovo) } : null;
     const areas = Array.isArray(aero.areas) ? aero.areas : [];
     const ref = areas[aero.refIdx] || areas[0];
     const varianty = areas.filter((a) => a && cislo(a.area) && a.area > 0).map((a) => ({
@@ -175,7 +174,7 @@
 
     return {
       pozice: P, vychozi, nejlepsi, refPlocha, mobilita, vykon, varianty, dny, srovnej,
-      bezData: { varianty: varianty.length > 0, vykon: !!vykon && !vykon.datum },
+      bezData: { varianty: varianty.length > 0 },
       prazdne: !P.length && !varianty.length && !vykon,
     };
   }

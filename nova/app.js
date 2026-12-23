@@ -10,7 +10,7 @@
   const MERENI = {
     pozice: { nazev: 'Pozice z videa', akuzativ: 'pozici z videa', doba: 'asi 15 min', potreba: ['trenažér', 'stativ na telefon', 'nářadí na kolo'] },
     plocha: { nazev: 'Čelní plocha', akuzativ: 'čelní plochu', doba: 'asi 15 min', potreba: ['trenažér', 'stativ na telefon', '5 m místa před kolem'] },
-    vykon: { nazev: 'Výkon ve 2 pozicích', akuzativ: 'výkon ve 2 pozicích', doba: 'asi 45 min', potreba: ['chytrý trenažér, nebo trenažér a wattmetr'] },
+    vykon: { nazev: 'Výkon ve 2 pozicích', akuzativ: 'výkon ve 2 pozicích', doba: 'asi 45 min', potreba: ['chytrý trenažér, nebo trenažér a wattmetr', 'snímač tepu'] },
     jizda: { nazev: 'CdA z jízdy', akuzativ: 'CdA z jízdy', doba: '4 až 6 kol venku', potreba: ['wattmetr a snímač rychlosti', 'okruh bez brzdění', 'bezvětří'] },
   };
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
@@ -34,11 +34,10 @@
     const sPohledy = pozice.filter((r) => Array.isArray(r.views) && r.views.some((v) => v && v.view !== 'front'));
     const sPlochou = pozice.filter((r) => (r.area && r.area.m2 > 0) || (r.merit && r.merit.plocha > 0));
     const zJizdy = pozice.filter((r) => r.cda && r.cda.source === 'jízda');
-    const intervaly = Array.isArray(pwr.man) && pwr.man.some((r) => r && r.pos && r.min > 0 && r.p > 0);
     const hotovo = {};
     if (sPohledy.length) hotovo.pozice = posledni(sPohledy.map((r) => r.date));
     if (sPlochou.length || (Array.isArray(aero.areas) && aero.areas.length)) hotovo.plocha = posledni(sPlochou.map((r) => r.date));
-    if (pwr.hotovo || intervaly) hotovo.vykon = den(pwr.hotovo);
+    if (pwr.hotovo) hotovo.vykon = den(pwr.hotovo);
     if (zJizdy.length) hotovo.jizda = posledni(zJizdy.map((r) => r.cda.date));
     return { hotovo, dalsi: PORADI.find((k) => !(k in hotovo)) || null };
   }
@@ -167,7 +166,9 @@
     aktualni = jmeno;
     for (const [k, o] of Object.entries(OBRAZOVKY)) {
       o.main.hidden = k !== jmeno;
-      o.css.media = k === jmeno ? 'all' : 'not all';
+      // Safari při změně atributu media styl načítá znovu a obrazovka problikne bez stylů, načtený list se přepne hned
+      const media = k === jmeno ? 'all' : 'not all';
+      if (o.css.sheet) o.css.sheet.media.mediaText = media; else o.css.media = media;
     }
     pripnuty.hidden = jmeno !== 'kalkulacka';
     for (const b of document.querySelectorAll('nav.lista [data-cil]')) {

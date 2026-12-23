@@ -359,7 +359,7 @@ async function runWidth(browser, base, width) {
     ok(L + "slib 5 W odkazuje na podmínky: výpočet z plochy při 40 km/h, odečet ztráty výkonu, vrácení peněz", zaruka.odkaz &&
       /40 km\/h/.test(zaruka.text) && /Cd = 0\.7/.test(zaruka.text) && /ρ = 1\.16 kg\/m³/.test(zaruka.text) && /97\.5%/.test(zaruka.text) &&
       zaruka.text.includes("counts as " + naSetinu.toFixed(1) + " W") && /more than 3%/.test(zaruka.text) && /minus watts lost/.test(zaruka.text) &&
-      /within 30 days/.test(zaruka.text) && /within 14 days/.test(zaruka.text) && /not a measurement/.test(zaruka.text), naSetinu.toFixed(2) + " W / " + zaruka.text.slice(0, 80));
+      /within 30 days/.test(zaruka.text) && /within 14 days/.test(zaruka.text) && /same watts in both positions \(within 2%\)/.test(zaruka.text) && /at a lower heart rate can just be easier riding, so that test doesn't count/.test(zaruka.text) && /not a measurement/.test(zaruka.text), naSetinu.toFixed(2) + " W / " + zaruka.text.slice(0, 80));
     ok(L + "uvádí, kdo e-mail sbírá a kde je uložený", /Filip Kovačević/.test(info.text) && /Kit \(Kit, Inc\., USA\)/.test(info.text) && info.zasady);
     ok(L + "formulář posílá jen e-mail do Kitu", /^https:\/\/app\.kit\.com\/forms\/(\d+|KIT_FORM_ID)\/subscriptions$/.test(info.action) && info.method === "post" && info.type === "email" && info.name === "email_address" && info.required, JSON.stringify(info));
     ok(L + "žádný kód ani styl přímo v HTML", info.inline === 0, "nalezeno: " + info.inline);
@@ -454,6 +454,18 @@ async function runWidth(browser, base, width) {
       radku: document.querySelectorAll("#pw_sum tr").length - 1, text: document.getElementById("pw_out").value, ulozeno: JSON.parse(localStorage.getItem("aero.v1")).pwr.man.length }));
     ok(T + "výkon v pozici: 2 pozice, pořadí 1, 2, 2, 1, starší data s pozicí 3 se nesmažou a do srovnání nejdou",
       pw.karet === 2 && pw.volby === ",1,2" && pw.radku === 2 && pw.text.includes("1, 2, 2, 1") && !pw.text.toLowerCase().includes("pozice 3") && pw.ulozeno === 5, JSON.stringify(Object.assign(pw, { text: pw.text.slice(0, 60) })));
+    // Test platí jen se stejnými watty (autor 23. 12. 2026): schválně slabší šlapání (nižší watty i tep) neprojde ani jako hotové měření
+    const porovnej = async (p2, hr2) => {
+      await page.evaluate(([p2, hr2]) => localStorage.setItem("aero.v1", JSON.stringify({ areas: [], pwr: { src: "man", comfort: {}, man: [["1", 250, 160], ["2", p2, hr2], ["2", p2, hr2 && hr2 + 1], ["1", 250, 161]].map(([pos, p, hr]) => ({ pos, min: 8, p, hr, cad: 90 })) } })), [p2, hr2]);
+      await page.reload({ waitUntil: "load" });
+      await page.locator("#pw_sum table").waitFor();
+      return page.evaluate(() => ({ rozdil: document.querySelector("#pw_sum tr:last-child td:nth-child(6)").textContent, veta: document.querySelector("#pw_sum h3 + p").textContent, hotovo: !!JSON.parse(localStorage.getItem("aero.v1")).pwr.hotovo }));
+    };
+    const slabsi = await porovnej(225, 150), ztrata = await porovnej(225, 160), drzi = await porovnej(245, 168), bezTepu = await porovnej(250, null);
+    ok(T + "výkon v pozici: o 10 % méně wattů i nižší tep je neplatný test a měření není hotové", slabsi.rozdil === "neplatí" && /test neplatí, o 10,0 % méně wattů a nižší tep/.test(slabsi.veta) && !slabsi.hotovo, JSON.stringify(slabsi));
+    ok(T + "výkon v pozici: méně wattů při stejném tepu je skutečná ztráta", ztrata.rozdil === "−10,0 %" && /brzdí výkon/.test(ztrata.veta) && ztrata.hotovo, JSON.stringify(ztrata));
+    ok(T + "výkon v pozici: stejné watty (do 2 %) s vyšším tepem se počítají", drzi.rozdil === "−6,7 %" && drzi.hotovo, JSON.stringify(drzi));
+    ok(T + "výkon v pozici: bez tepu test nic netvrdí", bezTepu.rozdil === "–" && /bez tepu test nepozná/.test(bezTepu.veta) && !bezTepu.hotovo, JSON.stringify(bezTepu));
     await page.evaluate(() => localStorage.removeItem("aero.v1"));
     await page.goto(base + "/#aero-area", { waitUntil: "load" });
     await page.locator("#a-area").waitFor();
@@ -629,6 +641,9 @@ async function runWidth(browser, base, width) {
       if (s.bg !== "rgb(255, 255, 255)" || s.text !== "rgb(23, 25, 27)" || !/^\/icons\/wattcounts-na-svetlem\.svg/.test(s.loga)) vady.push(cil + " " + JSON.stringify(s));
     }
     ok(T + "více: světlý režim platí na všech obrazovkách i po novém načtení", vady.length === 0, vady.join(" | "));
+    // Safari styly při změně atributu media načítalo znovu: obrazovka musí mít styly hned po klepnutí, ne až za chvíli
+    const bezStylu = await page.evaluate(() => ["domu", "vysledky", "merit", "kalkulacka", "vice"].filter(c => { document.querySelector(`nav.lista [data-cil="${c}"]`).click(); return getComputedStyle(document.body).backgroundColor === "rgba(0, 0, 0, 0)"; }));
+    ok(T + "nová aplikace: po klepnutí v liště má obrazovka styly hned", bezStylu.length === 0, bezStylu.join());
     ok(T + "více: barva lišty prohlížeče se mění s režimem", (await page.locator('meta[name="theme-color"]').getAttribute("content")).toUpperCase() === "#FFFFFF");
     // každá barva z CSS obrazovek má světlou hodnotu; výjimky jsou v obou režimech stejné
     const tokeny = css => Object.fromEntries([...css.matchAll(/^\s*(--[\w-]+):\s*(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\));/gm)].map(m => [m[1], m[2]]));
