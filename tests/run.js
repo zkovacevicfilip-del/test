@@ -422,7 +422,7 @@ async function runWidth(browser, base, width) {
     ok(T + "nová aplikace: záhlaví s Profilem v kroužku vlevo (aspoň 44 px) a logem vpravo", z.ok, JSON.stringify(z));
     ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů", z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista);
     const prazdna = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent }));
-    ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z fotek", prazdna.n === "20" && /^Pozice z fotek/.test(prazdna.ted), JSON.stringify(prazdna));
+    ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z videa", prazdna.n === "20" && /^Pozice z videa/.test(prazdna.ted), JSON.stringify(prazdna));
     // Pokyn autora 22. 12. 2026: v aplikaci jen nezbytný text (před zkrácením měla Domů pro nového jezdce 110 slov, na šířku 115)
     const slov = () => page.evaluate(() => [...document.querySelectorAll("main:not([hidden])")].map(m => m.innerText).join(" ").split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length);
     const slovDomu = await slov();
@@ -437,10 +437,7 @@ async function runWidth(browser, base, width) {
       pod: [...document.querySelectorAll(".zastavka.je-hotovo:not(.je-start) .zastavka-pod")].map(e => e.textContent) }));
     ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 60 %, u pozice datum měření a další je test výkonu",
       po.n === "60" && /^Výkon ve 2 pozicích/.test(po.ted) && po.pod[0] === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
-    await page.locator("#fab").click();
-    const hlavni = page.locator("#panel .tlacitko-hlavni");
-    ok(T + "nová aplikace: Měřit nabídne doporučené měření a vede do současného měření", await page.locator("#panel").isVisible() && await hlavni.getAttribute("href") === "/#aero-pow" && await hlavni.innerText() === "Začít" && /Výkon ve 2 pozicích/.test(await page.locator("#doporucene-nadpis").innerText()));
-    await page.locator("#panel-zavrit").click();
+    ok(T + "nová aplikace: test výkonu zatím otevře současná aplikace jedním tlačítkem Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "/#aero-pow");
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
     // Měření a úpravu pozic zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
@@ -493,12 +490,11 @@ async function runWidth(browser, base, width) {
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "kalkulačka: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
     await page.locator("#fab").click();
-    await page.waitForURL(/\/nova\/$/);
-    await page.locator("#panel").waitFor();
-    ok(T + "kalkulačka: Měřit otevře na Domů panel s měřením, bez načítání", await page.locator("#panel").isVisible() && await page.evaluate(() => window.__bezNacteni === true && !document.getElementById("obsah").hidden));
+    await page.waitForURL(/\/nova\/#merit$/);
+    ok(T + "kalkulačka: Měřit se otevře bez načítání", await page.locator("#obsah-merit h1").innerText() === "Měřit" && await page.evaluate(() => window.__bezNacteni === true));
     await page.goBack();
     await page.waitForURL(/\/nova\/#kalkulacka$/);
-    ok(T + "kalkulačka: Zpět vrátí Kalkulačku a zavře panel", await page.evaluate(() => !document.getElementById("obsah-kalkulacka").hidden && !document.getElementById("panel").open && window.__bezNacteni === true));
+    ok(T + "kalkulačka: Zpět vrátí Kalkulačku", await page.evaluate(() => !document.getElementById("obsah-kalkulacka").hidden && document.getElementById("obsah-merit").hidden && window.__bezNacteni === true));
   });
 
   await step("nová aplikace: výsledky", async () => {
@@ -542,8 +538,8 @@ async function runWidth(browser, base, width) {
     await page.evaluate(() => localStorage.removeItem("aero.pos.v1"));
     await page.locator('nav.lista [data-cil="domu"]').click();
     await page.locator('nav.lista [data-cil="vysledky"]').click();
-    ok(T + "výsledky: nový jezdec vidí jen, že nic nezměřil, a tlačítko na pozici z fotek",
-      await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "/");
+    ok(T + "výsledky: nový jezdec vidí jen, že nic nezměřil, a tlačítko do Měřit",
+      await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "#merit");
   });
 
   // ----- 7. chyby za celý průchod -----

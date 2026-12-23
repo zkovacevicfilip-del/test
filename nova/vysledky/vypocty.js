@@ -93,6 +93,8 @@
       } else p.cdaJinak = { hodnota: c.value, zdroj: c.source === 'plocha' ? 'z varianty čelní plochy' : 'zadané ručně' };
     }
     const m = r.mobility || {};
+    // Z obrazovky Měřit (../merit/): komfort, úhly z boku { koleno, rameno, kycel, predlokti }, nebo čelní plocha proti pozici 1 téhož měření
+    if (r.merit && typeof r.merit === 'object') p.merit = { komfort: r.merit.komfort, uhly: r.merit.uhly || null, plocha: r.merit.plocha };
     if (cislo(m.m1) || cislo(m.m2)) p.mob = { kycel: cislo(m.m1) && m.m1 < 180 ? m.m1 : null, rameno: cislo(m.m2) && m.m2 > 0 ? m.m2 : null };
     return p;
   }
@@ -178,5 +180,5 @@
     };
   }
 
-  koren.wattifVysledky = { LIMIT, data };
+  koren.wattifVysledky = { LIMIT, data, tTest };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -19,7 +19,6 @@
   --data-2: #36C5F0;
   --draha: #3A3C3D;
   --lista: rgba(41, 43, 44, 0.92);
-  --zastin: rgba(9, 10, 11, 0.66);
   --stin: rgba(0, 0, 0, 0.5);
   --stin-maly: rgba(0, 0, 0, 0.28);
   --akcent-zare: rgba(139, 61, 255, 0.34);
@@ -208,8 +207,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 @media (hover: hover) {
   .polozka:hover { color: var(--text); }
-  .jine:hover { background: var(--plocha-2); }
-  .panel-zavrit:hover { border-color: var(--text); }
+  .zastavka-odkaz:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 /* ---------- Hlášení nad lištou ---------- */
@@ -225,55 +223,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .hlaseni.je-videt { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .hlaseni:empty { display: none; }
 
-/* ---------- Panel Měřit ---------- */
-.panel {
-  margin: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh;
-  padding: 0 var(--odsazeni) calc(20px + env(safe-area-inset-bottom));
-  border: 0; border-radius: 24px 24px 0 0;
-  background: var(--plocha); color: var(--text);
-  overflow-y: auto; overscroll-behavior: contain;
-  box-shadow: 0 -12px 40px var(--stin);
-}
-.panel[open] { animation: vyjezd 0.32s var(--ease) both; }
-@keyframes vyjezd { from { opacity: 0; transform: translateY(24px) scale(0.97); } to { opacity: 1; transform: none; } }
-.panel::backdrop { background: var(--zastin); }
-.panel-hlava {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 16px 0 12px; background: var(--plocha);
-}
-.panel-nadpis { margin: 0; font-family: var(--pismo-display); font-size: 22px; line-height: 1.15; }
-.panel-zavrit {
-  min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid var(--linka-2); background: transparent; color: var(--text); font-size: 14px; font-weight: 600;
-}
-.doporucene {
-  padding: 16px; border-radius: 12px; background: var(--plocha-2); border: 1px solid var(--linka-2);
-}
-.doporucene p { margin: 0 0 10px; color: var(--text-2); }
-.doporucene-nadpis { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
-.doporucene-maly { color: var(--text) !important; font-size: 14px; font-weight: 600; margin-bottom: 8px !important; }
-.doporucene .potreba { margin-bottom: 16px; }
+/* ---------- Začít měření, které zatím otevírá současná aplikace ---------- */
+.zastavka-odkaz { color: inherit; text-decoration: none; }
+.zastavka-odkaz::before { content: ""; position: absolute; inset: -4px 0 auto; height: 48px; } /* celý řádek zastávky je dotykový cíl */
 .tlacitko-hlavni {
   width: 100%; min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px;
   background: var(--akcent); color: var(--na-akcentu); font-size: 17px; font-weight: 700;
   transition: transform 0.15s var(--ease);
 }
 .tlacitko-hlavni:active { transform: scale(0.97); }
-/* Měření otevírá současná aplikace, proto odkazy, které vypadají jako tlačítka */
-a.tlacitko-hlavni, a.jine { text-decoration: none; box-sizing: border-box; }
-a.tlacitko-hlavni { display: flex; align-items: center; justify-content: center; }
-.jine-nadpis { margin: 24px 0 8px; font-size: 15px; font-weight: 600; color: var(--text-2); }
-.jine-seznam { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.jine {
-  width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; text-align: left;
-  padding: 10px 12px 10px 16px; border-radius: 12px; border: 1px solid var(--linka); background: transparent; color: var(--text);
-  transition: transform 0.15s var(--ease), background-color 0.2s ease;
-}
-.jine:active { transform: scale(0.97); }
-.jine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.jine-nazev { font-weight: 600; }
-.jine-doba { color: var(--text-2); font-size: 13px; white-space: nowrap; }
-.jine .ikona { width: 18px; height: 18px; color: var(--tlumeny); }
+a.tlacitko-hlavni { display: flex; align-items: center; justify-content: center; margin-top: 16px; text-decoration: none; }
 
 /* ---------- Tablet a počítač ---------- */
 @media (min-width: 700px) {
@@ -285,7 +244,6 @@ a.tlacitko-hlavni { display: flex; align-items: center; justify-content: center;
   }
   .obsah { padding-bottom: calc(var(--lista-vyska) + var(--fab-vysunuti) + var(--fab-prstenec) + 30px); }
   .hlaseni { bottom: calc(var(--lista-vyska) + var(--fab-vysunuti) + 34px); }
-  .panel { margin: auto; max-width: 560px; border-radius: 24px; padding-bottom: 24px; }
 }
 @media (min-width: 900px) {
   /* Trasa vodorovně, detail pod ní */

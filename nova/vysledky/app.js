@@ -147,6 +147,19 @@
     </li>`;
   }
 
+  /** Pozice z obrazovky Měřit: stejná čísla, jaká ukázal výsledek měření. */
+  function zaznamMerit(p) {
+    const { komfort, uhly, plocha } = p.merit;
+    return `<li class="zaznam">
+      <h4 class="zaznam-nadpis"><span class="zaznam-typ">${uhly ? 'Pozice z videa' : 'Čelní plocha'}</span>${p.nazev}</h4>
+      <ul class="hodnoty">
+        ${uhly ? [['Koleno', 'koleno'], ['Rameno', 'rameno'], ['Kyčel', 'kycel'], ['Předloktí', 'predlokti']].map(([n, k]) => hodnota(n, stup(uhly[k]))).join('') : ''}
+        ${cislo(plocha) ? hodnota('Plocha', `${fmt(plocha * 100, 0)}${NB}%`) : ''}
+        ${cislo(komfort) ? hodnota('Komfort', `${fmt(komfort, 0)} z${NB}10`) : ''}
+      </ul>
+    </li>`;
+  }
+
   function zaznamMobilita(D) {
     const mb = D.mobilita, k = mb.kycel, r = mb.rameno;
     const nadpis = k && cislo(k.rezerva) ? (k.rezerva >= 0 ? `Trup můžeš snížit až o ${Math.round(k.rezerva)}°` : `Trup zvedni aspoň o ${Math.ceil(-k.rezerva)}°`) : 'Testy mobility';
@@ -214,7 +227,7 @@
     const dny = D.dny.map((den) => {
       const z = [];
       for (const zaz of den.zaznamy) {
-        if (zaz.typ === 'pozice') for (const p of zaz.pozice) z.push(zaznamPozice(D, p));
+        if (zaz.typ === 'pozice') for (const p of zaz.pozice) z.push(p.merit && !p.cdaJinak ? zaznamMerit(p) : zaznamPozice(D, p));
         if (zaz.typ === 'plocha') z.push(zaznamPlocha(D, zaz.pozice));
         if (zaz.typ === 'vykon') z.push(zaznamVykon());
         if (zaz.typ === 'jizda') z.push(zaznamJizda(D, zaz.pozice));

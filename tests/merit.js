@@ -1,0 +1,340 @@
+// Testy obrazovky Měřit v nové aplikaci (nova/merit/). Spuštění: node tests/merit.js (součást npm test), ENGINE=webkit pro Safari.
+// 1) Výpočet: spočítaný jezdec se známými úhly, plocha známé velikosti, posunutý telefon, porovnání pozic.
+// 2) Průchod na 412 a 1000 px s náhradní kamerou: body jezdce dodá test, čas běží desetkrát rychleji.
+// 3) Skutečný modul kamery: rozpoznání těla se načte z vlastní adresy a v Chromiu i falešná kamera prohlížeče.
+// Že úhly sedí na skutečném jezdci, tenhle test neví.
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const ROOT = path.join(__dirname, "..");
+const ENGINE = process.env.ENGINE || "chromium";
+const LIMIT_MS = 110000;
+
+let passed = 0, failed = 0;
+function ok(label, cond, detail) {
+  if (cond) { passed++; console.log("✓ " + label); }
+  else { failed++; console.log("✗ " + label + (detail ? " → " + detail : "")); }
+}
+
+// ---------- 1) výpočet ----------
+for (const f of ["kalkulacka/vypocet", "vysledky/vypocty", "merit/prevod", "merit/vyber", "merit/mereni"]) require(path.join(ROOT, "nova", f + ".js"));
+const M = globalThis.wattifMereni;
+const RAD = Math.PI / 180;
+/** Jezdec z boku (otočený doprava) se známou výškou sedla. Vrátí { snimky, koleno, rameno, kycel }, úhly spočítané jinak než v aplikaci:
+    koleno z kosinové věty z rozpětí kyčel–kotník, kyčel a rameno ze směrů, které se tu zadají. */
+function jezdec({ sedlo = 700, trup = 15, paze = 80, predlokti = 5, sum = 0, otacek = 14, n = 150, px = 0.55, y0 = 700 } = {}) {
+  const stehno = 440, lytko = 430, klika = 172, pata = 60; // mm
+  const kycel = { x: -sedlo * Math.cos(76 * RAD), y: sedlo * Math.sin(76 * RAD) };
+  const rameno = { x: kycel.x + 480 * Math.cos(trup * RAD), y: kycel.y + 480 * Math.sin(trup * RAD) };
+  const sm = (180 + trup + paze) * RAD, loket = { x: rameno.x + 300 * Math.cos(sm), y: rameno.y + 300 * Math.sin(sm) };
+  const zap = { x: loket.x + 250 * Math.cos(predlokti * RAD), y: loket.y + 250 * Math.sin(predlokti * RAD) };
+  let seme = 1; const nahoda = () => (seme = seme * 16807 % 2147483647) / 2147483647 - 0.5;
+  const bod = (p, v = 0.99) => ({ x: 400 + p.x * px + sum * nahoda(), y: y0 - p.y * px + sum * nahoda(), v });
+  let koleno = 0;
+  const snimky = Array.from({ length: n }, (_, i) => {
+    const f = i / n * otacek * 2 * Math.PI, pedal = { x: klika * Math.cos(f), y: klika * Math.sin(f) };
+    // chodidlo vodorovně: špička nad pedálem o kousek vpředu, kotník nad patou
+    const spicka = { x: pedal.x + 0.2 * 200, y: pedal.y }, paticka = { x: spicka.x - 200, y: pedal.y }, kotnik = { x: paticka.x + 30, y: pedal.y + pata };
+    const d = Math.hypot(kotnik.x - kycel.x, kotnik.y - kycel.y), a = Math.acos((stehno ** 2 + d ** 2 - lytko ** 2) / (2 * stehno * d));
+    const s = Math.atan2(kotnik.y - kycel.y, kotnik.x - kycel.x) + a, kol = { x: kycel.x + stehno * Math.cos(s), y: kycel.y + stehno * Math.sin(s) };
+    koleno = Math.max(koleno, Math.acos((stehno ** 2 + lytko ** 2 - d ** 2) / (2 * stehno * lytko)) / RAD);
+    const b = Array.from({ length: 33 }, () => bod({ x: rameno.x, y: rameno.y + 150 }, 0.3));
+    for (const [j, p] of [[12, rameno], [14, loket], [16, zap], [24, kycel], [26, kol], [28, kotnik], [30, paticka], [32, spicka]]) b[j] = bod(p);
+    return { t: i / n * 10, b };
+  });
+  return { snimky, koleno, rameno: paze, kycel: 180 - 76 - trup + 0, predlokti };
+}
+const blizko = (a, b, t) => Math.abs(a - b) <= t;
+{
+  const j = jezdec({ sum: 3 }), m = M.zBoku(j.snimky), u = m && m.uhly;
+  // kyčel: úhel mezi směrem ke středu klik (76° pod vodorovnou) a trupem
+  const kycel = 180 - (180 - 76) + j.kycel - j.kycel + 15;
+  ok("výpočet: úhly z boku souhlasí se zadaným jezdcem do 1°, měří se strana u telefonu", m && m.strana === "right" && blizko(u.koleno, j.koleno, 1) && blizko(u.rameno, 80, 1) && blizko(u.predlokti, 5, 1) && blizko(u.kycel, kycel, 1),
+    JSON.stringify(u) + " čekáno koleno " + j.koleno.toFixed(1) + ", kyčel " + kycel);
+  ok("výpočet: délka nohy v mm z kruhu klik (870 mm) do 2 %", m && blizko(m.noha.stehno + m.noha.lytko, 870, 17), m && JSON.stringify(m.noha));
+  const dolu = jezdec({ sedlo: 690 }), nahoru = jezdec({ sedlo: 700 }), a = M.zBoku(dolu.snimky).uhly.koleno, b = M.zBoku(nahoru.snimky).uhly.koleno;
+  ok("výpočet: sedlo o 10 mm výš pozná jako stejnou změnu kolena, jakou dá kosinová věta", blizko(b - a, nahoru.koleno - dolu.koleno, 0.3), (b - a).toFixed(2) + " čekáno " + (nahoru.koleno - dolu.koleno).toFixed(2));
+  ok("výpočet: pomalý telefon se třemi snímky za sekundu stačí", blizko(M.zBoku(jezdec({ n: 32, sum: 3 }).snimky).uhly.koleno, j.koleno, 2));
+  ok("výpočet: kdo nešlape nebo není vidět, nedostane čísla", M.zBoku([]) === null && M.zBoku(jezdec({ otacek: 0 }).snimky) === null && M.zBoku(jezdec({ otacek: 0.4 }).snimky) === null && M.zBoku(jezdec().snimky.slice(0, 12)) === null);
+  ok("výpočet: posun sedla je po 5 mm, nejvýš 15, a zmenšuje se, když je koleno skoro v pásmu",
+    [139, 142, 144, 157, 130].map(k => M.sedloMm({ uhly: { koleno: k }, noha: { stehno: 440, lytko: 430 } })).join() === "15,10,5,5,15" && M.sedloMm({ plocha: 1 }) === 5,
+    [139, 142, 144, 157, 130].map(k => M.sedloMm({ uhly: { koleno: k }, noha: { stehno: 440, lytko: 430 } })).join());
+}
+/** Snímek zepředu: strukturované pozadí a jezdec jako obdélník w × h (px), RGBA. jas = kamera zesvětlila, dx = posun telefonu. */
+function obraz({ w = 0, h = 0, jas = 1, dx = 0 } = {}, W = 360, H = 480) {
+  const d = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, telo = Math.abs(x - W / 2) < w / 2 && y >= 100 && y < 100 + h, q = x + dx;
+    const p = 90 + 40 * Math.sin(q / 9) * Math.cos(y / 13) + (q * 7919 + y * 104729) % 7;
+    d[i] = (telo ? 30 : p) * jas; d[i + 1] = (telo ? 40 : p) * jas; d[i + 2] = (telo ? 200 : p) * jas; d[i + 3] = 255;
+  }
+  return d;
+}
+function zepredu(o, pozadi = obraz(), loktySirka = 60) {
+  const b = Array.from({ length: 33 }, (_, i) => ({ x: 180, y: 120 + i * 8, v: 0.9 }));
+  Object.assign(b[11], { x: 210, y: 160 }); Object.assign(b[12], { x: 150, y: 160 }); Object.assign(b[13], { x: 180 + loktySirka / 2, y: 220 }); Object.assign(b[14], { x: 180 - loktySirka / 2, y: 220 });
+  const obrys = M.obrys(pozadi, obraz(o), 360, 480);
+  return M.zepredu(Array.from({ length: 20 }, (_, i) => ({ t: i / 2, b, obrys })));
+}
+{
+  const a = zepredu({ w: 100, h: 280 }), s = zepredu({ w: 100, h: 280, jas: 1.15 }), u = zepredu({ w: 90, h: 280 });
+  ok("výpočet: plocha je počet bodů jezdce (100 × 280 px) do 2 %, i když kamera během jízdy zesvětlí", blizko(a.plocha * 4, 28000, 560) && blizko(s.plocha * 4, 28000, 560), a.plocha * 4 + ", " + s.plocha * 4);
+  ok("výpočet: o 10 % užší jezdec má o 10 % menší plochu", blizko(u.plocha / a.plocha, 0.9, 0.01), String(u.plocha / a.plocha));
+  ok("výpočet: jezdec na kole už na prvním snímku, otočený telefon a prázdný záběr se poznají",
+    zepredu({ w: 100, h: 280 }, obraz({ w: 100, h: 280 })).chyba === "kolo" && zepredu({ w: 100, h: 280, dx: 40 }).chyba === "pohnul" && M.zepredu([]).chyba === "nevidim");
+  const sede = o => { const d = obraz(o, 160, 200); return Float32Array.from({ length: 160 * 200 }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]); };
+  ok("výpočet: posun telefonu o 3 body z 160 pozná, změnu světla ne", M.pohnul(sede({}), sede({ dx: 3 }), 160, 200) && !M.pohnul(sede({}), sede({ jas: 1.2 }), 160, 200) && !M.pohnul(sede({}), sede({}), 160, 200));
+}
+{
+  const m = (k, r = 0.3) => ({ uhly: { koleno: k }, vzorky: { koleno: [k - r, k, k + r, k, k] } }), l = p => ({ vzorky: { lokty: [p, p * 1.002, p * 0.998, p, p] } });
+  const P = (n, a, b, k = [6, 6]) => M.porovnej(n, [a, b], k), kol = { co: "koleno" }, lok = { co: "lokty" };
+  ok("výpočet: lepší, horší a nejistá pozice", [P(kol, m(139), m(146)), P(kol, m(150), m(160)), P(kol, m(139), m(140)), P(kol, m(139, 8), m(146, 8)), P(kol, m(146), m(150)), P(lok, l(1000), l(950)), P(lok, l(1000), l(1050)), P(lok, l(1000), l(990))].join() === "lepsi,horsi,nejiste,nejiste,nejiste,lepsi,horsi,nejiste",
+    [P(kol, m(139), m(146)), P(kol, m(150), m(160)), P(kol, m(139), m(140)), P(kol, m(139, 8), m(146, 8)), P(kol, m(146), m(150)), P(lok, l(1000), l(950)), P(lok, l(1000), l(1050)), P(lok, l(1000), l(990))].join());
+  ok("výpočet: nižší komfort rozhodne vždy, u změny kvůli potíži rozhoduje jen komfort", P(kol, m(139), m(146), [7, 5]) === "nepohodlna" && P({ potiz: "krk" }, m(139), m(146), [5, 7]) === "pohodlna" && P({ potiz: "krk" }, m(139), m(146), [5, 5]) === "stejna");
+}
+
+// ---------- 2) a 3) prohlížeč ----------
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".webm": "video/webm", ".webmanifest": "application/manifest+json", ".json": "application/json" };
+const startServer = () => new Promise(resolve => {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]);
+    if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, p);
+    if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
+    fs.createReadStream(f).pipe(res);
+  });
+  server.listen(0, "127.0.0.1", () => resolve(server));
+});
+
+/** Náhradní kamera: obraz kreslí a body dodává test (window.__kamera). Čas běží 10× rychleji. */
+function nahradni() {
+  const ted = performance.now.bind(performance); performance.now = () => ted() * 10;
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = 480; c.height = 640;
+  const s = window.__kamera = { zapnuto: 0, zhasnuto: 0, pipnuti: 0, chyba: null, model: true, vidim: true, posun: 0, lokty: 1.2, sirka: 160, snimky: [], jede: 0 };
+  Object.assign(window.wattifKamera, {
+    nacti: async () => { await s.cekat; if (!s.model) throw new Error("síť"); },
+    zapni: async video => { if (s.chyba) throw new DOMException("", s.chyba); s.zapnuto++; Object.defineProperty(video, "currentTime", { configurable: true, get: () => performance.now() }); return true; },
+    zhasni: () => { s.zhasnuto++; },
+    pip: krat => { if (krat) s.pipnuti += krat; if (krat === 1) s.jede = performance.now(); if (krat === 2) s.jede = 0; },
+    snimek: () => {
+      g.fillStyle = "#808488"; g.fillRect(0, 0, 480, 640);
+      for (let i = 0; i < 40; i++) { g.fillStyle = `rgb(${60 + i * 4},${90 + i * 2},90)`; g.fillRect((i * 97) % 480 + s.posun, (i * 61) % 640, 34, 22); }
+      if (s.jede && s.front) { g.fillStyle = "#2030e0"; g.fillRect(240 - s.sirka / 2, 130, s.sirka, 400); }
+      return { platno: c, sirka: 480, vyska: 640 };
+    },
+    body: () => {
+      if (!s.vidim) return null;
+      if (!s.front) { const t = (performance.now() - s.jede) / 1e4; return s.snimky[Math.min(s.snimky.length - 1, Math.floor(t * s.snimky.length))].b; }
+      const b = Array.from({ length: 33 }, (_, i) => ({ x: 240, y: 150 + i * 11, v: 0.9 }));
+      b[11].x = 290; b[12].x = 190; b[13].x = 240 + 50 * s.lokty; b[14].x = 240 - 50 * s.lokty;
+      return b;
+    },
+  });
+}
+
+async function pruchod(browser, base, sirka, vyska) {
+  const T = "[" + sirka + " px] ", problems = [], foreign = [];
+  const context = await browser.newContext({ viewport: { width: sirka, height: vyska }, locale: "cs-CZ" });
+  context.setDefaultTimeout(8000);
+  await context.route(u => u.protocol.startsWith("http") && !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
+  await context.exposeBinding("__cspReport", (src, text) => { problems.push("CSP: " + text); });
+  await context.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__cspReport(e.violatedDirective + " blokuje " + e.blockedURI)));
+  const page = await context.newPage();
+  page.on("console", m => { if (m.type() === "error") problems.push("konzole: " + m.text()); });
+  page.on("pageerror", e => problems.push("chyba skriptu: " + e.message));
+  page.on("response", r => { if (r.status() >= 400) problems.push(r.status() + " " + r.url()); });
+  const krok = async (label, fn) => { try { await fn(); } catch (e) { ok(T + label, false, String(e && e.message || e).split("\n")[0]); } };
+  const faze = async () => (await page.locator("#obsah-merit .faze").innerText()).replace(/\u00a0/g, " ");
+  const cekej = text => page.waitForFunction(t => (document.querySelector("#obsah-merit .faze") || {}).textContent === t, text);
+  const hlavni = "#obsah-merit .krok > .tlacitko:last-child, #obsah-merit .krok > .tlacitko-hlavni:last-child";
+  const kamera = o => page.evaluate(o => Object.assign(window.__kamera, o), o);
+  const kroky = [], stupne = s => (s.match(/\d+(?=°)/g) || []).map(Number);
+  // Pokyn autora 22. 12. 2026: nejvýš 40 slov, jedno hlavní tlačítko a to je vidět bez posouvání
+  const obrazovka = async nazev => {
+    const o = await page.evaluate(sel => {
+      const m = document.getElementById("obsah-merit"), t = [...m.querySelectorAll(sel)], r = t[0] && t[0].getBoundingClientRect();
+      const lista = document.querySelector(".lista"), dno = lista.hidden ? innerHeight : lista.getBoundingClientRect().top;
+      const male = [...m.querySelectorAll("button, textarea, input")].filter(b => { const k = (b.closest("label") || b).getBoundingClientRect(); return k.width < 44 || k.height < 44; }).map(b => b.textContent || b.id);
+      return { slov: m.innerText.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length, tlacitek: t.length, vidět: !!r && r.top >= 0 && r.bottom <= dno + 1, siroka: document.documentElement.scrollWidth > innerWidth, male };
+    }, hlavni.replace(/#obsah-merit /g, ""));
+    if (o.slov > 40 || o.tlacitek !== 1 || !o.vidět || o.siroka || o.male.length) kroky.push(nazev + " " + JSON.stringify(o));
+  };
+  const natoc = async () => { await page.waitForFunction(() => { const t = document.querySelector('[data-akce="natocit"]'); return t && !t.disabled; }); await page.click('[data-akce="natocit"]'); };
+  const otevri = async (misto, o = {}) => {
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.evaluate(nahradni);
+    await kamera(o);
+    await page.click("#fab");
+    await page.click(`[data-misto="${misto}"]`);
+    await page.click('[data-akce="stoji"]');
+  };
+
+  await krok("souhlas s Podmínkami", async () => {
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.evaluate(() => { window.__bezNacteni = true; });
+    await page.click("#fab");
+    await page.waitForURL(/\/nova\/#merit$/);
+    ok(T + "Měřit se otevře z lišty bez načítání a před prvním měřením chce souhlas s Podmínkami", await page.evaluate(() => window.__bezNacteni === true) && await faze() === "Než začneš" && await page.isDisabled('[data-akce="souhlasim"]'));
+    await page.check("#souhlas");
+    await page.click('[data-akce="souhlasim"]');
+    const s = await page.evaluate(() => [JSON.parse(localStorage.getItem("aero.terms")).v, window.AERO_TERMS_VER]);
+    ok(T + "souhlas se uloží stejně jako v současné aplikaci a příště se neukáže", s[0] === s[1] && !!s[1] && await faze() === "Kam dáš telefon?", JSON.stringify(s));
+  });
+
+  const nizko = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }), vys = jezdec({ sedlo: 722, sum: 2, y0: 560, px: 0.42 });
+  const text = "Nic <i>zvláštního</i>";
+  await krok("z boku", async () => {
+    await otevri("bok", { snimky: nizko.snimky });
+    await page.waitForFunction(() => { const t = document.querySelector('[data-akce="natocit"]'); return t && !t.disabled; });
+    await obrazovka("pozice 1");
+    ok(T + "z boku: hledáček s kamerou, telefon už nehýbat, lišta schovaná", await page.locator("#obsah-merit .hledacek video").isVisible() && /Telefon už nehýbej/.test(await page.innerText("#obsah-merit")) && await page.locator(".lista").isHidden());
+    await page.click('[data-akce="vic"]');
+    ok(T + "z boku: čas na nasednutí jde změnit a zůstane v telefonu", (await page.innerText("#nasednuti")).startsWith("15") && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.merit")).nasednuti) === 15);
+    await page.click('[data-akce="min"]');
+    await natoc();
+    await page.locator(".odpocet").waitFor();
+    await page.click('[data-akce="zrusit"]');
+    ok(T + "z boku: Zrušit zastaví odpočet a zůstane u pozice 1", await faze() === "Pozice 1" && await page.locator(".odpocet").count() === 0);
+    await natoc();
+    await cekej("Jak pohodlné to bylo?");
+    ok(T + "z boku: pípne jednou na začátku šlapání a dvakrát na konci, pak kamera zhasne", await page.evaluate(() => window.__kamera.pipnuti === 3 && window.__kamera.zhasnuto > 0));
+    await page.click('[data-komfort="7"]');
+    await obrazovka("komfort");
+    await page.fill("#potiz", text);
+    await page.click('[data-akce="dal"]');
+    const proc = await page.innerText("#obsah-merit .popis");
+    ok(T + "z boku: nízké sedlo dá změnu Zvedni sedlo s milimetry a úhlem kolena", /^Zvedni sedlo o \d+ mm$/.test(await faze()) && stupne(proc)[0] === Math.round(nizko.koleno), await faze() + " / " + proc + " čekáno " + nizko.koleno.toFixed(1));
+    await page.waitForFunction(() => { const v = document.getElementById("video"); return v.src.startsWith("blob:") && v.readyState >= 2; }).catch(async () => { throw new Error("video " + await page.evaluate(() => { const v = document.getElementById("video"); return JSON.stringify([v.src, v.readyState, v.networkState, v.error && v.error.message]); })); });
+    await obrazovka("změna");
+    const pred = await page.innerText("#krok-text");
+    await page.click('[data-akce="video-dal"]');
+    await page.waitForFunction(p => document.getElementById("krok-text").textContent !== p, pred);
+    ok(T + "z boku: video změny se načte a Další krok ukáže další text", await page.evaluate(() => document.getElementById("video").currentTime > 1));
+    await page.click('[data-akce="zmeneno"]');
+    await kamera({ snimky: vys.snimky });
+    await natoc();
+    await cekej("Jak pohodlné to bylo?");
+    ok(T + "z boku: po pozici 2 je otázka na komfort prázdná", await page.locator('[data-komfort][aria-pressed="true"]').count() === 0 && await page.inputValue("#potiz") === "");
+    await page.click('[data-komfort="8"]');
+    await page.click('[data-akce="dal"]');
+    await obrazovka("výsledek");
+    const v = await page.innerText("#obsah-merit .srovnani");
+    ok(T + "z boku: výsledek řekne Pozice 2 je lepší, obě kolena (do 1°) a obrázky s úhly", await faze() === "Pozice 2 je lepší" && blizko(stupne(v)[0], nizko.koleno, 1) && blizko(stupne(v)[1], vys.koleno, 1) && await page.locator("#obsah-merit .snimek canvas").count() === 2, await faze() + " " + v.replace(/\s+/g, " "));
+    await page.click('[data-akce="ulozit"]');
+    await page.waitForURL(/#vysledky$/);
+    const P = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")));
+    ok(T + "z boku: uloží se 2 pozice s komfortem a otevře deník se stejnými čísly", P.length === 2 && P[0].merit.komfort === 7 && P[1].merit.komfort === 8 && P[1].merit.zmena === "sedlo-nahoru" && P[0].side.right.knee.mean > 100
+      && /Pozice 2, sedlo je výš/.test(await page.innerText("#obsah-vysledky")) && (await page.innerText("#obsah-vysledky")).includes("8 z\u00a010") && await page.locator(".lista").isVisible(), JSON.stringify(P.map(p => p.merit)));
+    // Výsledek i text o potížích jsou údaje o zdraví: do sdílení nesmí
+    await page.goto(base + "/index.html", { waitUntil: "load" });
+    const sdileni = await page.evaluate(() => { let f; const a = window.aeroShare.attach; window.aeroShare.attach = (id, typ, data) => { if (id === "shHist") f = data; }; window.aeroHist.render(); window.aeroShare.attach = a; return JSON.stringify(f && f()); });
+    ok(T + "komfort a text o potížích nejsou v datech ke sdílení", !!sdileni && sdileni.includes('"side"') && !/komfort|potiz|zvl|"merit"/.test(sdileni), (sdileni || "").slice(0, 200));
+  });
+
+  await krok("zepředu", async () => {
+    await otevri("predek", { front: true });
+    await natoc();
+    await cekej("Jak pohodlné to bylo?");
+    await page.click('[data-komfort="5"]');
+    await page.fill("#potiz", "bolí mě noha");
+    await page.click('[data-akce="dal"]');
+    ok(T + "zepředu: nejasný text se jednou zeptá, kde to je", await faze() === "Kde to cítíš?" && await page.locator("[data-potiz]").count() === 4);
+    await page.click('[data-akce="dal"]');
+    ok(T + "zepředu: širší lokty než boky dají změnu Dej lokty k sobě", await faze() === "Dej lokty k sobě", await faze());
+    await page.click('[data-akce="zmeneno"]');
+    await kamera({ sirka: 144, lokty: 0.8 });
+    await natoc();
+    await cekej("Jak pohodlné to bylo?");
+    await page.click('[data-komfort="6"]');
+    await page.fill("#potiz", "brní mě ruce");
+    await page.click('[data-akce="dal"]');
+    const v = await page.innerText("#obsah-merit");
+    ok(T + "zepředu: o 10 % užší jezdec má čelní plochu o 10 % menší, jen v procentech", await faze() === "Pozice 2 je lepší" && /90\u00a0%/.test(v) && /o 10\u00a0% menší/.test(v) && !/m²/.test(v), v.replace(/\s+/g, " "));
+    ok(T + "zepředu: brnění pošle k lékaři", /lékaři/.test(v));
+    // Rozdělané měření přežije odchod a Zpět v telefonu
+    await page.goBack();
+    ok(T + "odchod vypne kameru a vrátí lištu", await page.locator(".lista").isVisible() && await page.locator("#obsah-merit").isHidden());
+    await page.goForward();
+    ok(T + "návrat do Měřit ukáže rozdělané měření", await faze() === "Pozice 2 je lepší");
+    await page.click('[data-akce="ulozit"]');
+    await page.waitForURL(/#vysledky$/);
+    await page.click('nav.lista [data-cil="domu"]');
+    const hotovo = await page.locator(".zastavka.je-hotovo:not(.je-start)").count();
+    ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je výkon ve 2 pozicích s tlačítkem Začít", hotovo === 2 && /Výkon ve 2 pozicích/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="/#aero-pow"]:visible').count() === 1, "hotovo " + hotovo);
+    await page.click('.zastavka-odkaz[href="#merit"]');
+    ok(T + "Domů: zastávka pozice vede do nového měření", await faze() === "Kam dáš telefon?" && await page.isHidden("#obsah"));
+  });
+
+  await krok("chyby", async () => {
+    const chyba = async (nadpis, o) => { await otevri("bok", Object.assign({ snimky: nizko.snimky }, o)); if (!o.chyba && o.model !== false) await natoc(); await cekej(nadpis); await obrazovka(nadpis); };
+    await chyba("Povol kameru", { chyba: "NotAllowedError" });
+    await kamera({ chyba: null });
+    await page.click('[data-akce="znovu"]');
+    ok(T + "chyby: po povolení kamery Zkusit znovu vrátí hledáček", await faze() === "Pozice 1" && await page.locator(".hledacek video").isVisible());
+    await chyba("Kamera nejde zapnout", { chyba: "NotReadableError" });
+    await chyba("Měření se nenačetlo", { model: false });
+    await chyba("Není tě vidět", { vidim: false });
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.evaluate(nahradni);
+    await page.evaluate(() => { window.__kamera.model = false; window.__kamera.cekat = new Promise(r => { window.__selhat = r; }); });
+    await page.click("#fab"); await page.click('[data-misto="bok"]'); await page.click('[data-akce="stoji"]');
+    await page.goBack();
+    await page.evaluate(() => window.__selhat());
+    await page.waitForTimeout(100);
+    ok(T + "chyby: měření, které se nenačte až po odchodu, nechá na Domů lištu a ukáže se při návratu", await page.locator(".lista").isVisible() && await page.goForward() !== undefined && await faze() === "Měření se nenačetlo");
+    await otevri("bok", { snimky: nizko.snimky });
+    await natoc();
+    await cekej("Jak pohodlné to bylo?");
+    await page.click('[data-komfort="7"]'); await page.click('[data-akce="dal"]'); await page.click('[data-akce="zmeneno"]');
+    await kamera({ posun: 18 });
+    await natoc();
+    await cekej("Telefon se pohnul");
+    await obrazovka("Telefon se pohnul");
+    await page.click('[data-akce="nehybal"]');
+    ok(T + "chyby: zakázaná a obsazená kamera, nenačtené měření, prázdný záběr a posunutý telefon mají větu, co udělat, a Nehýbal se pokračuje", await faze() === "Jak pohodlné to bylo?");
+    ok(T + "každý krok má nejvýš 40 slov, jedno hlavní tlačítko vidět bez posouvání a prvky aspoň 44 px", kroky.length === 0, kroky.join(" | "));
+  });
+  ok(T + "žádná chyba v konzoli, porušení CSP ani spojení mimo vlastní adresu", problems.length === 0 && foreign.length === 0, [...problems, ...foreign].slice(0, 3).join(" | "));
+  await context.close();
+}
+
+/** Skutečný modul kamery, jen bez jezdce. */
+async function kameraNaostro(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 412, height: 800 }, permissions: ENGINE === "chromium" ? ["camera"] : [] });
+  const foreign = [], csp = [];
+  await context.route(u => u.protocol.startsWith("http") && !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
+  await context.exposeBinding("__cspReport", (src, text) => { csp.push(text); });
+  await context.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__cspReport(e.violatedDirective + " blokuje " + e.blockedURI)));
+  const page = await context.newPage();
+  await page.goto(base + "/nova/", { waitUntil: "load" });
+  const r = await page.evaluate(async naostro => {
+    const K = window.wattifKamera, video = document.createElement("video"), o = {};
+    document.body.append(video);
+    if (naostro) { o.zapnuto = await K.zapni(video); const s = K.snimek(video); o.obraz = s.sirka > 0 && s.vyska > 0; }
+    await K.nacti();
+    const c = document.createElement("canvas"); c.width = 300; c.height = 400; c.getContext("2d").fillRect(0, 0, 300, 400);
+    o.telo = K.body(naostro ? K.snimek(video) : { platno: c, sirka: 300, vyska: 400 });
+    K.zhasni(); o.zhasnuto = !naostro || !video.srcObject.active;
+    return o;
+  }, ENGINE === "chromium").catch(e => ({ chyba: e.message.split("\n")[0] }));
+  ok("kamera: rozpoznání těla se načte z vlastní adresy a na obraze bez jezdce nic nenajde" + (ENGINE === "chromium" ? ", kamera se zapne i vypne" : ""),
+    r.telo === null && r.zhasnuto && (ENGINE !== "chromium" || (r.zapnuto && r.obraz)) && !foreign.length && !csp.length, JSON.stringify([r, foreign, csp]));
+  await context.close();
+}
+
+(async () => {
+  const t0 = Date.now(), konec = () => { console.log("\nÚspěšných: " + passed + ", neúspěšných: " + failed + ", doba " + ((Date.now() - t0) / 1000).toFixed(1).replace(".", ",") + " s"); process.exit(failed ? 1 : 0); };
+  setTimeout(() => { ok("celý běh se vejde do 2 minut", false); konec(); }, LIMIT_MS).unref();
+  let server, browser;
+  try {
+    server = await startServer();
+    const base = "http://127.0.0.1:" + server.address().port;
+    browser = await require("playwright")[ENGINE].launch(ENGINE === "chromium" ? { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } : {});
+    await Promise.all([pruchod(browser, base, 412, 800), pruchod(browser, base, 1000, 720), kameraNaostro(browser, base)]);
+  } catch (e) { ok("testy doběhly", false, String(e && e.message || e).split("\n")[0]); }
+  if (browser) await browser.close().catch(() => {});
+  if (server) server.close();
+  konec();
+})();

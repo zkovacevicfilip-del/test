@@ -38,7 +38,7 @@
     return v.some(x => x.video) ? "video" : "fotky";
   };
 
-  // Co se odesílá: bez názvu, poznámky a názvu varianty
+  // Co se odesílá: bez názvu, poznámky, názvu varianty a bez pole merit (komfort a potíže z nova/merit/ jsou údaje o zdraví)
   const strip = r => ({
     rid: r.rid, date: String(r.date || "").slice(0, 10), mode: r.mode || null, views: r.views || [], rider: r.rider || null,
     side: r.side || null, front: r.front || null, back: r.back || null, mobility: r.mobility || null,
@@ -76,8 +76,10 @@
     area: v => obj(v) && isNum(v.m2) ? pickK(v, AREA) : null,
     cda: v => obj(v) && isNum(v.value) ? pickK(v, CDA) : null,
     comfort: v => isNum(v) && v >= 1 && v <= 10 ? Math.round(v) : null,
+    merit: v => obj(v) ? pickK(v, MERIT) : null,
     sentHash: v => tok(v, 16)
   };
+  const MERIT = { komfort: v => isNum(v) && v >= 1 && v <= 10 ? Math.round(v) : null, potiz: v => txt(v, 200), zmena: v => tok(v, 40), plocha: v => isNum(v) && v > 0 ? v : null, uhly: v => nums(v, 1) };
   function clean(r) {
     if (!obj(r) || !tok(r.id, 64) || !tok(r.rid, 64)) return null;
     const out = pickK(r, REC);
