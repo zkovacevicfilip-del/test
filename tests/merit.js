@@ -141,6 +141,7 @@ async function pruchod(browser, base, sirka, vyska) {
   await context.route(u => u.protocol.startsWith("http") && !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
   await context.exposeBinding("__cspReport", (src, text) => { problems.push("CSP: " + text); });
   await context.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__cspReport(e.violatedDirective + " blokuje " + e.blockedURI)));
+  await context.addInitScript(() => { window.__trvale = 0; Object.defineProperty(navigator, "storage", { value: { persist: async () => { window.__trvale++; return true; } } }); });
   const page = await context.newPage();
   page.on("console", m => { if (m.type() === "error" && !m.text().includes("interactive-widget")) problems.push("konzole: " + m.text()); });
   page.on("pageerror", e => problems.push("chyba skriptu: " + e.message));
@@ -228,9 +229,12 @@ async function pruchod(browser, base, sirka, vyska) {
     const P = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")));
     ok(T + "z boku: uloží se 2 pozice s komfortem a otevře deník se stejnými čísly", P.length === 2 && P[0].merit.komfort === 7 && P[1].merit.komfort === 8 && P[1].merit.zmena === "sedlo-nahoru" && P[0].side.right.knee.mean > 100
       && /Pozice 2, sedlo je výš/.test(await page.innerText("#obsah-vysledky")) && (await page.innerText("#obsah-vysledky")).includes("8 z\u00a010") && await page.locator(".lista").isVisible(), JSON.stringify(P.map(p => p.merit)));
+    const trvale = await page.evaluate(() => window.__trvale);
     // Výsledek i text o potížích jsou údaje o zdraví: do sdílení nesmí
     await page.goto(base + "/index.html", { waitUntil: "load" });
     const sdileni = await page.evaluate(() => { let f; const a = window.aeroShare.attach; window.aeroShare.attach = (id, typ, data) => { if (id === "shHist") f = data; }; window.aeroHist.render(); window.aeroShare.attach = a; return JSON.stringify(f && f()); });
+    const trvaleStara = await page.evaluate(() => { const p = localStorage.getItem("aero.pos.v1"); window.aeroHist.saveBox("savePos", () => ({ views: [] })); document.querySelector('#savePos [data-hs="save"]').click(); localStorage.setItem("aero.pos.v1", p); return window.__trvale; });
+    ok(T + "uložení pozice požádá prohlížeč, aby data sám nemazal (nová i současná aplikace)", trvale === 1 && trvaleStara === 1, trvale + " " + trvaleStara);
     ok(T + "komfort a text o potížích nejsou v datech ke sdílení", !!sdileni && sdileni.includes('"side"') && !/komfort|potiz|zvl|"merit"/.test(sdileni), (sdileni || "").slice(0, 200));
   });
 

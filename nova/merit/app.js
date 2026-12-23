@@ -325,6 +325,7 @@
       });
     });
     if (!zapis(POZICE, P)) { po.hlaseni(NEULOZENO); return; }
+    navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč uložené pozice sám nesmaže (málo místa, Safari po 7 dnech)
     zacni(); po.ulozeno();
   }
 

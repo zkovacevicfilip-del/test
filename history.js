@@ -5,7 +5,11 @@
   const KEY = "aero.pos.v1";
   const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a.filter(r => r && typeof r === "object") : []; } catch (e) { return []; } };
   let P = read();
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { return false; } };
+  const store = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { return false; }
+    navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč uložené pozice sám nesmaže (málo místa, Safari po 7 dnech)
+    return true;
+  };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ok = x => x != null && isFinite(x);
   const fmt = (x, d) => ok(x) ? (+x).toFixed(d).replace(".", ",") : "–";
