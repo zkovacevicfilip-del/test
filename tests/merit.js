@@ -108,7 +108,9 @@ const startServer = () => new Promise(resolve => {
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
-    fs.createReadStream(f).pipe(res);
+    // Účty zkouší tests/ucet.js, tady jsou vypnuté, ať je v ucet.js klíč Supabase, nebo ne
+    if (p === "/nova/ucet/ucet.js") res.end(fs.readFileSync(f, "utf8").replace(/const KLIC = '[^']*'/, "const KLIC = ''"));
+    else fs.createReadStream(f).pipe(res);
   });
   server.listen(0, "127.0.0.1", () => resolve(server));
 });

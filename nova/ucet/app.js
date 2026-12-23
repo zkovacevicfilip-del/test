@@ -1,0 +1,497 @@
+/* Úvod, registrace a přihlášení nové aplikace wattCOUNTS (krok B5): vybraný návrh B Kroky z navrhy/onboarding v repozitáři
+   wattIF. Jedna věc na obrazovku, nahoře šipka zpět a pruh postupu. Účet vede Supabase Auth (ucet.js), roboty hlídá Cloudflare
+   Turnstile. Co musí účty splnit po zkoušce útoků, je v navrhy/onboarding/ZADANI.md. Žádný skript v HTML: stránka má CSP. */
+'use strict';
+{
+  const U = window.wattifUcet;
+  const J = window.wattifJazyky;
+  const TX = window.wattifTexty;
+  const O = window.wattifOvereni;
+  const KLIC_JAZYK = 'wattif.jazyk', KLIC_KOD = 'wattif.ucet.kod';
+  const KOD_PLATI = 3600e3; // Supabase: Email OTP expiration 1 hodina
+  const ROBOT = '0x4AAAAAAGloU-1u2TI1Qd-R'; // Turnstile Site Key, veřejný
+  // Podmínky a Zásady v jazyce zvoleném v rohu: čeština česky, jiný jazyk anglicky
+  const PRAVNI = { cs: { podminky: '/podminky.html', zasady: '/soukromi.html' }, en: { podminky: '/terms.html', zasady: '/privacy.html' } };
+  // Google přihlášení ve vestavěném okně aplikace pro Android zakazuje: tam je tlačítko až s nativním doplňkem (krok C2)
+  const GOOGLE = !/; wv\)/.test(navigator.userAgent);
+  const KROKY = {
+    registrace: ['email', 'heslo', 'kod', 'zustat'],
+    prihlaseni: ['email', 'heslo', 'zustat'],
+    obnova: ['kod', 'noveHeslo', 'zustat'],
+    google: ['souhlas', 'zustat'],
+  };
+
+  const uloz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bez úložiště platí do zavření */ } };
+  const nacti = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (z) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[z]));
+
+  // ---------- Ikony ----------
+  const ik = (cesta, trida = 'ikona') => `<svg class="${trida}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${cesta}</svg>`;
+  const IK = {
+    zpet: '<path d="m15 5-7 7 7 7"/>',
+    oko: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    fajfka: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    kruh: '<circle cx="12" cy="12" r="7"/>',
+    hledat: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  };
+
+  // ---------- Stav ----------
+  const html = document.documentElement;
+  const stav = {
+    tok: null, // klíč z KROKY
+    krok: null, // null = úvod
+    email: '',
+    heslo: '', // jen v paměti: po ověření kódu se nastaví znovu
+    souhlas: false,
+    jazyk: (J.najdi(nacti(KLIC_JAZYK)) || J.najdi(TX.VYCHOZI)).kod,
+  };
+  const ui = () => (TX[stav.jazyk] ? stav.jazyk : TX.VYCHOZI);
+  const t = (klic, ...a) => { const v = TX[ui()][klic]; return typeof v === 'function' ? v(...a) : v; };
+  const pravni = (co) => PRAVNI[stav.jazyk === 'cs' ? 'cs' : 'en'][co];
+
+  const uvod = document.getElementById('uvod');
+  const obrazovka = document.getElementById('obrazovka');
+  const jazykyDialog = document.getElementById('jazyky');
+  const hlaseni = document.getElementById('hlaseni');
+  const dovnitr = () => location.replace(`../${location.hash}`);
+
+  let casovacHlaseni = 0;
+  function ukazHlaseni(text) {
+    hlaseni.textContent = text;
+    hlaseni.classList.add('je-videt');
+    clearTimeout(casovacHlaseni);
+    casovacHlaseni = setTimeout(() => hlaseni.classList.remove('je-videt'), 5000);
+  }
+
+  // Poslaný kód přežije zavření aplikace: jezdec odejde do e-mailu a telefon ji mezitím může ukončit
+  const zapamatujKod = () => uloz(KLIC_KOD, JSON.stringify({ tok: stav.tok, email: stav.email, souhlas: stav.souhlas, kdy: Date.now() }));
+  const zapomenKod = () => { try { localStorage.removeItem(KLIC_KOD); } catch (e) { /* bez úložiště nic nezůstalo */ } };
+  function poslanyKod() {
+    let k = null;
+    try { k = JSON.parse(nacti(KLIC_KOD)); } catch (e) { /* poškozený záznam */ }
+    return k && (k.tok === 'registrace' || k.tok === 'obnova') && O.email(k.email) && Date.now() - k.kdy < KOD_PLATI ? k : null;
+  }
+
+  // ---------- Stavební kameny formulářů ----------
+  const odkaz = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}<span class="vh"> (${t('noveOkno')})</span></a>`;
+  const google = () => (GOOGLE ? `<button type="button" class="google" data-akce="google"><img src="google-g.svg" alt="" width="20" height="20"><span>${t('google')}</span></button><p class="nebo">${t('nebo')}</p>` : '');
+  const poleEmail = (enter) => `<div class="pole">
+      <label for="email">${t('email')}</label>
+      <input class="vstup" id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="${enter}" value="${esc(stav.email)}" aria-describedby="email-chyba">
+      <p class="chyba" id="email-chyba"></p></div>`;
+  function poleHeslo(nove, enter) {
+    const popis = nove ? 'heslo-pravidla heslo-chyba' : 'heslo-chyba';
+    const pravidla = nove ? `<p class="vh" id="heslo-pravidla-nadpis">${t('pravidlaNadpis')}</p>
+      <ul class="pravidla" id="heslo-pravidla" aria-labelledby="heslo-pravidla-nadpis">${O.PRAVIDLA.map((p) => `<li data-pravidlo="${p.id}" data-splneno="false">${ik(IK.kruh, 'ikona ne')}${ik(IK.fajfka, 'ikona ok')}<span>${t('pravidla')[p.id]}<span class="vh" data-stav>, ${t('nesplneno')}</span></span></li>`).join('')}</ul>` : '';
+    return `<div class="pole">
+      <label for="heslo">${nove ? t('hesloNove') : t('heslo')}</label>
+      <div class="heslo-obal">
+        <input class="vstup" id="heslo" name="heslo" type="password" autocomplete="${nove ? 'new-password' : 'current-password'}" autocapitalize="none" spellcheck="false" enterkeyhint="${enter}" aria-describedby="${popis}">
+        <button type="button" class="ukaz-heslo" data-akce="ukaz-heslo" aria-pressed="false" aria-label="${t('ukazHeslo')}">${ik(IK.oko)}</button>
+      </div>${pravidla}
+      <p class="chyba" id="heslo-chyba"></p></div>`;
+  }
+  // Skryté pole s e-mailem: správce hesel podle něj uloží heslo ke správnému účtu
+  const emailProSpravce = () => `<input type="hidden" name="username" autocomplete="username" value="${esc(stav.email)}">`;
+  const souhlas = () => `<div class="pole">
+      <div class="souhlas"><label class="souhlas-popisek"><input type="checkbox" id="souhlas" name="souhlas"${stav.souhlas ? ' checked' : ''} aria-describedby="souhlas-chyba"><span class="souhlas-text">${t('souhlas', odkaz(pravni('podminky'), t('podminky')))}</span></label></div>
+      <p class="chyba" id="souhlas-chyba"></p>
+      <p class="zasady">${t('zasadyVeta', odkaz(pravni('zasady'), t('zasady')))}</p></div>`;
+  const mistoRobota = '<div class="robot"></div>';
+  const tlacitko = (text) => `<button type="submit" class="tlacitko">${text}</button>`;
+  const prepnoutNa = (tok) => (tok === 'prihlaseni'
+    ? `<p class="paticka"><span>${t('masUcet')}</span> <button type="button" class="odkaz-tlacitko" data-akce="prihlasit">${t('prihlasitSe')}</button></p>`
+    : `<p class="paticka"><span>${t('novy')}</span> <button type="button" class="odkaz-tlacitko" data-akce="zacit">${t('vytvoritUcet')}</button></p>`);
+
+  // Obsah kroku: { nadpis, pod, telo }. Formuláře mají novalidate, chyby ukazuje skript u pole.
+  function obsahKroku() {
+    const { tok, krok } = stav;
+    const form = (telo) => `<form class="formular" novalidate>${telo}</form>`;
+    const tucne = `<b>${esc(stav.email)}</b>`;
+    if (krok === 'email' && tok === 'registrace') {
+      return { nadpis: t('regNadpis'), pod: GOOGLE ? t('regPodB') : '', telo: form(`${google()}${poleEmail('next')}${souhlas()}${tlacitko(t('pokracovat'))}`) + prepnoutNa('prihlaseni') };
+    }
+    if (krok === 'email') return { nadpis: t('priNadpis'), pod: GOOGLE ? t('priPodB') : '', telo: form(`${google()}${poleEmail('go')}${tlacitko(t('pokracovat'))}`) + prepnoutNa('registrace') };
+    if (krok === 'heslo' && tok === 'registrace') return { nadpis: t('hesloNove'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${mistoRobota}${tlacitko(t('vytvorit'))}`) };
+    if (krok === 'heslo') return { nadpis: t('priHesloNadpis'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(false, 'go')}<button type="button" class="textove" data-akce="zapomenute">${t('zapomenute')}</button>${mistoRobota}${tlacitko(t('prihlasit'))}`) };
+    if (krok === 'kod') {
+      return {
+        nadpis: t('kodNadpis'),
+        pod: tok === 'obnova' ? t('zapomenuteHlaseni', tucne) : t('kodPod', tucne),
+        // Kdo už účet má, žádný kód nedostane (Supabase to neprozradí): proto je tu i přihlášení
+        telo: form(`<div class="pole"><label for="kod">${t('kodPole')}</label>
+            <input class="vstup kod-pole" id="kod" name="kod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${O.KOD_DELKA}" enterkeyhint="done" aria-describedby="kod-chyba">
+            <p class="chyba" id="kod-chyba"></p></div>
+          ${mistoRobota}${tlacitko(t('potvrdit'))}
+          <button type="button" class="textove" data-akce="znovu-kod" id="znovu-kod"></button>
+          <button type="button" class="textove" data-akce="jiny-email">${t('jinyEmail')}</button>`) + (tok === 'registrace' ? prepnoutNa('prihlaseni') : ''),
+      };
+    }
+    if (krok === 'noveHeslo') return { nadpis: t('hesloNove'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${tlacitko(t('hesloUlozit'))}`) };
+    if (krok === 'souhlas') return { nadpis: t('podminky'), pod: '', telo: form(`${souhlas()}${tlacitko(t('pokracovat'))}`) };
+    return {
+      nadpis: t('zustatNadpis'), pod: t('zustatPod'),
+      telo: `<div class="zustat"><button type="button" class="tlacitko" data-akce="zustat-ano">${t('zustatAno')}</button>
+          <button type="button" class="tlacitko-2" data-akce="zustat-ne">${t('zustatNe')}</button></div>`,
+    };
+  }
+
+  // ---------- Vykreslení ----------
+  function vykresli({ fokus = true } = {}) {
+    const { krok, tok } = stav;
+    clearInterval(casovacOdpoctu);
+    uvod.hidden = !!krok;
+    obrazovka.hidden = !krok;
+    if (!krok) { obrazovka.innerHTML = ''; return; }
+    // Tlačítko Zpět na telefonu vrátí o krok místo zavření aplikace
+    if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
+    const o = obsahKroku();
+    const i = KROKY[tok].indexOf(krok);
+    const zpetTlacitko = krok === 'zustat' ? '<span class="zpet" aria-hidden="true"></span>' : `<button type="button" class="zpet" data-akce="zpet" aria-label="${t('zpet')}">${ik(IK.zpet)}</button>`;
+    obrazovka.innerHTML = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${KROKY[tok].length}" value="${i + 1}" aria-label="${t('krok', i + 1, KROKY[tok].length)}"></progress></div>
+      <div class="o-obal"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${o.nadpis}</h1>${o.pod ? `<p class="o-pod">${o.pod}</p>` : ''}${o.telo}</div>`;
+    if (fokus) obrazovka.querySelector('h1').focus();
+    window.scrollTo(0, 0);
+    if (krok === 'kod') spustOdpocet();
+  }
+
+  // Texty úvodu, jazyk stránky a čip jazyka v rohu
+  function prelozUvod() {
+    html.lang = ui();
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    const j = J.najdi(stav.jazyk);
+    document.getElementById('cip-kod').textContent = j.kod.split('-')[0].toUpperCase();
+    // Čtečka přečte „Language: EN (English)“: viditelný kód je součástí názvu (WCAG 2.5.3)
+    document.getElementById('cip-pred').textContent = `${t('jazykSlovo')}: `;
+    document.getElementById('cip-po').textContent = ` (${j.nazev})`;
+  }
+
+  // ---------- Průchod ----------
+  function jdi(tok, krok = KROKY[tok][0]) {
+    stav.tok = tok;
+    stav.krok = krok;
+    vykresli();
+  }
+  function domu() {
+    stav.tok = null;
+    stav.krok = null;
+    vykresli();
+    uvod.querySelector('[data-akce="zacit"]').focus();
+  }
+  function zpet() {
+    const { tok, krok } = stav;
+    if (krok === 'zustat') vykresli(); // volbu je potřeba udělat
+    else if (krok === 'noveHeslo' || krok === 'souhlas') { U.odhlas(); domu(); } // bez hesla nebo souhlasu dál nejde
+    else if (tok === 'obnova') jdi('prihlaseni', 'heslo');
+    else if (krok === 'email') domu();
+    else jdi(tok, KROKY[tok][KROKY[tok].indexOf(krok) - 1]);
+  }
+
+  // ---------- Kontroly polí ----------
+  const najdi = (vyber) => obrazovka.querySelector(vyber);
+  const hodnota = (id) => { const el = najdi(`#${id}`); return el ? el.value : ''; };
+  function ukazChybu(id, text) {
+    const pole = najdi(`#${id}`);
+    najdi(`#${id}-chyba`).textContent = text || '';
+    if (text) pole.setAttribute('aria-invalid', 'true'); else pole.removeAttribute('aria-invalid');
+    return !text;
+  }
+  function overEmail() {
+    stav.email = hodnota('email').trim();
+    return ukazChybu('email', O.email(stav.email) ? '' : t('emailChyba'));
+  }
+  function overSouhlas() {
+    stav.souhlas = najdi('#souhlas').checked;
+    return ukazChybu('souhlas', stav.souhlas ? '' : t('souhlasChyba'));
+  }
+  function overHeslo(nove) {
+    stav.heslo = hodnota('heslo');
+    if (!stav.heslo) return ukazChybu('heslo', t('hesloPrazdne'));
+    return ukazChybu('heslo', !nove || O.heslo(stav.heslo) ? '' : t('hesloChyba'));
+  }
+  // Pole s první chybou dostane fokus (u souhlasu zaškrtávátko)
+  function fokusNaChybu() {
+    const prvni = najdi('[aria-invalid="true"]');
+    if (prvni) { prvni.focus(); prvni.scrollIntoView({ block: 'center' }); }
+  }
+  function aktualizujPravidla(h) {
+    for (const p of O.PRAVIDLA) {
+      const li = najdi(`[data-pravidlo="${p.id}"]`);
+      if (!li) continue;
+      const ok = p.splneno(h);
+      li.dataset.splneno = String(ok);
+      li.querySelector('[data-stav]').textContent = `, ${ok ? t('splneno') : t('nesplneno')}`;
+    }
+  }
+
+  // ---------- Ověření, že nejde o robota (Turnstile): ukáže se, jen když chce klepnutí ----------
+  let skriptRobota = null;
+  function nactiRobota() {
+    skriptRobota = skriptRobota || new Promise((hotovo, chyba) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.onload = hotovo;
+      s.onerror = () => { skriptRobota = null; s.remove(); chyba({ kod: 'spojeni' }); };
+      document.head.append(s);
+    });
+    return skriptRobota;
+  }
+  async function robot() {
+    await nactiRobota();
+    const kde = najdi('.robot');
+    let id;
+    return new Promise((hotovo, chyba) => {
+      const nejde = () => { chyba({ kod: 'captcha_failed' }); return true; };
+      id = window.turnstile.render(kde, {
+        sitekey: ROBOT, appearance: 'interaction-only', theme: html.dataset.rezim === 'svetly' ? 'light' : 'dark', language: ui(),
+        callback: hotovo, 'error-callback': nejde, 'timeout-callback': nejde, 'unsupported-callback': nejde,
+      });
+      setTimeout(nejde, 90000); // kdyby neodpovědělo vůbec, tlačítka se zase zapnou
+    }).finally(() => { window.turnstile.remove(id); kde.replaceChildren(); });
+  }
+
+  // ---------- Odesílání ----------
+  const CHYBY = { spojeni: 'spojeni', captcha_failed: 'robot', invalid_credentials: 'prihlaseni', otp_expired: 'kod', google: 'google' };
+  function textChyby(e) {
+    if (e.kod === 'weak_password') return t('hesloChyba');
+    if (e.kod === 'email_address_invalid') return t('emailChyba');
+    if (e.status === 429) return t('chyba').moc;
+    // Hlídač účtů (databaze/ucty.sql) odmítne druhý účet pro stejnou schránku
+    if (e.status === 403 && stav.tok === 'registrace' && stav.krok === 'heslo') return t('chyba').emailNelze;
+    return t('chyba')[CHYBY[e.kod] || 'jina'];
+  }
+  // Jedna práce najednou: tlačítka se vypnou, chyba se ukáže u pole kroku
+  let pracuje = false;
+  async function pracuj(prace) {
+    if (pracuje) return;
+    pracuje = true;
+    const krok = stav.krok, vypnuta = [...obrazovka.querySelectorAll('button:not(:disabled)')];
+    for (const b of vypnuta) b.disabled = true;
+    let chyba = null;
+    try { await prace(); } catch (e) { chyba = e; }
+    pracuje = false;
+    for (const b of vypnuta) b.disabled = false;
+    if (stav.krok === 'kod') popisOdpoctu();
+    if (!chyba) return;
+    const pole = ['heslo', 'kod', 'email', 'souhlas'].find((id) => najdi(`#${id}`));
+    if (pole && stav.krok === krok) { ukazChybu(pole, textChyby(chyba)); fokusNaChybu(); } else ukazHlaseni(textChyby(chyba));
+  }
+
+  // Kód poslaný před chvílí platí dál (jezdec se jen vrátil o krok): nový by Supabase dřív než za minutu neposlala
+  async function posliKod(tok, posli) {
+    const k = poslanyKod();
+    if (!(k && k.tok === tok && k.email === stav.email && Date.now() - k.kdy < O.ODPOCET_S * 1000)) {
+      await posli(stav.email, await robot());
+      stav.tok = tok;
+      zapamatujKod();
+    }
+    jdi(tok, 'kod');
+  }
+  function prihlaseno() {
+    U.zbyva('');
+    jdi(stav.tok, 'zustat');
+  }
+  // Souhlas s Podmínkami patří k účtu. Kdo ho tam nemá nebo se neuložil, dá ho v samostatném kroku.
+  async function poPrihlaseni(souhlasDan) {
+    zapomenKod();
+    U.zbyva('souhlas');
+    try { if (souhlasDan) await U.ulozSouhlas(); else if (!await U.prevezmiSouhlas()) throw new Error('souhlas'); } catch (e) { jdi('google', 'souhlas'); return; }
+    prihlaseno();
+  }
+  // [kontrola polí, práce] podle toku a kroku
+  const ODESLANI = {
+    registrace: {
+      email: [() => [overEmail(), overSouhlas()].every(Boolean), () => jdi('registrace', 'heslo')],
+      heslo: [() => overHeslo(true), () => posliKod('registrace', (email, captcha) => U.registruj(email, stav.heslo, captcha))],
+      kod: [overKod, async () => {
+        await U.over(stav.email, hodnota('kod'), 'email');
+        zapomenKod();
+        // Heslo hned znovu nastavit. Když ho aplikace už nemá (zavřela se před kódem) nebo to nevyjde, zeptá se na nové.
+        const { heslo } = stav;
+        stav.heslo = '';
+        try { if (!heslo) throw new Error('heslo'); await U.nastavHeslo(heslo); } catch (e) { jdi('obnova', 'noveHeslo'); return; }
+        await poPrihlaseni(stav.souhlas);
+      }],
+    },
+    prihlaseni: {
+      email: [overEmail, () => jdi('prihlaseni', 'heslo')],
+      heslo: [() => overHeslo(false), async () => {
+        try { await U.prihlasHeslem(stav.email, stav.heslo, await robot()); } catch (e) {
+          if (e.kod !== 'email_not_confirmed') throw e;
+          await posliKod('registrace', U.kodZnovu); // registrace nedokončená: potvrdit e-mail
+          return;
+        }
+        stav.heslo = '';
+        await poPrihlaseni(false);
+      }],
+    },
+    obnova: {
+      kod: [overKod, async () => { await U.over(stav.email, hodnota('kod'), 'recovery'); zapomenKod(); jdi('obnova', 'noveHeslo'); }],
+      noveHeslo: [() => overHeslo(true), async () => { await U.nastavHeslo(stav.heslo); stav.heslo = ''; await poPrihlaseni(stav.souhlas); }],
+    },
+    google: { souhlas: [overSouhlas, async () => { await U.ulozSouhlas(); prihlaseno(); }] },
+  };
+  function overKod() { return ukazChybu('kod', O.kod(hodnota('kod')) ? '' : t('kodChyba')); }
+
+  // Nový kód jde poslat jednou za 60 s (limit Supabase)
+  let casovacOdpoctu = 0;
+  function popisOdpoctu() {
+    const b = najdi('#znovu-kod');
+    if (!b) return 0;
+    const k = poslanyKod(), zbyva = k ? Math.max(0, Math.ceil(O.ODPOCET_S - (Date.now() - k.kdy) / 1000)) : 0;
+    b.disabled = zbyva > 0 || pracuje;
+    b.textContent = zbyva > 0 ? t('kodZaChvili', zbyva) : t('kodZnovu');
+    return zbyva;
+  }
+  function spustOdpocet() {
+    clearInterval(casovacOdpoctu);
+    popisOdpoctu();
+    casovacOdpoctu = setInterval(() => { if (!popisOdpoctu()) clearInterval(casovacOdpoctu); }, 1000);
+  }
+
+  // ---------- Výběr jazyka ----------
+  const jmenoV = (kod, jazyk) => {
+    if (jazyk === 'cs') return J.najdi(kod).cesky;
+    try { return new Intl.DisplayNames([jazyk], { type: 'language' }).of(kod) || ''; } catch (e) { return ''; }
+  };
+  const sedi = (j, dotaz) => {
+    if (J.sedi(j, dotaz)) return true;
+    const q = J.bezDiakritiky(dotaz);
+    return J.bezDiakritiky(jmenoV(j.kod, 'en')).split(/[\s()]+/).some((w) => w && w.startsWith(q));
+  };
+  const telefon = () => (navigator.languages || [navigator.language]).map((z) => J.najdi(z)).filter(Boolean).map((j) => j.kod);
+  function polozkaJazyka(j) {
+    const vybrany = j.kod === stav.jazyk;
+    return `<li data-kod="${j.kod}"><button type="button" class="radek" data-jazyk="${j.kod}"${vybrany ? ' aria-current="true"' : ''}>
+        <span class="radek-text"><span class="radek-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span><span class="radek-pod">${esc(jmenoV(j.kod, ui()))}</span></span>
+        ${vybrany ? `<span class="vybrany">${ik(IK.fajfka)}<span class="vh">, ${t('vybrany')}</span></span>` : ''}</button></li>`;
+  }
+  function otevriJazyky() {
+    const navrzene = [...new Set([stav.jazyk, ...telefon(), 'en', 'cs'])].map(J.najdi);
+    jazykyDialog.innerHTML = `<div class="s-hlava"><button type="button" class="s-zpet" data-akce="zavrit-jazyky">${ik(IK.zpet)}${t('zpet')}</button></div>
+      <div class="svitek"><div class="s-obal">
+        <h2 class="s-nadpis" id="jazyky-nadpis">${t('jazykNadpis')}</h2>
+        <div class="hledani" role="search">${ik(IK.hledat)}
+          <label class="vh" for="hledat-jazyk">${t('jazykHledatPopis')}</label>
+          <input type="search" id="hledat-jazyk" class="hledani-pole" placeholder="${t('jazykHledat')}" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        </div>
+        <p class="vh" id="jazyky-pocet" role="status" aria-live="polite"></p>
+        <section class="sekce" id="jazyky-navrzene" aria-labelledby="jazyky-navrzene-nadpis"><h3 class="sekce-nadpis" id="jazyky-navrzene-nadpis">${t('navrzene')}</h3>
+          <p class="sekce-pod">${t('navrzenePod')}</p>
+          <ul class="radky">${navrzene.map(polozkaJazyka).join('')}</ul></section>
+        <section class="sekce" id="jazyky-vse-sekce" aria-labelledby="jazyky-vse-nadpis"><h3 class="sekce-nadpis" id="jazyky-vse-nadpis"><span id="jazyky-vse-text">${t('vsechny')}</span> <span class="pocet" id="jazyky-vse-pocet">${J.JAZYKY.length}</span></h3>
+          <ul class="radky" id="jazyky-vse">${J.serazene().map(polozkaJazyka).join('')}</ul></section>
+        <p class="jazyky-nic" id="jazyky-nic" hidden></p>
+      </div></div>`;
+    history.pushState({ dialog: true }, ''); // tlačítko Zpět na telefonu výběr zavře
+    jazykyDialog.showModal();
+    jazykyDialog.querySelector('.svitek').scrollTop = 0;
+  }
+  function filtrujJazyky(dotaz) {
+    const q = dotaz.trim();
+    jazykyDialog.querySelector('#jazyky-navrzene').hidden = !!q;
+    let n = 0;
+    for (const li of jazykyDialog.querySelectorAll('#jazyky-vse > li')) {
+      li.hidden = !sedi(J.najdi(li.dataset.kod), q);
+      if (!li.hidden) n += 1;
+    }
+    jazykyDialog.querySelector('#jazyky-vse-text').textContent = q ? t('nalezene') : t('vsechny');
+    jazykyDialog.querySelector('#jazyky-vse-pocet').textContent = n;
+    jazykyDialog.querySelector('#jazyky-vse-sekce').hidden = n === 0;
+    const nic = jazykyDialog.querySelector('#jazyky-nic');
+    nic.hidden = n > 0;
+    nic.textContent = n ? '' : t('nic', q);
+    jazykyDialog.querySelector('#jazyky-pocet').textContent = q ? (n ? t('pocetJazyku', n) : nic.textContent) : '';
+  }
+  function zmenJazyk(kod) {
+    stav.jazyk = kod;
+    uloz(KLIC_JAZYK, kod);
+    prelozUvod();
+    jazykyDialog.close(); // fokus se vrátí na čip jazyka
+    if (!TX[kod]) ukazHlaseni(t('jazykJiny', J.najdi(kod).nazev));
+  }
+
+  // ---------- Události ----------
+  document.addEventListener('click', (e) => {
+    const cil = e.target.closest('button');
+    if (!cil) return;
+    if (cil.dataset.jazyk) { zmenJazyk(cil.dataset.jazyk); return; }
+    const akce = cil.dataset.akce;
+    if (akce === 'zacit' || akce === 'prihlasit') {
+      nactiRobota().catch(() => {}); // předem, ať se na ověření nečeká
+      jdi(akce === 'zacit' ? 'registrace' : 'prihlaseni');
+    } else if (akce === 'jazyk') otevriJazyky();
+    else if (akce === 'zavrit-jazyky') jazykyDialog.close();
+    else if (akce === 'zpet') history.back();
+    else if (akce === 'google') {
+      if (stav.tok === 'registrace' && !overSouhlas()) fokusNaChybu(); else pracuj(() => U.google(stav.tok === 'registrace'));
+    } else if (akce === 'jiny-email') { zapomenKod(); jdi(stav.tok === 'obnova' ? 'prihlaseni' : 'registrace'); najdi('#email').focus(); }
+    else if (akce === 'znovu-kod') {
+      pracuj(async () => {
+        await (stav.tok === 'obnova' ? U.zapomenute : U.kodZnovu)(stav.email, await robot());
+        zapamatujKod();
+        spustOdpocet();
+        ukazHlaseni(t('kodOdeslan', stav.email));
+      });
+    } else if (akce === 'zapomenute') pracuj(() => posliKod('obnova', U.zapomenute));
+    else if (akce === 'zustat-ano' || akce === 'zustat-ne') {
+      try { U.zustat(akce === 'zustat-ano'); } catch (x) { /* plné úložiště: přihlášení vydrží do zavření */ }
+      dovnitr();
+    }
+    else if (akce === 'ukaz-heslo') {
+      const pole = najdi('#heslo'), ukazat = pole.type === 'password';
+      pole.type = ukazat ? 'text' : 'password';
+      cil.setAttribute('aria-pressed', String(ukazat));
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (pracuje) return;
+    const [kontrola, prace] = ODESLANI[stav.tok][stav.krok];
+    if (kontrola()) pracuj(prace); else fokusNaChybu();
+  });
+
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.id === 'hledat-jazyk') { filtrujJazyky(el.value); return; }
+    if (el.id === 'heslo') aktualizujPravidla(el.value);
+    if (el.id === 'kod') { const c = O.jenCislice(el.value); if (c !== el.value) el.value = c; }
+    if (el.id === 'souhlas') stav.souhlas = el.checked;
+    if (el.getAttribute('aria-invalid')) ukazChybu(el.id, '');
+  });
+
+  jazykyDialog.addEventListener('close', () => { if (history.state && history.state.dialog) history.back(); });
+  window.addEventListener('popstate', () => {
+    if (jazykyDialog.open) jazykyDialog.close();
+    else if (stav.krok && !(history.state && history.state.krok)) { if (pracuje) history.pushState({ krok: true }, ''); else zpet(); }
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // návrat z okna Googlu tlačítkem Zpět
+
+  // ---------- Start ----------
+  async function start() {
+    if (!U.zapnuto || U.prihlaseny()) { dovnitr(); return; }
+    document.getElementById('ukazka-mereni').innerHTML = window.wattifKresby.bok;
+    prelozUvod();
+    const dotaz = new URLSearchParams(location.search);
+    if (dotaz.has('code') || dotaz.has('error')) { // návrat z Googlu
+      history.replaceState(null, '', location.pathname);
+      obrazovka.hidden = false;
+      obrazovka.innerHTML = `<div class="o-obal"><h1 class="o-nadpis" role="status">${t('prihlasuji')}</h1></div>`;
+      try {
+        stav.souhlas = await U.zGooglu(dotaz.get('code'));
+        stav.tok = 'google';
+        await poPrihlaseni(stav.souhlas);
+      } catch (e) {
+        jdi('prihlaseni');
+        ukazHlaseni(textChyby(e.kod === 'spojeni' ? e : { kod: 'google' }));
+      }
+      return;
+    }
+    const r = U.cti(), k = poslanyKod();
+    if (r) { stav.email = r.email; if (r.zbyva === 'souhlas') jdi('google', 'souhlas'); else jdi('obnova', 'noveHeslo'); }
+    else if (k) { stav.email = k.email; stav.souhlas = k.souhlas === true; jdi(k.tok, 'kod'); }
+    else vykresli();
+  }
+  start();
+}

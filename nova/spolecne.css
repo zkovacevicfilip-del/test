@@ -22,7 +22,7 @@
   --akcent-zare: rgba(139, 61, 255, 0.24);
   --zavoj: rgba(23, 25, 27, 0.42);
 
-  /* Měřit: závoj přes obraz z telefonu při odpočtu a kresby */
+  /* Měřit: závoj přes obraz z telefonu při odpočtu a kresby (i v úvodu registrace) */
   --zastin: rgba(255, 255, 255, 0.78);
   --stena: #EAE9E4;
   --podlaha: #DAD9D3;
@@ -50,3 +50,6 @@
 
 /* Vložená do cizí stránky se neukáže (boot.js): hlavičky má jen wattcounts.app, stará adresa na GitHub Pages ne */
 html.framed body { display: none !important; }
+
+/* Bez přihlášení se aplikace neukáže, otevírá se ucet/ (ucet/ucet.js) */
+html.bez-uctu body { display: none !important; }

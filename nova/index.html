@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://shwcmsuxdhgcelainmnt.supabase.co/auth/v1/ https://shwcmsuxdhgcelainmnt.supabase.co/rest/v1/rpc/smazat_ucet; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
@@ -17,11 +17,13 @@
 <link rel="stylesheet" href="styles.css?v=4" id="css-domu">
 <link rel="stylesheet" href="kalkulacka/styles.css?v=3" id="css-kalkulacka" media="not all">
 <link rel="stylesheet" href="vysledky/styles.css?v=2" id="css-vysledky" media="not all">
-<link rel="stylesheet" href="merit/styles.css?v=2" id="css-merit" media="not all">
+<link rel="stylesheet" href="merit/kresby.css?v=1">
+<link rel="stylesheet" href="merit/styles.css?v=3" id="css-merit" media="not all">
 <link rel="stylesheet" href="profil/styles.css?v=1" id="css-profil" media="not all">
-<link rel="stylesheet" href="vice/styles.css?v=2" id="css-vice" media="not all">
-<link rel="stylesheet" href="spolecne.css?v=3">
+<link rel="stylesheet" href="vice/styles.css?v=3" id="css-vice" media="not all">
+<link rel="stylesheet" href="spolecne.css?v=4">
 <script src="/boot.js?v=4"></script>
+<script src="ucet/ucet.js?v=1" data-zamek></script>
 <script src="kalkulacka/vypocet.js?v=2" defer></script>
 <script src="kalkulacka/app.js?v=5" defer></script>
 <script src="vysledky/vypocty.js?v=4" defer></script>
@@ -37,7 +39,7 @@
 <script src="/share.js?v=18" defer></script>
 <script src="profil/app.js?v=2" defer></script>
 <script src="vice/jazyky.js?v=1" defer></script>
-<script src="vice/app.js?v=2" defer></script>
+<script src="vice/app.js?v=3" defer></script>
 <script src="app.js?v=9" defer></script>
 </head>
 <body>
@@ -93,6 +95,7 @@
 <dialog class="uprava" id="uprava" aria-labelledby="uprava-nadpis"></dialog>
 <dialog class="stranka" id="jazyky" aria-labelledby="jazyky-nadpis"></dialog>
 <dialog class="panel" id="podekovani" aria-labelledby="podekovani-nadpis"></dialog>
+<dialog class="panel" id="smazat-ucet" aria-labelledby="smazat-ucet-nadpis"></dialog>
 
 <p class="hlaseni" id="hlaseni" role="status" aria-live="polite"></p>
 <p class="vh" id="ohlaseni" role="status" aria-live="polite"></p>

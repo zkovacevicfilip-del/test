@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Jediná stránka nové aplikace s cizím skriptem: Cloudflare Turnstile (ochrana proti robotům, chce ji Supabase) jde načíst jen odtud -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://shwcmsuxdhgcelainmnt.supabase.co/auth/v1/; worker-src 'none'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#17191B">
+<title>wattCOUNTS</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=11">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=11">
+<script src="../rezim.js?v=1"></script>
+<link rel="stylesheet" href="../pisma/pisma.css?v=1">
+<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="../merit/kresby.css?v=1">
+<link rel="stylesheet" href="../spolecne.css?v=4">
+<script src="/boot.js?v=4"></script>
+<script src="ucet.js?v=1"></script>
+<script src="../merit/kresby.js?v=1" defer></script>
+<script src="../vice/jazyky.js?v=1" defer></script>
+<script src="overeni.js?v=1" defer></script>
+<script src="texty.js?v=1" defer></script>
+<script src="app.js?v=1" defer></script>
+</head>
+<body>
+
+<main class="uvod" id="uvod" hidden>
+  <div class="uvod-hlava">
+    <button type="button" class="cip" id="cip" data-akce="jazyk" aria-haspopup="dialog">
+      <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg>
+      <span class="vh" id="cip-pred"></span><span class="cip-kod" id="cip-kod"></span><span class="vh" id="cip-po"></span>
+    </button>
+  </div>
+
+  <div class="telefon" aria-hidden="true">
+    <div class="displej">
+      <span class="ostruvek"></span>
+      <span class="roh roh-lh"></span>
+      <span class="roh roh-ph"></span>
+      <span class="roh roh-ld"></span>
+      <span class="roh roh-pd"></span>
+      <div class="ukazka-mereni" id="ukazka-mereni"></div>
+    </div>
+  </div>
+
+  <div class="uvod-spodek">
+    <h1 class="titulek" data-t="titulek"></h1>
+    <button type="button" class="tlacitko" data-akce="zacit" data-t="zacit"></button>
+    <p class="ucet"><span data-t="masUcet"></span> <button type="button" class="odkaz-tlacitko" data-akce="prihlasit" data-t="prihlasitSe"></button></p>
+  </div>
+</main>
+
+<main class="obrazovka" id="obrazovka" hidden></main>
+<noscript><p>The app needs JavaScript. Aplikace potřebuje zapnutý JavaScript.</p></noscript>
+
+<dialog class="stranka" id="jazyky" aria-labelledby="jazyky-nadpis"></dialog>
+
+<p class="hlaseni" id="hlaseni" role="status" aria-live="polite"></p>
+
+</body>
+</html>

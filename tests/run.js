@@ -37,7 +37,9 @@ function startServer() {
     const f = path.join(ROOT, p);
     if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end("nenalezeno"); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
-    fs.createReadStream(f).pipe(res);
+    // Účty zkouší tests/ucet.js, tady jsou vypnuté, ať je v ucet.js klíč Supabase, nebo ne
+    if (p === "/nova/ucet/ucet.js") res.end(fs.readFileSync(f, "utf8").replace(/const KLIC = '[^']*'/, "const KLIC = ''"));
+    else fs.createReadStream(f).pipe(res);
   });
   return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
@@ -707,8 +709,8 @@ async function runWidth(browser, base, width) {
     // každá barva z CSS obrazovek má světlou hodnotu; výjimky jsou v obou režimech stejné
     const tokeny = css => Object.fromEntries([...css.matchAll(/^\s*(--[\w-]+):\s*(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\));/gm)].map(m => [m[1], m[2]]));
     const css = f => fs.readFileSync(path.join(ROOT, "nova", f), "utf8");
-    const svetle = tokeny(css("spolecne.css").split('[data-rezim="svetly"] {')[1]);
-    const chybi = [...new Set(["styles.css", "kalkulacka/styles.css", "vysledky/styles.css", "merit/styles.css", "profil/styles.css", "vice/styles.css"].flatMap(f => Object.keys(tokeny(css(f)))))]
+    const svetle = Object.assign({}, ...["spolecne.css", "ucet/styles.css"].map(f => tokeny(css(f).split('[data-rezim="svetly"] {')[1])));
+    const chybi = [...new Set(["styles.css", "kalkulacka/styles.css", "vysledky/styles.css", "merit/styles.css", "merit/kresby.css", "profil/styles.css", "vice/styles.css", "ucet/styles.css"].flatMap(f => Object.keys(tokeny(css(f)))))]
       .filter(k => !svetle[k] && !/^--(akcent|na-akcentu|data-2|video-pozadi|n-.*)$/.test(k));
     ok(T + "více: každá barva obrazovek má hodnotu i pro světlý režim", chybi.length === 0, chybi.join());
     // jazyk: 52 jazyků, hledání bez diakritiky, volba se uloží a přizná, že aplikace je zatím jen česky

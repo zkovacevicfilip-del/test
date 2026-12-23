@@ -47,7 +47,9 @@ function testPages() {
     if (BEZ_CSP[f]) { ok(f + ": bez CSP jen s důvodem (" + BEZ_CSP[f] + ")", f !== "docs/zakaznici-wattif.html" || !/<script/i.test(html)); continue; }
     if (!ok(f + ": má pravidla prohlížeče (CSP) před prvním skriptem", csp && html.indexOf("Content-Security-Policy") < (html.search(/<script/i) + 1 || Infinity))) continue;
     const d = directives(csp), bad = [];
-    if (!d["script-src"] || d["script-src"].some(t => !["'self'", "'wasm-unsafe-eval'"].includes(t))) bad.push("script-src " + (d["script-src"] || []).join(" "));
+    // Jediný povolený cizí skript: Cloudflare Turnstile, a jen na stránce přihlášení (bez uložených měření by ho nešlo načíst)
+    const povolene = ["'self'", "'wasm-unsafe-eval'", ...(f === "nova/ucet/index.html" ? ["https://challenges.cloudflare.com"] : [])];
+    if (!d["script-src"] || d["script-src"].some(t => !povolene.includes(t))) bad.push("script-src " + (d["script-src"] || []).join(" "));
     if ((d["default-src"] || []).join(" ") !== "'self'") bad.push("default-src");
     if ((d["object-src"] || []).join(" ") !== "'none'") bad.push("object-src");
     if (!["'self'", "'none'"].includes((d["base-uri"] || []).join(" "))) bad.push("base-uri");
@@ -262,7 +264,7 @@ function startServer() {
   return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 // Stránky, které jdou vložit do cizí stránky a mají tlačítka: všechny se ve vloženém rámečku musí skrýt
-const FRAMED = ["index.html", "nova/", "podminky.html", "soukromi.html", "terms.html", "privacy.html", "licence.html", "early-access.html", "video-kit/tts/"];
+const FRAMED = ["index.html", "nova/", "nova/ucet/", "podminky.html", "soukromi.html", "terms.html", "privacy.html", "licence.html", "early-access.html", "video-kit/tts/"];
 async function testBrowser() {
   let pw; try { pw = require("playwright"); } catch (e) { skip("zkoušky v prohlížeči", "chybí Playwright"); return; }
   const server = await startServer(), base = "http://127.0.0.1:" + server.address().port + "/";
@@ -274,7 +276,7 @@ async function testBrowser() {
       const attacker = "http://localhost:" + server.address().port + "/__utocnik?u=" + encodeURIComponent(p);
       await page.goto(attacker, { waitUntil: "load" }).catch(() => { });
       await page.waitForTimeout(300);
-      const top = page.url(), frame = page.frames().find(f => f.url().startsWith(base + p));
+      const top = page.url(), frame = page.frames().find(f => f.url().startsWith(base)); // stránka přihlášení a aplikace na sebe přesměrují
       // stav: "skryto" (obsah se nevykreslí), "odešel" (stránka přesměrovala celé okno pryč od útočníka), jinak "vidět"
       const state = !top.startsWith("http://localhost:") ? "odešel" : !frame ? "nenačteno"
         : await frame.evaluate(() => getComputedStyle(document.body).display === "none" ? "skryto" : "vidět").catch(e => "chyba " + e.message.split("\n")[0]);

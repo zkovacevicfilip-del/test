@@ -1,5 +1,6 @@
 /* Více nové aplikace wattCOUNTS (krok B4): vybraný návrh C Náhledy z navrhy/vice v repozitáři wattIF.
-   Karta Profil, tmavý a světlý režim (../rezim.js), jazyk (52 jazyků v jazyky.js), skutečný stav souhlasů a právní stránky.
+   Karta Profil, tmavý a světlý režim (../rezim.js), jazyk (52 jazyků v jazyky.js), skutečný stav souhlasů, odhlášení a smazání
+   účtu (../ucet/ucet.js) a právní stránky.
    Obrazovka žije v nova/index.html (#obsah-vice, adresa /nova/#vice). Odkazy se otevírají ve stejném okně: v aplikaci pro
    Android by nové okno byl jiný prohlížeč, který údaje z aplikace nemá (Moje data v databázi).
    Pokyn autora 22. 12. 2026: jen nezbytný text. Žádný skript v HTML: aplikace má CSP. */
@@ -7,8 +8,9 @@
 {
   const J = window.wattifJazyky;
   const P = window.wattifProfil;
+  const U = window.wattifUcet;
   const NB = '&nbsp;';
-  const VERZE = `23.${NB}12.${NB}2026`;
+  const VERZE = `24.${NB}12.${NB}2026`;
   const KONTAKT = 'aeroanalysisapp@gmail.com'; // stejná adresa jako v soukromi.html
   // Podle zvoleného jazyka se právní stránky samy otevřou česky, nebo anglicky (/legal.js čte stejný klíč)
   const KLIC_JAZYK = 'wattif.jazyk';
@@ -27,6 +29,9 @@
     databaze: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     dokument: '<path d="M6.5 3h7l4 4v14h-11z"/><path d="M13.5 3v4h4"/><path d="M9 12.5h6M9 16h4"/>',
     zprava: '<path d="M4 5.5h16v11H9l-5 4z"/>',
+    ucet: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>',
+    odhlasit: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9.5"/>',
+    kos: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/>',
   };
 
   const obsah = document.getElementById('obsah-vice');
@@ -71,6 +76,13 @@
     return kdy && !isNaN(kdy) ? `${kdy.getDate()}.${NB}${kdy.getMonth() + 1}.${NB}${kdy.getFullYear()}` : 'zatím ne';
   }
 
+  // Účet (krok B5): jen když je aplikace na účty zapnutá
+  const tlacitko = (cesta, data, nazev) => `<li><button type="button" class="radek" ${data}>${ikona(cesta)}${text(nazev)}${ik(IK.dal)}</button></li>`;
+  const ucet = () => (U.zapnuto ? sekce('v-ucet', 'Účet', `<ul class="radky karta-seznam">
+      <li class="radek">${ikona(IK.ucet)}<span class="radek-text"><span class="radek-nazev ucet-email"></span></span></li>
+      ${tlacitko(IK.odhlasit, 'data-odhlasit', 'Odhlásit se')}
+      ${tlacitko(IK.kos, 'data-smazat aria-haspopup="dialog"', 'Smazat účet')}</ul>`) : '');
+
   const stranka = () => `<div class="vice"><h1 class="vh">Více</h1>${profil()}
     ${sekce('v-vzhled', 'Vzhled', `<fieldset class="nahledy"><legend class="vh">Vzhled aplikace</legend>${nahled('tmavy', 'Tmavý')}${nahled('svetly', 'Světlý')}</fieldset>`)}
     ${sekce('v-jazyk', 'Jazyk', jazyk())}
@@ -80,6 +92,7 @@
       ${odkaz(IK.databaze, '/soukromi.html?zpet=vice#moje-data', 'Moje data v databázi', 'Stáhnout nebo smazat')}
       <li class="radek">${ikona(IK.dokument)}${text('Souhlas s podmínkami')}<span class="radek-hodnota">${podminky()}</span></li>
     </ul>`)}
+    ${ucet()}
     ${sekce('v-podpora', 'Podpora', `<ul class="radky karta-seznam">${odkaz(IK.zprava, `mailto:${KONTAKT}`, 'Napiš nám')}</ul>`)}
     <div class="paticka">
       <nav aria-label="Právní informace"><ul class="pravni">
@@ -94,6 +107,7 @@
   function vykresli() {
     obsah.innerHTML = stranka();
     obsah.querySelector('.profil-jmeno').textContent = P.jezdec().jmeno || 'Profil';
+    if (U.zapnuto) obsah.querySelector('.ucet-email').textContent = (U.cti() || {}).email || '';
   }
 
   // ---------- Výběr jazyka ----------
@@ -162,9 +176,34 @@
     </div>`;
   podekovani.addEventListener('click', (e) => { if (e.target === podekovani || e.target.closest('[data-zavrit]')) podekovani.close(); });
 
+  // ---------- Smazání účtu ----------
+  const smazani = document.getElementById('smazat-ucet');
+  smazani.innerHTML = `<div class="panel-obal">
+      <span class="uchyt" aria-hidden="true"></span>
+      <h2 class="panel-nadpis" id="smazat-ucet-nadpis">Smazat účet?</h2>
+      <p>Účet zmizí hned a nejde vrátit. Měření v tomhle telefonu zůstanou.</p>
+      <p class="chyba" role="alert"></p>
+      <button type="button" class="tlacitko" data-ano>Smazat účet</button>
+      <button type="button" class="textove" data-zavrit>Nechat účet</button>
+    </div>`;
+  smazani.addEventListener('click', async (e) => {
+    if (e.target === smazani || e.target.closest('[data-zavrit]')) { smazani.close(); return; }
+    const ano = e.target.closest('[data-ano]'), chyba = smazani.querySelector('.chyba');
+    if (!ano) return;
+    ano.disabled = true;
+    chyba.textContent = '';
+    try { await U.smazUcet(); } catch (x) {
+      chyba.textContent = x.kod === 'spojeni' ? 'Nejde se připojit. Zkontroluj internet a zkus to znovu.' : `Účet se smazat nepovedlo. Napiš na ${KONTAKT}.`;
+    }
+    ano.disabled = false;
+    if (!U.cti()) U.vstup(); // smazaný, nebo mezitím odhlášený
+  });
+
   obsah.addEventListener('click', (e) => {
     if (e.target.closest('[data-jazyky]')) otevriJazyky();
     else if (e.target.closest('[data-podekovani]')) E.dialog(podekovani);
+    else if (e.target.closest('[data-smazat]')) E.dialog(smazani);
+    else if (e.target.closest('[data-odhlasit]')) { e.target.closest('button').disabled = true; U.odhlas().then(U.vstup); }
     else if (e.target.closest('[data-vypnout]')) {
       window.aeroShare.revoke(); // jen odvolá souhlas; odeslaná čísla smaže Moje data v databázi
       vykresli();

@@ -1,0 +1,270 @@
+// Účty nové aplikace (/nova/ucet/, krok B5): registrace, přihlášení, nové heslo, Google, odhlášení a smazání účtu.
+// Supabase nahrazuje tests/ucet-server.js, Turnstile (ochrana proti robotům) falešný skript. Nic nejde na internet.
+// Spuštění: node tests/ucet.js, ve WebKitu ENGINE=webkit node tests/ucet.js
+"use strict";
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, ".."), ENGINE = process.env.ENGINE || "chromium";
+const SUPABASE = "https://shwcmsuxdhgcelainmnt.supabase.co";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+let passed = 0, failed = 0, VYPNUTO = false;
+function ok(label, cond, detail) { if (cond) { passed++; console.log("✓ " + label); } else { failed++; console.log("✗ " + label + (detail !== undefined ? " → " + detail : "")); } }
+
+// Místní server: klíč Supabase v ucet.js nahradí testovací (účty zapnuté), s VYPNUTO prázdný (účty vypnuté)
+function startServer() {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split("?")[0]); if (p.endsWith("/")) p += "index.html";
+    const f = path.join(ROOT, p);
+    if (!f.startsWith(ROOT + path.sep) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
+    if (p === "/nova/ucet/ucet.js") res.end(fs.readFileSync(f, "utf8").replace(/const KLIC = '[^']*'/, `const KLIC = '${VYPNUTO ? "" : "sb_publishable_test"}'`));
+    else fs.createReadStream(f).pipe(res);
+  });
+  return new Promise(r => server.listen(0, "127.0.0.1", () => r(server)));
+}
+const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const id = 'w' + this.n; if (window.__robotNe) setTimeout(() => o['error-callback']('300010'), 10); else setTimeout(() => o.callback('zeton-' + id), 10); return id; }, remove() {} };`;
+
+(async () => {
+  const pw = require("playwright"), server = await startServer(), base = "http://127.0.0.1:" + server.address().port;
+  const browser = await pw[ENGINE].launch();
+  const S = await require("./ucet-server.js")();
+  const problemy = [], volani = [], cizi = [];
+  let vypadek = null; // null | 'sit' | 500: jak se chová Supabase
+
+  async function kontext(sirka, stav, userAgent) {
+    const c = await browser.newContext({ viewport: { width: sirka, height: sirka < 600 ? 915 : 700 }, locale: "cs-CZ", serviceWorkers: "block", ...(stav && { storageState: stav }), ...(userAgent && { userAgent }) });
+    c.setDefaultTimeout(6000);
+    await c.exposeBinding("__csp", (z, t) => problemy.push("CSP: " + t));
+    await c.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__csp(e.violatedDirective + " " + e.blockedURI)));
+    await c.route(u => !u.href.startsWith(base), async r => {
+      const q = r.request(), u = new URL(q.url());
+      if (u.host === "challenges.cloudflare.com") return r.fulfill({ contentType: "text/javascript", body: TURNSTILE });
+      if (u.origin !== SUPABASE) { cizi.push(u.href); return r.abort(); }
+      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS" };
+      if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      if (u.pathname === "/auth/v1/authorize") { volani.push(u.href); return r.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" }); }
+      volani.push(q.method() + " " + u.pathname + u.search);
+      if (vypadek === "sit") return r.abort("internetdisconnected");
+      if (vypadek) return r.fulfill({ status: vypadek, headers: cors, body: "{}" });
+      if (!(await q.allHeaders()).apikey) problemy.push("bez klíče apikey: " + u.pathname);
+      const o = await S.odpovez({ metoda: q.method(), cesta: u.pathname + u.search, hlavicky: await q.allHeaders(), telo: q.postData() });
+      return r.fulfill({ status: o.status, headers: { ...cors, "Content-Type": "application/json" }, body: o.json === null ? "" : JSON.stringify(o.json) });
+    });
+    const p = await c.newPage();
+    p.on("pageerror", e => problemy.push("chyba skriptu: " + e.message));
+    return { c, p };
+  }
+  const nadpis = p => p.locator("#obrazovka h1").innerText();
+  const cekej = (p, text) => p.locator("#obrazovka h1", { hasText: text }).waitFor();
+  const dal = p => p.locator("#obrazovka .tlacitko").first().click();
+  const ulozeno = (p, k) => p.evaluate(x => ({ l: localStorage.getItem(x), s: sessionStorage.getItem(x) }), k);
+  const vAplikaci = p => p.waitForURL(u => u.pathname === "/nova/").then(() => p.locator("body > header.hlavicka").waitFor());
+  // Registrace až po kód
+  async function doKodu(p, email, heslo) {
+    await p.goto(base + "/nova/"); await p.waitForURL(/\/nova\/ucet\/$/);
+    await p.locator('[data-akce="zacit"]').click();
+    await p.fill("#email", email); await p.check("#souhlas"); await dal(p);
+    await p.fill("#heslo", heslo); await dal(p);
+    await p.locator("#kod").waitFor();
+  }
+  async function kod(p, email) { await p.fill("#kod", S.kod(email)); await dal(p); }
+  async function prihlas(p, email, heslo) {
+    await p.goto(base + "/nova/"); await p.waitForURL(/\/nova\/ucet\/$/);
+    await p.locator('[data-akce="prihlasit"]').click();
+    await p.fill("#email", email); await dal(p); await p.fill("#heslo", heslo); await dal(p);
+  }
+
+  async function sada(sirka) {
+    volani.length = 0;
+    const T = `[${sirka} px] `, krok = async (nazev, fn) => { try { await fn(); } catch (e) { ok(T + nazev, false, String(e.message || e).split("\n")[0]); } vypadek = null; };
+    const jezdec = `jezdec${sirka}@example.com`, H = "Heslo1234";
+
+    await krok("bez klíče Supabase", async () => {
+      VYPNUTO = true;
+      const { c, p } = await kontext(sirka);
+      await p.goto(base + "/nova/#vice"); await p.locator("#v-podpora").waitFor();
+      ok(T + "bez klíče Supabase jede aplikace jako dosud a Účet v ní není", await p.locator("#v-ucet").count() === 0);
+      await p.goto(base + "/nova/ucet/"); await p.waitForURL(u => u.pathname === "/nova/");
+      ok(T + "bez klíče Supabase vede stránka přihlášení zpátky do aplikace", true);
+      VYPNUTO = false; await c.close();
+    });
+    VYPNUTO = false;
+
+    await krok("registrace", async () => {
+      // Útočník si na cizí e-mail založí účet se svým heslem dřív než jezdec
+      const utok = "Utocnik99";
+      await S.odpovez({ metoda: "POST", cesta: "/auth/v1/signup", hlavicky: {}, telo: JSON.stringify({ email: jezdec, password: utok, gotrue_meta_security: { captcha_token: "x" } }) });
+      S.minutaUplynula(jezdec);
+      const { c, p } = await kontext(sirka);
+      await p.goto(base + "/nova/#vice"); await p.waitForURL(/\/nova\/ucet\/#vice$/);
+      ok(T + "bez přihlášení se místo aplikace otevře úvod, anglicky i v českém telefonu", (await p.locator("h1.titulek").innerText()).length > 5 && await p.evaluate(() => document.documentElement.lang) === "en");
+      await p.locator('[data-akce="zacit"]').click(); await dal(p);
+      ok(T + "bez e-mailu a souhlasu registrace dál nejde a řekne proč", await p.locator("#email-chyba").innerText() !== "" && await p.locator("#souhlas-chyba").innerText() !== "");
+      await p.fill("#email", jezdec); await p.check("#souhlas"); await dal(p);
+      await p.fill("#heslo", "kratke"); await dal(p);
+      ok(T + "slabé heslo neodešle", await p.locator("#heslo-chyba").innerText() !== "" && !volani.some(v => v.includes("signup")));
+      await p.fill("#heslo", H);
+      await p.evaluate(() => { const f = document.querySelector("#obrazovka form"); f.requestSubmit(); f.requestSubmit(); });
+      await p.locator("#kod").waitFor();
+      ok(T + "dvojí odeslání založí jen jednu registraci", volani.filter(v => v.includes("/signup")).length === 1, volani.join(", "));
+      ok(T + "nový kód jde poslat až za minutu", await p.locator("#znovu-kod").isDisabled());
+      await p.goBack(); await p.locator("#heslo").waitFor(); await p.fill("#heslo", H); await dal(p); await p.locator("#kod").waitFor();
+      ok(T + "krok zpět a znovu dál nepošle druhý kód", volani.filter(v => v.includes("/signup")).length === 1);
+      await p.fill("#kod", "12ab34"); ok(T + "do kódu jdou psát jen číslice", await p.inputValue("#kod") === "1234");
+      await p.fill("#kod", "00000000"); await dal(p); await p.locator("#kod-chyba:not(:empty)").waitFor();
+      ok(T + "špatný kód to řekne a nechá zkusit znovu", await p.locator("#kod").isVisible());
+      await kod(p, jezdec); await p.locator('[data-akce="zustat-ano"]').waitFor();
+      const u = S.ucet(jezdec);
+      ok(T + "účet je potvrzený a má verzi přijatých Podmínek", u.potvrzeny && u.podminky === "2.1", JSON.stringify(u));
+      const zkus = async heslo => (await S.odpovez({ metoda: "POST", cesta: "/auth/v1/token?grant_type=password", hlavicky: {}, telo: JSON.stringify({ email: jezdec, password: heslo, gotrue_meta_security: { captcha_token: "x" } }) })).status;
+      ok(T + "heslo, které na cizí e-mail předem nastavil útočník, po registraci neplatí", await zkus(utok) === 400 && await zkus(H) === 200);
+      let r = await ulozeno(p, "wattif.ucet"); ok(T + "před volbou Zapamatovat je přihlášení jen do zavření", !r.l && !!r.s);
+      await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      r = await ulozeno(p, "wattif.ucet"); ok(T + "Zapamatovat přihlášení: zůstane v telefonu, heslo v něm není", !!r.l && !r.s && !r.l.includes(H));
+      ok(T + "po registraci se otevře obrazovka, na kterou jezdec šel", p.url().endsWith("/nova/#vice"), p.url());
+      ok(T + "Měřit se na Podmínky už neptá", JSON.parse((await ulozeno(p, "aero.terms")).l).v === "2.1");
+      ok(T + "ve Více je účet s e-mailem", await p.locator(".ucet-email").innerText() === jezdec);
+
+      // Další spuštění: přihlášení platí dál, i bez sítě a při výpadku serveru
+      await p.reload(); await p.locator(".ucet-email").waitFor();
+      const vyprsi = () => p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = Date.now() - 1000; localStorage.setItem("wattif.ucet", JSON.stringify(x)); return x.refresh; });
+      for (const v of ["sit", 500, 429]) {
+        vypadek = v; const pred = await vyprsi(); await p.reload(); await p.locator(".ucet-email").waitFor(); await p.waitForTimeout(200);
+        ok(T + `výpadek (${v}) jezdce neodhlásí`, (JSON.parse((await ulozeno(p, "wattif.ucet")).l) || {}).refresh === pred && p.url().includes("/nova/#vice"));
+      }
+      vypadek = null; const stary = await vyprsi(); await p.reload();
+      await p.waitForFunction(s => JSON.parse(localStorage.getItem("wattif.ucet")).refresh !== s, stary);
+      ok(T + "prošlé přihlášení se samo obnoví", true);
+
+      // Smazání účtu
+      await p.evaluate(() => localStorage.setItem("aero.zkouska", "mereni"));
+      await p.locator("[data-smazat]").click(); await p.locator("#smazat-ucet [data-zavrit]").click();
+      ok(T + "smazání jde odmítnout", !(await p.locator("#smazat-ucet").isVisible()) && !!S.ucet(jezdec));
+      await p.locator("[data-smazat]").click(); vypadek = "sit"; await p.locator("#smazat-ucet [data-ano]").click(); await p.locator("#smazat-ucet .chyba:not(:empty)").waitFor();
+      ok(T + "bez sítě řekne, že se účet nesmazal", !!S.ucet(jezdec) && await p.locator("#smazat-ucet").isVisible());
+      vypadek = null; await p.locator("#smazat-ucet [data-ano]").click(); await p.waitForURL(/\/nova\/ucet\//); await p.locator("h1.titulek").waitFor();
+      ok(T + "smazaný účet je pryč ze serveru i z telefonu, měření zůstanou", !S.ucet(jezdec) && !(await ulozeno(p, "wattif.ucet")).l && (await ulozeno(p, "aero.zkouska")).l === "mereni");
+      await c.close();
+    });
+
+    await krok("registrace po zavření aplikace", async () => {
+      const email = `zavreni${sirka}@example.com`, { c, p } = await kontext(sirka);
+      await doKodu(p, email, H);
+      ok(T + "rozdělaná registrace nemá v telefonu heslo", !JSON.stringify(await p.evaluate(() => ({ ...localStorage, ...sessionStorage }))).includes(H));
+      const stav = await c.storageState(); await c.close();
+      const { c: c2, p: p2 } = await kontext(sirka, stav);
+      await p2.goto(base + "/nova/"); await p2.locator("#kod").waitFor();
+      ok(T + "po zavření aplikace pokračuje registrace rovnou kódem", (await p2.locator("#obrazovka").innerText()).includes(email));
+      await kod(p2, email); await p2.locator("#heslo-pravidla").waitFor();
+      ok(T + "heslo už aplikace nemá, po kódu se zeptá na nové", true);
+      await p2.reload(); await p2.locator("#heslo-pravidla").waitFor();
+      ok(T + "bez nového hesla se do aplikace nedostane ani po novém načtení", p2.url().includes("/nova/ucet/"));
+      await p2.fill("#heslo", "Nove12345"); await dal(p2); await p2.locator("#souhlas").waitFor();
+      ok(T + "souhlas, který se zavřením ztratil, si řekne znovu", true);
+      await p2.check("#souhlas"); await dal(p2); await p2.locator('[data-akce="zustat-ne"]').click(); await vAplikaci(p2);
+      const r = await ulozeno(p2, "wattif.ucet"); ok(T + "Odhlásit po zavření: přihlášení není uložené natrvalo", !r.l && !!r.s);
+      const stav2 = await c2.storageState(); await c2.close();
+      const { c: c3, p: p3 } = await kontext(sirka, stav2);
+      await p3.goto(base + "/nova/"); await p3.locator("h1.titulek").waitFor(); ok(T + "po zavření je potřeba se znovu přihlásit", true);
+      await c3.close();
+    });
+
+    await krok("přihlášení a nové heslo", async () => {
+      const email = `zavreni${sirka}@example.com`; const { c, p } = await kontext(sirka);
+      await prihlas(p, email, "spatne999"); await p.locator("#heslo-chyba:not(:empty)").waitFor();
+      ok(T + "špatné heslo: chyba u pole", await p.locator("#heslo").getAttribute("aria-invalid") === "true");
+      await p.evaluate(() => { window.__robotNe = true; }); await dal(p); await p.waitForFunction(() => /robot/.test(document.getElementById("heslo-chyba").textContent));
+      ok(T + "neúspěšné ověření proti robotům to řekne a nic neodešle", true);
+      await p.evaluate(() => { window.__robotNe = false; });
+      vypadek = "sit"; await dal(p); await p.waitForFunction(() => /connect/.test(document.getElementById("heslo-chyba").textContent)); ok(T + "bez sítě řekne, že nejde o heslo", true); vypadek = null;
+      S.minutaUplynula(email);
+      await p.locator('[data-akce="zapomenute"]').click(); await p.locator("#kod").waitFor();
+      ok(T + "zapomenuté heslo: přijde kód", !!S.kod(email));
+      await kod(p, email); await p.fill("#heslo", "Uplne4nove"); await dal(p); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      ok(T + "nové heslo nastavené a jezdec je v aplikaci bez další otázky na Podmínky", true);
+      // Odhlášení
+      await p.goto(base + "/nova/#vice"); await p.locator("[data-odhlasit]").click(); await p.locator("h1.titulek").waitFor();
+      ok(T + "odhlášení zapomene přihlášení v telefonu", !(await ulozeno(p, "wattif.ucet")).l);
+      await p.goBack().catch(() => { }); await p.waitForTimeout(500);
+      ok(T + "tlačítko Zpět po odhlášení aplikaci neukáže", await p.locator("body > header.hlavicka:visible").count() === 0, p.url());
+      await prihlas(p, email, "Uplne4nove"); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      ok(T + "s novým heslem se přihlásí", true);
+      // Přihlášení ukončené jinde (změna hesla, smazaný účet)
+      S.zrusPrihlaseni(email); await p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = 0; localStorage.setItem("wattif.ucet", JSON.stringify(x)); });
+      await p.reload(); await p.locator("h1.titulek").waitFor(); ok(T + "přihlášení zrušené na serveru skončí i v telefonu", true);
+      // Poškozený záznam přihlášení
+      for (const x of ["{", "null", "[]", '{"refresh":5}', '"x"']) { await p.evaluate(v => localStorage.setItem("wattif.ucet", v), x); await p.goto(base + "/nova/"); await p.locator("h1.titulek").waitFor(); }
+      ok(T + "poškozený záznam přihlášení vede na úvod", true);
+      await c.close();
+    });
+
+    await krok("existující a nepotvrzený účet", async () => {
+      const email = `zavreni${sirka}@example.com`, pred = S.emailu(); const { c, p } = await kontext(sirka);
+      await doKodu(p, email, H);
+      ok(T + "registrace na už založený e-mail to neprozradí, nic nepošle a nabídne přihlášení", S.emailu() === pred && await p.locator('#obrazovka [data-akce="prihlasit"]').isVisible());
+      const cizi = `jezdec${sirka}+2@example.com`;
+      await p.locator('[data-akce="jiny-email"]').click(); await p.fill("#email", cizi); await dal(p); await p.fill("#heslo", H);
+      if (!S.SKUTECNY) { await dal(p); await p.locator("#heslo-chyba:not(:empty)").waitFor(); ok(T + "stejná schránka pod jiným zápisem: řekne, ať se přihlásí", /Sign in/.test(await p.locator("#heslo-chyba").innerText())); }
+      const nepotvrzeny = `nepotvrzeny${sirka}@example.com`;
+      await S.odpovez({ metoda: "POST", cesta: "/auth/v1/signup", hlavicky: {}, telo: JSON.stringify({ email: nepotvrzeny, password: H, gotrue_meta_security: { captcha_token: "x" } }) }); S.minutaUplynula(nepotvrzeny);
+      await prihlas(p, nepotvrzeny, H); await p.locator("#kod").waitFor(); ok(T + "přihlášení do nepotvrzeného účtu dokončí registraci kódem", true);
+      await kod(p, nepotvrzeny); await p.locator("#souhlas").waitFor(); await p.check("#souhlas"); await dal(p); await p.locator('[data-akce="zustat-ano"]').waitFor();
+      ok(T + "a zeptá se na souhlas, který účet nemá", S.ucet(nepotvrzeny).podminky === "2.1");
+      await c.close();
+    });
+
+    if (!S.SKUTECNY) await krok("Google", async () => {
+      const { c, p } = await kontext(sirka), email = `google${sirka}@example.com`;
+      await p.goto(base + "/nova/ucet/"); await p.locator('[data-akce="zacit"]').click();
+      await p.locator('[data-akce="google"]').click(); ok(T + "Google při registraci chce nejdřív souhlas", await p.locator("#souhlas-chyba").innerText() !== "");
+      await p.check("#souhlas"); await p.locator('[data-akce="google"]').click(); await p.waitForURL(/authorize/);
+      let a = new URL(p.url()).searchParams;
+      ok(T + "Google: přihlášení s PKCE a návrat jen na vlastní adresu", a.get("provider") === "google" && a.get("code_challenge_method") === "s256" && a.get("code_challenge").length === 43 && a.get("redirect_to") === base + "/nova/ucet/", p.url());
+      const kodG = S.googluSeLibi(email, a.get("code_challenge"));
+      await p.goto(base + "/nova/ucet/?code=" + kodG); await p.locator('[data-akce="zustat-ano"]').waitFor();
+      ok(T + "návrat z Googlu: přihlášeno, souhlas uložený, kód zmizel z adresy", S.ucet(email).podminky === "2.1" && !p.url().includes("code="));
+      await p.locator('[data-akce="zustat-ne"]').click(); await vAplikaci(p);
+      await c.close();
+      // Podstrčený odkaz s cizím kódem: útočník chce jezdce přihlásit do svého účtu
+      const { c: c2, p: p2 } = await kontext(sirka);
+      await p2.goto(base + "/nova/ucet/?code=" + S.googluSeLibi("utocnik@example.com", "x")); await p2.locator("#email").waitFor();
+      ok(T + "podstrčený odkaz s cizím přihlášením nikoho nepřihlásí", !(await ulozeno(p2, "wattif.ucet")).s && (await p2.locator("#hlaseni").innerText()).includes("Google"));
+      await p2.goto(base + "/nova/ucet/?error=access_denied"); await p2.locator("#email").waitFor(); ok(T + "zrušení u Googlu vrátí na přihlášení", !p2.url().includes("error"));
+      await p2.locator('[data-akce="google"]').click(); await p2.waitForURL(/authorize/); a = new URL(p2.url()).searchParams;
+      await p2.goto(base + "/nova/ucet/?code=" + S.googluSeLibi(`novy${email}`, a.get("code_challenge"))); await p2.locator("#souhlas").waitFor();
+      await p2.goto(base + "/nova/"); await p2.waitForURL(/ucet/); await p2.locator("#souhlas").waitFor();
+      ok(T + "nový účet přes Google v přihlášení se bez souhlasu do aplikace nedostane", true);
+      await c2.close();
+      const { c: c3, p: p3 } = await kontext(sirka, null, "Mozilla/5.0 (Linux; Android 15; 2312DRA50G; wv) AppleWebKit/537.36 Version/4.0 Chrome/140.0 Mobile Safari/537.36");
+      await p3.goto(base + "/nova/ucet/"); await p3.locator('[data-akce="zacit"]').click();
+      ok(T + "v aplikaci pro Android (WebView) tlačítko Google není, Google ho tam zakazuje", await p3.locator('[data-akce="google"]').count() === 0 && await p3.locator("#email").isVisible());
+      await c3.close();
+    });
+
+    await krok("vzhled a ovládání", async () => {
+      const { c, p } = await kontext(sirka);
+      await p.goto(base + "/nova/ucet/");
+      const vejde = () => p.evaluate(() => {
+        const t = [...document.querySelectorAll(".tlacitko")].find(b => b.offsetParent), r = t.getBoundingClientRect();
+        const male = [...document.querySelectorAll("button, input:not([type=hidden]), .souhlas-popisek")].filter(e => e.offsetParent && !e.closest(".souhlas-popisek input") && e.id !== "souhlas").filter(e => e.getBoundingClientRect().height < 43.5).map(e => e.className + e.id);
+        return { bezPosunu: r.bottom <= innerHeight + 1, sirka: document.documentElement.scrollWidth <= innerWidth, male };
+      });
+      let v = await vejde(); ok(T + "úvod: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
+      await p.locator("#cip").click(); await p.fill("#hledat-jazyk", "cest"); await p.locator('#jazyky-vse [data-jazyk="cs"]').click();
+      ok(T + "jazyk jde přepnout na češtinu", await p.evaluate(() => document.documentElement.lang) === "cs" && /Přihlásit/.test(await p.locator(".ucet").innerText()));
+      await p.locator('[data-akce="zacit"]').click(); v = await vejde(); ok(T + "registrace: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
+      ok(T + "právní odkazy vedou na české znění", await p.locator('#obrazovka a[href="/podminky.html"]').count() === 1);
+      await p.goBack(); ok(T + "tlačítko Zpět v telefonu vrátí na úvod", await p.locator("#uvod").isVisible());
+      // E-mail s HTML se nesmí spustit
+      const zly = '"<img/src=x>"@example.com';
+      await p.locator('[data-akce="prihlasit"]').click(); await p.fill("#email", zly); await dal(p); await p.waitForTimeout(100);
+      ok(T + "e-mail s HTML se vypíše jako text", await p.locator('#obrazovka img[src="x"]').count() === 0);
+      await c.close();
+    });
+  }
+  for (const s of [412, 1000]) await sada(s);
+  ok("žádná chyba skriptu ani porušení CSP", !problemy.length, [...new Set(problemy)].join("; "));
+  ok("nic nešlo jinam než do Supabase a Cloudflare", !cizi.length, cizi.join(", "));
+  S.stop(); await browser.close(); server.close();
+  console.log(`\nÚspěšných: ${passed}, neúspěšných: ${failed}`);
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.log("✗ testy doběhly → " + (e && e.stack || e)); process.exit(1); });
