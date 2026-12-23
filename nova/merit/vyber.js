@@ -14,6 +14,10 @@
   const P = koren.wattifPrevod;
   const PASMA = { koleno: [145, 155], rameno: [80, 90], kycel: [95, 105] };
 
+  // Jen předloktí se měří proti vodorovné, takže se do něj sečte, o kolik telefon stojí nakřivo (ostatní úhly to nezmění).
+  // shortcut: odhad, jak rovně jde telefon postavit od oka, upřesnit podle skutečných měření testerů
+  const NAKRIVO = 3;
+
   /** Úhly z bodů z boku: kotnik (pedál dole), koleno, kycel, rameno, loket, zapesti a stred klik. Osa y míří dolů. */
   function uhly(b) {
     return {
@@ -82,7 +86,7 @@
     if (rameno > 0 && kycel < 0) return { zmena: 'sedlo-dopredu', co: 'kycel' };
     if (rameno) return { zmena: rameno < 0 ? 'operky-dopredu' : 'operky-dozadu', co: 'rameno' };
     if (kycel) return { zmena: kycel < 0 ? 'operky-nahoru' : 'operky-dolu', co: 'kycel' };
-    if (Math.round(u.predlokti) < 0) return { zmena: 'nastavce-nahoru', co: 'predlokti' };
+    if (Math.round(u.predlokti) < -NAKRIVO) return { zmena: 'nastavce-nahoru', co: 'predlokti' };
     return null;
   }
 

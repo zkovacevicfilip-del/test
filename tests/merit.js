@@ -57,6 +57,11 @@ const blizko = (a, b, t) => Math.abs(a - b) <= t;
   ok("výpočet: sedlo o 10 mm výš pozná jako stejnou změnu kolena, jakou dá kosinová věta", blizko(b - a, nahoru.koleno - dolu.koleno, 0.3), (b - a).toFixed(2) + " čekáno " + (nahoru.koleno - dolu.koleno).toFixed(2));
   ok("výpočet: pomalý telefon se třemi snímky za sekundu stačí", blizko(M.zBoku(jezdec({ n: 32, sum: 3 }).snimky).uhly.koleno, j.koleno, 2));
   ok("výpočet: kdo nešlape nebo není vidět, nedostane čísla", M.zBoku([]) === null && M.zBoku(jezdec({ otacek: 0 }).snimky) === null && M.zBoku(jezdec({ otacek: 0.4 }).snimky) === null && M.zBoku(jezdec().snimky.slice(0, 12)) === null);
+  const nakrivo = (st) => { const c = Math.cos(st * RAD), s = Math.sin(st * RAD), q = jezdec({ predlokti: 0 }); return M.zBoku(q.snimky.map(x => ({ t: x.t, b: x.b.map(p => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c, v: p.v })) }))).uhly; };
+  const rada = (u) => globalThis.wattifVyber.zBoku({ koleno: 150, rameno: 85, kycel: 100, predlokti: u.predlokti });
+  ok("výpočet: telefon nakřivo o 3° nezmění koleno, rameno ani kyčel a nepošle zvedat nástavce, předloktí dolů o 8° ano",
+    [3, -3].every(st => { const a = nakrivo(0), b = nakrivo(st); return ["koleno", "rameno", "kycel"].every(k => blizko(a[k], b[k], 0.1)) && rada(b) === null; }) && [8, -8].some(st => (rada(nakrivo(st)) || {}).zmena === "nastavce-nahoru"),
+    JSON.stringify([3, -3, 8, -8].map(nakrivo)));
   ok("výpočet: posun sedla je po 5 mm, nejvýš 15, a zmenšuje se, když je koleno skoro v pásmu",
     [139, 142, 144, 157, 130].map(k => M.sedloMm({ uhly: { koleno: k }, noha: { stehno: 440, lytko: 430 } })).join() === "15,10,5,5,15" && M.sedloMm({ plocha: 1 }) === 5,
     [139, 142, 144, 157, 130].map(k => M.sedloMm({ uhly: { koleno: k }, noha: { stehno: 440, lytko: 430 } })).join());
