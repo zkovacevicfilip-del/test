@@ -10,7 +10,8 @@
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
   const cislo = (x) => typeof x === 'number' && Number.isFinite(x);
-  const den = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
+  // Den podle hodin v telefonu: uložený čas je světový, po půlnoci by jinak platil včerejšek ('sv' píše RRRR-MM-DD)
+  const den = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? (s.length > 10 && Date.parse(s) ? new Date(s).toLocaleDateString('sv') : s.slice(0, 10)) : null);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // ---------- Statistika (jako aero.js) ----------

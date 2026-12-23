@@ -302,7 +302,14 @@
     const o = odpoved(), { nejasne } = V.rozpoznej(o.text);
     // Text nejde poznat: jednou se zeptat, kde to je. Když nevybere nic, pokračuje se bez toho.
     if (nejasne.length && !stav.cipy && !nejasne.some((id) => o.mista.has(id))) stav.cipy = nejasne;
-    else { if (stav.faze === 'k1') stav.nalez = najdi(0); posun(1); }
+    else {
+      if (stav.faze === 'k1') {
+        const n = najdi(0);
+        if (n?.zmena !== stav.nalez?.zmena) { stav.pozice[1] = null; stav.odpoved[1] = prazdna(); } // natočená po jiné změně
+        stav.nalez = n;
+      }
+      posun(1);
+    }
     prekresli();
   }
   function uloz() {

@@ -31,7 +31,7 @@
     file: "wattcounts-moje-data-"
   };
   const when = iso => { try { return new Date(iso).toLocaleString(T.loc); } catch (e) { return iso; } };
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => new Date().toLocaleDateString("sv");
   // po smazání v databázi označí uložené pozice jako neodeslané, aby šly případně poslat znovu
   const resetHistory = () => { try { const a = JSON.parse(localStorage.getItem("aero.pos.v1")); if (Array.isArray(a)) { a.forEach(r => { r.sentHash = null; }); localStorage.setItem("aero.pos.v1", JSON.stringify(a)); } } catch (e) { } };
 

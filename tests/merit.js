@@ -145,7 +145,7 @@ async function pruchod(browser, base, sirka, vyska) {
   page.on("console", m => { if (m.type() === "error" && !m.text().includes("interactive-widget")) problems.push("konzole: " + m.text()); });
   page.on("pageerror", e => problems.push("chyba skriptu: " + e.message));
   page.on("response", r => { if (r.status() >= 400) problems.push(r.status() + " " + r.url()); });
-  const krok = async (label, fn) => { try { await fn(); } catch (e) { ok(T + label, false, String(e && e.message || e).split("\n")[0]); } };
+  const krok = async (label, fn) => { try { await fn(); } catch (e) { ok(T + label, false, String(e && e.message || e).split("\n").slice(0, 4).join(" ") + " na: " + (await page.innerText("main:not([hidden])").catch(() => "")).slice(0, 80).replace(/\s+/g, " ")); } };
   const faze = async () => (await page.locator("#obsah-merit .faze").innerText()).replace(/\u00a0/g, " ");
   const cekej = text => page.waitForFunction(t => (document.querySelector("#obsah-merit .faze") || {}).textContent === t, text);
   const hlavni = "#obsah-merit .krok > .tlacitko:last-child, #obsah-merit .krok > .tlacitko-hlavni:last-child";
@@ -184,6 +184,7 @@ async function pruchod(browser, base, sirka, vyska) {
   });
 
   const nizko = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }), vys = jezdec({ sedlo: 722, sum: 2, y0: 560, px: 0.42 });
+  const vPasmu = jezdec({ sedlo: 742, trup: 24, paze: 85, sum: 2, y0: 560, px: 0.42 }); // všechny úhly sedí
   const text = "Nic <i>zvláštního</i>";
   await krok("z boku", async () => {
     await otevri("bok", { snimky: nizko.snimky });
@@ -324,6 +325,18 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.evaluate(() => { Storage.prototype.setItem = window.__setItem; document.getElementById("hlaseni").textContent = ""; });
     await page.click('[data-akce="ulozit"]'); await page.waitForURL(/#vysledky$/);
     ok(T + "rozbíjení: plné úložiště měření nezahodí a po uvolnění místa se uloží", /není místo/.test(plno) && zustal === "Pozice 2 je lepší", plno + " / " + zustal);
+    // Návrat od výsledku až k otázce a jiná odpověď: pozice 2 natočená po zrušené změně se nesmí uložit ani uložení shodit
+    await otevri("bok", { snimky: vPasmu.snimky });
+    const odpovez = async text => { await cekej("Jak pohodlné to bylo?"); await page.click('[data-komfort="6"]'); await page.fill("#potiz", text); await page.click('[data-akce="dal"]'); };
+    await natoc(); await odpovez("super, jen mě bolí krk");
+    const kvuli = await faze();
+    await page.click('[data-akce="zmeneno"]'); await natoc(); await odpovez("");
+    const po2 = await faze();
+    for (let i = 0; i < 4; i++) { await page.click('[data-akce="zpet"]'); await page.waitForTimeout(50); }
+    await odpovez("");
+    const bez = await faze(), pred = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")).length);
+    await page.click('[data-akce="ulozit"]'); await page.waitForURL(/#vysledky$/);
+    ok(T + "rozbíjení: jiná odpověď po návratu zruší změnu i pozici 2 a uložení nespadne", /^Zvedni opěrky/.test(kvuli) && po2 === "Komfort je stejný" && bez === "Úhly sedí" && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")).length) === pred + 1, [kvuli, po2, bez, pred].join(" | "));
     await page.evaluate(() => localStorage.removeItem("aero.terms"));
     await page.goto(base + "/nova/#merit", { waitUntil: "load" }); await page.reload({ waitUntil: "load" });
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("zakázáno", "SecurityError"); }; });

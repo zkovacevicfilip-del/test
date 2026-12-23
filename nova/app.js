@@ -23,7 +23,8 @@
 
   // ---------- Co je změřené (jen čtení, zapisuje Měřit a současná aplikace) ----------
   const cti = (klic) => { try { return JSON.parse(localStorage.getItem(klic)); } catch (e) { return null; } };
-  const den = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
+  // Den podle hodin v telefonu: uložený čas je světový, po půlnoci by jinak platil včerejšek ('sv' píše RRRR-MM-DD)
+  const den = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? (s.length > 10 && Date.parse(s) ? new Date(s).toLocaleDateString('sv') : s.slice(0, 10)) : null);
   const posledni = (data) => data.map(den).filter(Boolean).sort().pop() || null;
   function zmerene() {
     const ulozene = cti('aero.pos.v1');

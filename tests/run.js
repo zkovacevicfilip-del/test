@@ -558,6 +558,17 @@ async function runWidth(browser, base, width) {
     ok(T + "kalkulačka: Zpět vrátí Kalkulačku", await page.evaluate(() => !document.getElementById("obsah-kalkulacka").hidden && document.getElementById("obsah-merit").hidden && window.__bezNacteni === true));
   });
 
+  await step("den měření podle hodin v telefonu, ne světového času", async () => {
+    for (const [timezoneId, cas, den] of [["Europe/Prague", "2026-12-23T23:30:00.000Z", "24. 12."], ["America/Los_Angeles", "2026-12-24T02:30:00.000Z", "23. 12."]]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 800 }, timezoneId });
+      await ctx.addInitScript(date => { localStorage.setItem("aero.terms", JSON.stringify({ v: "2.1", at: date })); localStorage.setItem("aero.pos.v1", JSON.stringify([{ id: "a", rid: "a", name: "Večerní", date, views: [{ view: "left" }], side: { left: { trunk: { mean: 14 }, hip: { mean: 60 } } } }])); }, cas);
+      const p = await ctx.newPage(), text = async (adresa, kde) => { await p.goto("about:blank"); await p.goto(base + adresa, { waitUntil: "load" }); await p.locator(kde).filter({ hasText: /\d+\.\s12\./ }).waitFor(); return (await p.locator(kde).textContent()).replace(/\s+/g, " "); };
+      const nova = await text("/nova/#vysledky", "#obsah-vysledky"), stara = await text("/index.html#hist", "#s-hist");
+      ok(T + "den měření: " + timezoneId, nova.includes(den) && stara.includes(den), nova.match(/\d+\. \d+\./g) + " | " + stara.match(/\d+\. \d+\./g));
+      await ctx.close();
+    }
+  });
+
   await step("nová aplikace: výsledky", async () => {
     // tři uložené pozice jako v návrhu A Deník: úhly z fotek, mobilita, čelní plocha, CdA z jízdy (souhrn kol, jak ho ukládá aero.js)
     const strana = o => ({ n: 1, trunk: { mean: o[0] }, elbow: { mean: o[1] }, arm: { mean: o[2] }, hip: { mean: o[3], min: o[3], max: o[3] }, knee: { mean: o[4] } });

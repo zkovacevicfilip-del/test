@@ -41,20 +41,25 @@
     { id: 'lytka', nazev: 'Lýtka', proc: 'Kvůli lýtkům', zmena: 'kufry-dozadu' },
   ];
   // Slova bez háčků a čárek → místo. Víc míst = nejde poznat, které, a obrazovka se zeptá.
-  // shortcut: zápor („krk je v pohodě“) nepozná, vyměnit, až ukážou skutečné odpovědi testerů, co lidé píšou
+  // Čte se po částech věty: co je v pohodě („super, ale…“, „krk nebolí“), se zahodí a zbytek platí.
+  // shortcut: jen česky a běžná spojení, vyměnit, až ukážou skutečné odpovědi testerů, co lidé píšou
+  const CASTI = /[,.;!?\n]|\b(?:ale|jen|jenom|akorat)\b/;
+  const V_POHODE = /^\s*(nic|nevim|vse|super)|\bne(bol|tlac|brn|pal|klouz|vad|mam)|\bpoho|\bok\b|v poradku|\b(dobr|fajn|parad|skvel|vyborn)|\bbez (prob|poti)/;
+  const NENI_V_POHODE = /\bneni\b|\bkrome\b|\bnic moc\b|\b(bol|tlac|brn)/;
   const VZADU = '(vzadu|zezadu|zadni)', VPREDU = '(vpredu|zepredu|predni)';
   const SLOVA = [
     [`podkolen|pod kolen|kolen.*${VZADU}|${VZADU}.*kolen`, 'koleno-vzadu'], [`kolen.*${VPREDU}|${VPREDU}.*kolen|cesk`, 'koleno-vpredu'], ['kolen', 'koleno-vpredu', 'koleno-vzadu'],
-    ['klouz|sjizdim|ujizdim', 'klouzani'], ['sedl|rozkrok|genital|prirozen', 'rozkrok'],
+    ['klouz|sjizdim|ujizdim', 'klouzani'], ['^(?!.*\\b(vysok|vys|niz)).*sedl|rozkrok|genital|prirozen', 'rozkrok'],
     ['predlokt|lokt|loket|malic', 'predlokti'], ['\\bru[ck]|dlan|zapest', 'ruce'], ['\\bkrk|\\bsij', 'krk'], ['ramen|triceps', 'ramena'], ['\\bzad(a|ech|y)\\b|\\bbed[er]|\\bkriz', 'zada'],
     ['chodid|\\bnart|\\bprst.*\\bno[hz]|\\bno[hz].*\\bprst', 'chodidla'], ['lytk|achil', 'lytka'], ['\\bprst', 'ruce', 'chodidla'], ['\\bno[hz]', 'chodidla', 'lytka', 'koleno-vpredu', 'koleno-vzadu'],
   ].map(([r, ...mista]) => [new RegExp(r), mista]);
   /** Z textu jezdce: { mista: co je jasné, nejasne: z čeho má vybrat (id z POTIZE), brneni: píše o necitlivosti }.
       Text, kterému nerozumí, dá na výběr všechno. „Nic“ a podobně není potíž. */
   function rozpoznej(text) {
-    const t = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const brneni = /\bbrn|necitliv|mraven/.test(t);
-    if (!/[a-z]{3}/.test(t) || /^\s*(nic|nevim|vse|v pohod|pohod|super)/.test(t)) return { mista: [], nejasne: [], brneni };
+    const vse = String(text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const brneni = /\bbrn|\bnecit|mraven/.test(vse);
+    const t = vse.split(CASTI).filter((c) => !V_POHODE.test(c) || NENI_V_POHODE.test(c)).join(' ');
+    if (!/[a-z]{3}/.test(t)) return { mista: [], nejasne: [], brneni };
     const nalezene = SLOVA.filter(([r]) => r.test(t)).map(([, m]) => m);
     const mista = [...new Set(nalezene.filter((m) => m.length === 1).flat())];
     const nejasne = [...new Set(nalezene.filter((m) => m.length > 1 && !m.some((x) => mista.includes(x))).flat())];

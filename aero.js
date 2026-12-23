@@ -656,7 +656,7 @@ function renderPwSum() {
   const rows = POS_DEF.filter(p => G2.has(p.id)).map(p => { const g = G2.get(p.id); return { k: p.id, n: g.n, t: g.t, p: g.p / g.t, hr: g.thr ? g.hr / g.thr : null, cad: g.tc ? g.cad / g.tc : null, np: g.np / g.t, stred: g.stred / g.t, cele: g.cele, cf: S.pwr.comfort[p.id] }; });
   rows.forEach(r => { r.wpb = r.hr ? r.p / r.hr : null; });
   const b = rows.find(r => r.k === "1") || rows[0], plati = r => !!(r.wpb && b.wpb) && !pwDuvod(r, b);
-  if (!S.pwr.hotovo && rows.some(r => r !== b && plati(r))) { S.pwr.hotovo = new Date().toISOString().slice(0, 10); save(); } // den prvního platného srovnání pro Domů a Výsledky v nové aplikaci (/nova/)
+  if (!S.pwr.hotovo && rows.some(r => r !== b && plati(r))) { S.pwr.hotovo = new Date().toLocaleDateString("sv"); save(); } // den prvního platného srovnání pro Domů a Výsledky v nové aplikaci (/nova/)
   let h = `<h2>Srovnání pozic</h2><div class="scroll"><table class="wide"><tr><td>Pozice</td><td>Čas</td><td>Ø W</td><td>Ø tep</td><td>W/tep</td><td>Rozdíl W/tep</td><td>Pohodlí</td></tr>`;
   rows.forEach(r => { const d = plati(r) ? (r.wpb / b.wpb - 1) * 100 : null; h += `<tr><td>${esc(posName(r.k))}<small>${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}${r.cad ? ", " + fmt(r.cad, 0) + " ot/min" : ""}</small></td><td>${hms(r.t)}</td><td>${fmt(r.p, 0)}</td><td>${r.hr ? fmt(r.hr, 0) : "–"}</td><td>${r.wpb ? fmt(r.wpb, 2) : "–"}</td><td${d != null && d < -3 ? " class='flag'" : ""}>${r === b ? "reference" : d != null ? sgn(d, 1) + " %" : r.wpb && b.wpb ? "neplatí" : "–"}</td><td>${r.cf != null ? fmt(r.cf, 0) + "/10" : "–"}</td></tr>`; });
   h += "</table></div>";
@@ -871,7 +871,7 @@ function renderCdRes() {
   $("cd_tohist").onclick = () => {
     const x = perLab[+$("cd_pick").value], id = $("cd_hpick").value;
     if (!id) { $("cd_msg").textContent = "Nejdřív ulož pozici: Pozice a mobilita → Výsledky → Uložit pozici. Pak k ní tady zapíšeš CdA."; return; }
-    window.aeroHist.setCdA(id, { value: Math.round(x.cda * 10000) / 10000, sd: x.sd != null ? Math.round(x.sd * 10000) / 10000 : null, laps: x.n, source: "jízda", wind: !!R.wind, date: new Date().toISOString().slice(0, 10) });
+    window.aeroHist.setCdA(id, { value: Math.round(x.cda * 10000) / 10000, sd: x.sd != null ? Math.round(x.sd * 10000) / 10000 : null, laps: x.n, source: "jízda", wind: !!R.wind, date: new Date().toLocaleDateString("sv") });
     fillH(); $("cd_msg").textContent = "CdA " + fmt(x.cda, 3) + " pozice " + x.lab + " je zapsané k vybrané pozici v záložce Moje pozice.";
   };
   $("cd_tocalc").onclick = () => { const x = perLab[+$("cd_pick").value]; $("c_cda").value = Math.round(x.cda * 1000) / 1000; S.calc.c_cda = $("c_cda").value; save(); renderCalc(); $("cd_msg").textContent = "CdA " + fmt(x.cda, 3) + " je v kalkulačce."; };

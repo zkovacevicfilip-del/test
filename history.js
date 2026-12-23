@@ -12,8 +12,9 @@
   const sgn = (x, d) => ok(x) ? (x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), d) : "–";
   const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : null; };
   const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2);
-  const today = () => new Date().toISOString().slice(0, 10);
-  const czDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return m ? (+m[3]) + ". " + (+m[2]) + ". " + m[1] : "–"; };
+  const den = d => new Date(d).toLocaleDateString("sv"); // RRRR-MM-DD podle hodin v telefonu, ne světového času
+  const today = () => den(Date.now());
+  const czDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s && s.length > 10 && Date.parse(s) ? den(s) : s || ""); return m ? (+m[3]) + ". " + (+m[2]) + ". " + m[1] : "–"; };
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); };
   const tq = df => { const T = [[1, 12.71], [2, 4.30], [3, 3.18], [4, 2.78], [5, 2.57], [6, 2.45], [7, 2.36], [8, 2.31], [9, 2.26], [10, 2.23], [12, 2.18], [15, 2.13], [20, 2.09], [30, 2.04], [60, 2.00]]; for (const [d, t] of T) if (df <= d) return t; return 1.96; };
   const W40 = 0.5 * 1.2 * Math.pow(40 / 3.6, 3); // watty na 1 m² CdA při 40 km/h (hustota 1,2)
