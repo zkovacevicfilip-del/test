@@ -2,6 +2,7 @@ package app.wattcounts;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import android.view.WindowManager;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.core.graphics.Insets;
@@ -14,6 +15,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Při měření stojí telefon opodál a displej nesmí zhasnout, natáčení by se zastavilo.
+        // shortcut: platí pro celou aplikaci, jen pro Měřit to půjde s vlastním doplňkem, až bude vadit baterii
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // Světlé ikony v liště nahoře i dole, pod nimi tmavé pozadí aplikace.
         EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT));
         // Stránka nepočítá s lištami a výřezem kamery, proto ji držet mezi nimi a nad klávesnicí
