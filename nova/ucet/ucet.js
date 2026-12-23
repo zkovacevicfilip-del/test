@@ -37,14 +37,17 @@ window.wattifUcet = (() => {
         headers: { apikey: KLIC, 'Content-Type': 'application/json', ...(klic && { Authorization: `Bearer ${klic}` }) },
       });
     } catch (e) { throw new Chyba('spojeni'); }
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Chyba(String(d.error_code || d.code || ''), r.status);
+    const d = r.status === 204 ? {} : await r.json().catch(() => null);
+    if (!r.ok) throw new Chyba(String((d && (d.error_code || d.code)) || ''), r.status);
+    if (!d) throw new Chyba('spojeni'); // useknutá odpověď nebo cizí stránka: nesmí přepsat platné přihlášení
     return d;
   }
 
   // Odpověď Supabase s přihlášením. zbyva: co musí jezdec ještě udělat, než ho aplikace pustí dál ('heslo' | 'souhlas')
   const zOdpovedi = (d, zbyva) => ({ token: d.access_token, refresh: d.refresh_token, konec: Date.now() + d.expires_in * 1000, email: (d.user && d.user.email) || '', zbyva });
-  const prihlas = (d, zbyva) => zapis(zOdpovedi(d, zbyva), sessionStorage); // do volby „Zapamatovat přihlášení“ jen do zavření
+  // Do volby „Zapamatovat přihlášení“ jen do zavření. Bez hesla ale natrvalo: po zavření aplikace by u potvrzeného
+  // e-mailu platilo heslo toho, kdo ho zaregistroval první (navrhy/onboarding/ZADANI.md, bod 1).
+  const prihlas = (d, zbyva) => zapis(zOdpovedi(d, zbyva), zbyva === 'heslo' ? localStorage : sessionStorage);
 
   // Platný přístupový klíč, po vypršení si řekne o nový. Vždy čte úložiště: klíč mohla obnovit druhá karta.
   let obnova = null;
@@ -52,7 +55,7 @@ window.wattifUcet = (() => {
     const r = cti();
     if (!r) return Promise.reject(new Chyba('session_not_found'));
     const zbyva = r.konec - Date.now();
-    if (zbyva > 60000 && zbyva < 864e5) return Promise.resolve(r.token); // víc než den = přenastavené hodiny
+    if (zbyva > 60000 && zbyva <= 3600e3) return Promise.resolve(r.token); // víc než hodina = přenastavené hodiny v telefonu
     obnova = obnova || volej('/auth/v1/token?grant_type=refresh_token', { refresh_token: r.refresh }).then((d) => {
       if (!cti()) throw new Chyba('session_not_found'); // mezitím odhlášení v druhé kartě
       zapis({ ...zOdpovedi(d, r.zbyva), kde: r.kde });
@@ -71,6 +74,8 @@ window.wattifUcet = (() => {
     document.documentElement.classList.add('bez-uctu'); // než se vstup načte, obrazovka se neukáže (../spolecne.css)
     location.replace(`/nova/ucet/${location.hash}`);
   }
+  // S plným úložištěm se jezdec přihlásí taky, jen se Měřit zeptá znovu
+  const ulozPodminky = (v, at) => { try { localStorage.setItem(PODMINKY, JSON.stringify({ v, at })); } catch (e) { /* plné úložiště */ } };
   const robot = (captcha) => ({ gotrue_meta_security: { captcha_token: captcha } });
 
   return {
@@ -91,16 +96,17 @@ window.wattifUcet = (() => {
     prihlasHeslem: async (email, password, captcha) => prihlas(await volej('/auth/v1/token?grant_type=password', { email, password, ...robot(captcha) }), 'souhlas'),
     async nastavHeslo(password) {
       try { await volej('/auth/v1/user', { password }, { metoda: 'PUT', token: await token() }); } catch (e) { if (e.kod !== 'same_password') throw e; }
+      zapis({ ...cti(), zbyva: 'souhlas' }, sessionStorage);
     },
     async ulozSouhlas() {
       const at = new Date().toISOString();
       await volej('/auth/v1/user', { data: { podminky: window.AERO_TERMS_VER, podminky_kdy: at } }, { metoda: 'PUT', token: await token() });
-      localStorage.setItem(PODMINKY, JSON.stringify({ v: window.AERO_TERMS_VER, at }));
+      ulozPodminky(window.AERO_TERMS_VER, at);
     },
     // Měřit se na Podmínky ptá podle tohohle záznamu; kdo je přijal k účtu na jiném telefonu, znovu nemusí. false = účet souhlas nemá
     async prevezmiSouhlas() {
       const m = (await volej('/auth/v1/user', null, { metoda: 'GET', token: await token() })).user_metadata || {};
-      if (m.podminky === window.AERO_TERMS_VER) localStorage.setItem(PODMINKY, JSON.stringify({ v: m.podminky, at: m.podminky_kdy }));
+      if (m.podminky === window.AERO_TERMS_VER) ulozPodminky(m.podminky, m.podminky_kdy);
       return !!m.podminky;
     },
     zbyva(co) { zapis({ ...cti(), zbyva: co }); },

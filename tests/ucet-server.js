@@ -3,7 +3,7 @@
 "use strict";
 const { randomUUID, createHash } = require("crypto");
 module.exports = async () => {
-  const ucty = new Map(), relace = new Map(), kody = new Map(), toky = new Map();
+  const ucty = new Map(), relace = new Map(), kody = new Map(), toky = new Map(), nahrady = new Map();
   let emaily = 0;
   const chyba = (status, error_code) => ({ status, json: { code: status, error_code, msg: error_code } });
   const uzivatel = u => ({ id: u.id, email: u.email, user_metadata: u.data });
@@ -45,10 +45,13 @@ module.exports = async () => {
       return u.potvrzeny ? prihlas(u) : chyba(400, "email_not_confirmed");
     },
     "/token?grant_type=refresh_token"({ refresh_token }) {
+      // Už použitý klíč platí dál, dokud se nepoužije jeho náhrada: druhá karta nebo odpověď ztracená cestou nikoho neodhlásí
+      const nahrada = nahrady.get(refresh_token), n = relace.get(nahrada);
+      if (n) return { status: 200, json: { access_token: n.access_token, refresh_token: nahrada, token_type: "bearer", expires_in: 3600, user: uzivatel(n.u) } };
       const r = relace.get(refresh_token);
       if (!r) return chyba(400, "refresh_token_not_found");
       relace.delete(refresh_token);
-      return prihlas(r.u);
+      const o = prihlas(r.u); nahrady.set(refresh_token, o.json.refresh_token); return o;
     },
     "/token?grant_type=pkce"({ auth_code, code_verifier }) {
       const t = toky.get(auth_code);

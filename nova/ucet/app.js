@@ -92,7 +92,7 @@
       <p class="chyba" id="heslo-chyba"></p></div>`;
   }
   // Skryté pole s e-mailem: správce hesel podle něj uloží heslo ke správnému účtu
-  const emailProSpravce = () => `<input type="hidden" name="username" autocomplete="username" value="${esc(stav.email)}">`;
+  const emailProSpravce = () => `<input type="text" hidden readonly name="username" autocomplete="username" value="${esc(stav.email)}">`;
   const souhlas = () => `<div class="pole">
       <div class="souhlas"><label class="souhlas-popisek"><input type="checkbox" id="souhlas" name="souhlas"${stav.souhlas ? ' checked' : ''} aria-describedby="souhlas-chyba"><span class="souhlas-text">${t('souhlas', odkaz(pravni('podminky'), t('podminky')))}</span></label></div>
       <p class="chyba" id="souhlas-chyba"></p>
@@ -231,7 +231,7 @@
       const s = document.createElement('script');
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       s.onload = hotovo;
-      s.onerror = () => { skriptRobota = null; s.remove(); chyba({ kod: 'spojeni' }); };
+      s.onerror = () => { skriptRobota = null; s.remove(); chyba({ kod: navigator.onLine ? 'captcha_failed' : 'spojeni' }); }; // na síti ho blokuje blokátor reklam
       document.head.append(s);
     });
     return skriptRobota;
@@ -273,14 +273,16 @@
     for (const b of vypnuta) b.disabled = false;
     if (stav.krok === 'kod') popisOdpoctu();
     if (!chyba) return;
+    if ((stav.krok === 'noveHeslo' || stav.krok === 'souhlas') && !U.cti()) { jdi('prihlaseni'); ukazHlaseni(textChyby(chyba)); return; } // přihlášení mezitím skončilo
     const pole = ['heslo', 'kod', 'email', 'souhlas'].find((id) => najdi(`#${id}`));
     if (pole && stav.krok === krok) { ukazChybu(pole, textChyby(chyba)); fokusNaChybu(); } else ukazHlaseni(textChyby(chyba));
   }
 
-  // Kód poslaný před chvílí platí dál (jezdec se jen vrátil o krok): nový by Supabase dřív než za minutu neposlala
+  // Kód z registrace platí hodinu, i když se jezdec vrátí o krok nebo aplikaci zavře: nový by ten v e-mailu zrušil a pošle ho
+  // tlačítko u kódu. Nové heslo si o kód řeklo teď, ale dřív než za minutu ho Supabase znovu neposlala.
   async function posliKod(tok, posli) {
     const k = poslanyKod();
-    if (!(k && k.tok === tok && k.email === stav.email && Date.now() - k.kdy < O.ODPOCET_S * 1000)) {
+    if (!(k && k.tok === tok && k.email === stav.email && (tok === 'registrace' || Date.now() - k.kdy < O.ODPOCET_S * 1000))) {
       await posli(stav.email, await robot());
       stav.tok = tok;
       zapamatujKod();
@@ -484,13 +486,18 @@
         await poPrihlaseni(stav.souhlas);
       } catch (e) {
         jdi('prihlaseni');
-        ukazHlaseni(textChyby(e.kod === 'spojeni' ? e : { kod: 'google' }));
+        const proc = dotaz.get('error_description') || ''; // věty hlídače účtů (databaze/ucty.sql)
+        ukazHlaseni(/^This email/.test(proc) ? t('chyba').emailNelze : /^Too many/.test(proc) ? t('chyba').moc : textChyby(e.kod === 'spojeni' ? e : { kod: 'google' }));
       }
       return;
     }
     const r = U.cti(), k = poslanyKod();
     if (r) { stav.email = r.email; if (r.zbyva === 'souhlas') jdi('google', 'souhlas'); else jdi('obnova', 'noveHeslo'); }
-    else if (k) { stav.email = k.email; stav.souhlas = k.souhlas === true; jdi(k.tok, 'kod'); }
+    else if (k) {
+      stav.email = k.email;
+      stav.souhlas = k.souhlas === true;
+      jdi(k.tok, k.tok === 'registrace' ? 'heslo' : 'kod'); // heslo se neukládá, zadá se před kódem, ať se nastaví hned po něm
+    }
     else vykresli();
   }
   start();

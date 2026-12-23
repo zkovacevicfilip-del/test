@@ -28,7 +28,8 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
   const browser = await pw[ENGINE].launch();
   const S = await require("./ucet-server.js")();
   const problemy = [], volani = [], cizi = [];
-  let vypadek = null; // null | 'sit' | 500: jak se chová Supabase
+  let vypadek = null; // null | "sit" | "html" | 500: jak se chová Supabase
+  let vypadekHesla = false, blokator = false; // nejde jen nastavení hesla; prohlížeč blokuje Turnstile
 
   async function kontext(sirka, stav, userAgent) {
     const c = await browser.newContext({ viewport: { width: sirka, height: sirka < 600 ? 915 : 700 }, locale: "cs-CZ", serviceWorkers: "block", ...(stav && { storageState: stav }), ...(userAgent && { userAgent }) });
@@ -37,13 +38,14 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
     await c.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__csp(e.violatedDirective + " " + e.blockedURI)));
     await c.route(u => !u.href.startsWith(base), async r => {
       const q = r.request(), u = new URL(q.url());
-      if (u.host === "challenges.cloudflare.com") return r.fulfill({ contentType: "text/javascript", body: TURNSTILE });
+      if (u.host === "challenges.cloudflare.com") return blokator ? r.abort() : r.fulfill({ contentType: "text/javascript", body: TURNSTILE });
       if (u.origin !== SUPABASE) { cizi.push(u.href); return r.abort(); }
       const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS" };
       if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
       if (u.pathname === "/auth/v1/authorize") { volani.push(u.href); return r.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" }); }
       volani.push(q.method() + " " + u.pathname + u.search);
-      if (vypadek === "sit") return r.abort("internetdisconnected");
+      if (vypadek === "sit" || (vypadekHesla && /password/.test(q.postData()) && q.method() === "PUT")) return r.abort("internetdisconnected");
+      if (vypadek === "html") return r.fulfill({ status: 200, headers: cors, body: "<h1>Přihlas se k Wi-Fi</h1>" });
       if (vypadek) return r.fulfill({ status: vypadek, headers: cors, body: "{}" });
       if (!(await q.allHeaders()).apikey) problemy.push("bez klíče apikey: " + u.pathname);
       const o = await S.odpovez({ metoda: q.method(), cesta: u.pathname + u.search, hlavicky: await q.allHeaders(), telo: q.postData() });
@@ -127,7 +129,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       // Další spuštění: přihlášení platí dál, i bez sítě a při výpadku serveru
       await p.reload(); await p.locator(".ucet-email").waitFor();
       const vyprsi = () => p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = Date.now() - 1000; localStorage.setItem("wattif.ucet", JSON.stringify(x)); return x.refresh; });
-      for (const v of ["sit", 500, 429]) {
+      for (const v of ["sit", "html", 500, 429]) {
         vypadek = v; const pred = await vyprsi(); await p.reload(); await p.locator(".ucet-email").waitFor(); await p.waitForTimeout(200);
         ok(T + `výpadek (${v}) jezdce neodhlásí`, (JSON.parse((await ulozeno(p, "wattif.ucet")).l) || {}).refresh === pred && p.url().includes("/nova/#vice"));
       }
@@ -151,13 +153,18 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await doKodu(p, email, H);
       ok(T + "rozdělaná registrace nemá v telefonu heslo", !JSON.stringify(await p.evaluate(() => ({ ...localStorage, ...sessionStorage }))).includes(H));
       const stav = await c.storageState(); await c.close();
-      const { c: c2, p: p2 } = await kontext(sirka, stav);
-      await p2.goto(base + "/nova/"); await p2.locator("#kod").waitFor();
-      ok(T + "po zavření aplikace pokračuje registrace rovnou kódem", (await p2.locator("#obrazovka").innerText()).includes(email));
-      await kod(p2, email); await p2.locator("#heslo-pravidla").waitFor();
-      ok(T + "heslo už aplikace nemá, po kódu se zeptá na nové", true);
-      await p2.reload(); await p2.locator("#heslo-pravidla").waitFor();
-      ok(T + "bez nového hesla se do aplikace nedostane ani po novém načtení", p2.url().includes("/nova/ucet/"));
+      let { c: c2, p: p2 } = await kontext(sirka, stav);
+      const pred = S.emailu();
+      await p2.goto(base + "/nova/"); await p2.locator("#heslo-pravidla").waitFor();
+      ok(T + "po zavření aplikace pokračuje registrace stejného e-mailu, heslo se zadá před kódem", (await p2.locator("#obrazovka").innerText()).includes(email));
+      await p2.fill("#heslo", H); await dal(p2); await p2.locator("#kod").waitFor();
+      ok(T + "kód z e-mailu platí dál, nový se neposlal", S.emailu() === pred);
+      // Spojení spadne přesně mezi potvrzením kódu a nastavením hesla a jezdec aplikaci zavře
+      vypadekHesla = true; await kod(p2, email); await p2.locator("#heslo-pravidla").waitFor(); vypadekHesla = false;
+      ok(T + "když se heslo po kódu nenastaví, zeptá se na něj", (await p2.locator("#kod").count()) === 0);
+      const stav1 = await c2.storageState(); await c2.close(); ({ c: c2, p: p2 } = await kontext(sirka, stav1));
+      await p2.goto(base + "/nova/"); await p2.waitForURL(/ucet/); await p2.locator("#heslo-pravidla").waitFor();
+      ok(T + "bez nového hesla se do aplikace nedostane ani po zavření, jinak by platilo heslo útočníka", true);
       await p2.fill("#heslo", "Nove12345"); await dal(p2); await p2.locator("#souhlas").waitFor();
       ok(T + "souhlas, který se zavřením ztratil, si řekne znovu", true);
       await p2.check("#souhlas"); await dal(p2); await p2.locator('[data-akce="zustat-ne"]').click(); await vAplikaci(p2);
@@ -188,13 +195,31 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "tlačítko Zpět po odhlášení aplikaci neukáže", await p.locator("body > header.hlavicka:visible").count() === 0, p.url());
       await prihlas(p, email, "Uplne4nove"); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
       ok(T + "s novým heslem se přihlásí", true);
+      // Dvě karty s vypršelým přihlášením ho obnovují naráz, odpověď první z nich se navíc může ztratit cestou
+      const vyprsi = () => p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = 0; localStorage.setItem("wattif.ucet", JSON.stringify(x)); });
+      const druha = await c.newPage(); await druha.goto(base + "/nova/"); await vAplikaci(druha); await vyprsi();
+      const obe = await Promise.all([p, druha].map(x => x.evaluate(() => window.wattifUcet.token().then(() => "ok", e => e.kod))));
+      ok(T + "dvě karty obnovují přihlášení naráz a obě zůstanou přihlášené", obe.join() === "ok,ok" && !!(await ulozeno(p, "wattif.ucet")).l, obe.join());
+      const stary = await p.evaluate(() => localStorage.getItem("wattif.ucet")); await vyprsi(); await p.evaluate(() => window.wattifUcet.token());
+      await p.evaluate(v => localStorage.setItem("wattif.ucet", v), stary); await vyprsi();
+      ok(T + "když se odpověď s novým klíčem ztratí, jezdec zůstane přihlášený", await p.evaluate(() => window.wattifUcet.token().then(() => "ok", e => e.kod)) === "ok");
+      await druha.evaluate(() => window.wattifUcet.odhlas()); await druha.close(); await p.reload(); await p.locator("h1.titulek").waitFor();
+      ok(T + "odhlášení v jedné kartě platí i v druhé", true);
+      await prihlas(p, email, "Uplne4nove"); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
       // Přihlášení ukončené jinde (změna hesla, smazaný účet)
-      S.zrusPrihlaseni(email); await p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = 0; localStorage.setItem("wattif.ucet", JSON.stringify(x)); });
+      S.zrusPrihlaseni(email); await vyprsi();
       await p.reload(); await p.locator("h1.titulek").waitFor(); ok(T + "přihlášení zrušené na serveru skončí i v telefonu", true);
       // Poškozený záznam přihlášení
       for (const x of ["{", "null", "[]", '{"refresh":5}', '"x"']) { await p.evaluate(v => localStorage.setItem("wattif.ucet", v), x); await p.goto(base + "/nova/"); await p.locator("h1.titulek").waitFor(); }
       ok(T + "poškozený záznam přihlášení vede na úvod", true);
       await c.close();
+      // Blokátor reklam nepustí Turnstile, plné úložiště nepustí zápis
+      blokator = true; const { c: cb, p: pb } = await kontext(sirka); await prihlas(pb, email, "Uplne4nove"); await pb.locator("#heslo-chyba:not(:empty)").waitFor();
+      ok(T + "zablokované ověření proti robotům se nevymlouvá na internet", /robot/.test(await pb.locator("#heslo-chyba").innerText())); blokator = false; await cb.close();
+      const { c: cp, p: pp } = await kontext(sirka); await pp.goto(base + "/nova/ucet/");
+      await pp.evaluate(() => { let n = 1 << 20; for (let i = 0; n > 0; i++) { try { localStorage.setItem("plno" + i, "x".repeat(n)); } catch (e) { n >>= 1; } } });
+      await prihlas(pp, email, "Uplne4nove"); await pp.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(pp);
+      ok(T + "s plným úložištěm se jezdec přihlásí aspoň do zavření", !!(await ulozeno(pp, "wattif.ucet")).s); await cp.close();
     });
 
     await krok("existující a nepotvrzený účet", async () => {
@@ -228,6 +253,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       const { c: c2, p: p2 } = await kontext(sirka);
       await p2.goto(base + "/nova/ucet/?code=" + S.googluSeLibi("utocnik@example.com", "x")); await p2.locator("#email").waitFor();
       ok(T + "podstrčený odkaz s cizím přihlášením nikoho nepřihlásí", !(await ulozeno(p2, "wattif.ucet")).s && (await p2.locator("#hlaseni").innerText()).includes("Google"));
+      await p2.goto(base + "/nova/ucet/?error=access_denied&error_description=" + encodeURIComponent("This email address can't be used for a new account.")); await p2.locator("#email").waitFor(); ok(T + "Google s jinak zapsanou schránkou: řekne, ať se přihlásí dřívější adresou", /used before/.test(await p2.locator("#hlaseni").innerText()));
       await p2.goto(base + "/nova/ucet/?error=access_denied"); await p2.locator("#email").waitFor(); ok(T + "zrušení u Googlu vrátí na přihlášení", !p2.url().includes("error"));
       await p2.locator('[data-akce="google"]').click(); await p2.waitForURL(/authorize/); a = new URL(p2.url()).searchParams;
       await p2.goto(base + "/nova/ucet/?code=" + S.googluSeLibi(`novy${email}`, a.get("code_challenge"))); await p2.locator("#souhlas").waitFor();
