@@ -2,13 +2,15 @@
    Obrazovka žije v nova/index.html (#obsah-profil, adresa /nova/#profil), otevírá ji kroužek v záhlaví a Více.
    Závod, výkon a hmotnost jsou stejná uložená pole jako v Kalkulačce (../kalkulacka/app.js), statistiky počítá
    ../vysledky/vypocty.js ze skutečných měření. Jméno zůstává jen v telefonu, do sdílení nikdy nejde.
-   Pokyn autora 22. 12. 2026: jen nezbytný text. Žádný skript v HTML: aplikace má CSP. */
+   Pokyn autora 22. 12. 2026: jen nezbytný text. Pokyn 23. 12. 2026: profil se zakládá při registraci, tady je
+   úprava jen možnost, nic k ní netlačí (žádná tečka ani „Doplň“). Žádný skript v HTML: aplikace má CSP. */
 'use strict';
 {
   const V = window.wattifVypocet;
   const K = window.wattifKalkulacka;
   const { fmt, cas, MINUS } = V;
   const NB = '&nbsp;';
+  const NEZADANO = 'Nezadáno';
   const KLIC_JMENO = 'wattif.jmeno', DELKA_JMENA = 30;
   const ADRESA = 'https://wattcounts.app';
 
@@ -42,22 +44,17 @@
   function jezdec() {
     const Z = { dist: K.zadane('dist'), pwr: K.zadane('pwr'), mr: K.zadane('mr'), mb: K.zadane('mb') };
     const ma = (id) => Number.isFinite(Z[id]);
-    return { jmeno: cti(KLIC_JMENO) || '', Z, ma, chybi: [ma('dist'), ma('pwr'), ma('mr') && ma('mb')].filter((x) => !x).length };
+    return { jmeno: cti(KLIC_JMENO) || '', Z, ma };
   }
-  const udaju = (n) => `${n} ${n === 1 ? 'údaj' : 'údaje'}`; // chybět mohou nejvýš 3
-  const tecka = '<span class="tecka" aria-hidden="true"></span>';
   const inicialaNeboPostava = (J) => (J.jmeno ? esc([...J.jmeno][0].toLocaleUpperCase('cs')) : ik(IK.osoba));
   const avatar = (J, trida) => `<span class="avatar ${trida}${J.jmeno ? '' : ' avatar-prazdny'}" aria-hidden="true">${inicialaNeboPostava(J)}</span>`;
 
-  // Kroužek v záhlaví: iniciála, bez jména postava, tečka dokud chybí údaje pro výpočty
+  // Kroužek v záhlaví: iniciála, bez jména postava
   function krouzek() {
     const J = jezdec();
-    const tlacitko = document.querySelector('.profil-tlacitko');
-    const kruh = tlacitko.querySelector('.avatar');
+    const kruh = document.querySelector('.profil-tlacitko .avatar');
     kruh.classList.toggle('avatar-prazdny', !J.jmeno);
     kruh.innerHTML = inicialaNeboPostava(J);
-    tlacitko.querySelector('.tecka').hidden = !J.chybi;
-    tlacitko.setAttribute('aria-label', J.chybi ? `Profil, chybí ${udaju(J.chybi)}` : 'Profil');
   }
 
   // ---------- Stránka ----------
@@ -71,17 +68,17 @@
     const D = window.wattifVysledky.data(ctiJson('aero.pos.v1'), ctiJson('aero.v1'), K.hodnoty);
     const zavod = ma('dist') ? K.zavodPodleKm(Z.dist) : null;
     const od = D.dny.length ? D.dny[D.dny.length - 1].datum : null; // deník je od nejnovějšího dne
-    const srovnani = !J.chybi && D.nejlepsi !== D.vychozi ? D.srovnej(D.vychozi, D.nejlepsi) : null;
+    const srovnani = ['dist', 'pwr', 'mr', 'mb'].every(ma) && D.nejlepsi !== D.vychozi ? D.srovnej(D.vychozi, D.nejlepsi) : null;
     const m = D.mobilita;
     const uhly = m && [m.kycelMax != null && `kyčel ${fmt(m.kycelMax, 0)}°`, m.ramenoMax != null && `rameno ${fmt(m.ramenoMax, 0)}°`].filter(Boolean).join(', ');
 
     // Údaje pro výpočty jezdec upraví (data-upravit), změřené otevřou Výsledky (data-cil)
-    const radek = ({ ikona, nazev, hodnota, pod = '', chybi = false, akce }) => `<li><button type="button" class="radek" ${akce}>
+    const radek = ({ ikona, nazev, hodnota, pod = '', akce }) => `<li><button type="button" class="radek" ${akce}>
       <span class="radek-ikona">${ik(ikona)}</span>
       <span class="radek-text"><span class="radek-nazev">${nazev}</span><span class="radek-hodnota">${hodnota}</span>${pod ? `<span class="radek-pod">${pod}</span>` : ''}</span>
-      ${chybi ? tecka : ''}${ik(IK.dal)}</button></li>`;
+      ${ik(IK.dal)}</button></li>`;
     const vysledky = 'data-cil="vysledky"';
-    const hmotnost = !ma('mr') ? 'Doplň hmotnost' : `${cz(Z.mr)}${NB}kg, ${ma('mb') ? `kolo ${cz(Z.mb)}${NB}kg` : 'doplň kolo'}`;
+    const hmotnost = [ma('mr') && `${cz(Z.mr)}${NB}kg`, ma('mb') && `kolo ${cz(Z.mb)}${NB}kg`].filter(Boolean).join(', ');
 
     const dlazdice = [
       { ikona: IK.kalendar, hodnota: D.dny.length, popis: `${dnu(D.dny.length)} měření` },
@@ -97,15 +94,15 @@
       </div></div>
       <div class="b-obal">
         <div class="b-kdo"><h1 class="jmeno">${J.jmeno ? esc(J.jmeno) : 'Tvůj profil'}</h1>
-          ${J.chybi ? `<p class="od">Doplň ${udaju(J.chybi)} pro výpočty.</p>` : od ? `<p class="od">Měří od ${datum(od, true)}</p>` : ''}
+          ${od ? `<p class="od">Měří od ${datum(od, true)}</p>` : ''}
           <button type="button" class="odkaz" data-upravit="jmeno">${ik(IK.tuzka)}<span>${J.jmeno ? 'Upravit jméno' : 'Přidat jméno'}</span></button></div>
         <section aria-labelledby="b-statistiky"><h2 class="sekce-nadpis" id="b-statistiky">Statistiky</h2>
           <ul class="dlazdice">${dlazdice}</ul></section>
         <section aria-labelledby="b-udaje"><h2 class="sekce-nadpis" id="b-udaje">Údaje pro výpočty</h2>
           <ul class="radky radky-karta">
-            ${radek({ ikona: IK.zavod, nazev: 'Můj závod', hodnota: zavod ? `${zavod.nazev}, kolo ${cz(Z.dist)}${NB}km` : 'Vyber závod', chybi: !zavod, akce: 'data-upravit="zavod"' })}
-            ${radek({ ikona: IK.vykon, nazev: 'Výkon, který udržíš', hodnota: ma('pwr') ? `${cz(Z.pwr)}${NB}W` : 'Doplň výkon', chybi: !ma('pwr'), akce: 'data-upravit="vykon"' })}
-            ${radek({ ikona: IK.hmotnost, nazev: 'Hmotnost', hodnota: hmotnost, chybi: !ma('mr') || !ma('mb'), akce: 'data-upravit="hmotnost"' })}
+            ${radek({ ikona: IK.zavod, nazev: 'Můj závod', hodnota: zavod ? `${zavod.nazev}, kolo ${cz(Z.dist)}${NB}km` : NEZADANO, akce: 'data-upravit="zavod"' })}
+            ${radek({ ikona: IK.vykon, nazev: 'Výkon, který udržíš', hodnota: ma('pwr') ? `${cz(Z.pwr)}${NB}W` : NEZADANO, akce: 'data-upravit="vykon"' })}
+            ${radek({ ikona: IK.hmotnost, nazev: 'Hmotnost', hodnota: hmotnost || NEZADANO, akce: 'data-upravit="hmotnost"' })}
           </ul></section>
         <section aria-labelledby="b-pozice"><h2 class="sekce-nadpis" id="b-pozice">Pozice a měření</h2>
           <ul class="radky radky-karta">
@@ -268,6 +265,6 @@
 
   window.wattifProfil = {
     zobraz: (udaje) => { E = udaje; vykresli(); },
-    krouzek, jezdec, avatar, tecka,
+    krouzek, jezdec, avatar,
   };
 }

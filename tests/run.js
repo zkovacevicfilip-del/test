@@ -77,7 +77,7 @@ const FIELD = { cda: "c_cda", spd: "c_spd", mr: "c_mr", mb: "c_mb", crr: "c_crr"
 const zahlaviNove = page => page.evaluate(() => {
   const r = el => el.getBoundingClientRect(), h = document.querySelector("body > header.hlavicka"), pr = h.querySelector(".profil-tlacitko"), logo = h.querySelector(".logo");
   const kruh = getComputedStyle(pr.querySelector(".avatar")).borderRadius;
-  return { ok: document.body.firstElementChild === h && /^Profil(, chybí \d údaje?)?$/.test(pr.getAttribute("aria-label")) && r(pr).width >= 44 && r(pr).height >= 44 && kruh === "50%" && r(logo).left > r(pr).right && logo.complete && logo.naturalWidth > 0,
+  return { ok: document.body.firstElementChild === h && pr.getAttribute("aria-label") === "Profil" && r(pr).width >= 44 && r(pr).height >= 44 && kruh === "50%" && r(logo).left > r(pr).right && logo.complete && logo.naturalWidth > 0,
     lista: [...document.querySelectorAll("nav.lista button")].map(b => b.textContent.trim()).join("|"), aktualni: document.querySelector('nav.lista [aria-current="page"]').textContent.trim() };
 });
 
@@ -556,13 +556,14 @@ async function runWidth(browser, base, width) {
     await page.evaluate(() => { for (const k of ["aero.pos.v1", "aero.v1", "wattif.jmeno", "wattif.rezim", "wattif.jazyk"]) localStorage.removeItem(k); });
     await page.goto(base + "/nova/", { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
-    const krouzek = () => page.evaluate(() => ({ popis: document.querySelector(".profil-tlacitko").getAttribute("aria-label"), tecka: !document.querySelector(".profil-tlacitko .tecka").hidden, znak: document.querySelector(".profil-tlacitko .avatar").textContent }));
-    const k0 = await krouzek();
-    ok(T + "profil: kroužek nového jezdce je postava s tečkou a říká, že chybí 3 údaje", k0.popis === "Profil, chybí 3 údaje" && k0.tecka && k0.znak === "", JSON.stringify(k0));
+    const krouzek = () => page.evaluate(() => document.querySelector(".profil-tlacitko").textContent.trim());
+    ok(T + "profil: kroužek nového jezdce je postava", await krouzek() === "" && await visible(".profil-tlacitko .avatar svg"));
     await page.locator(".profil-tlacitko").click();
     await page.waitForURL(/\/nova\/#profil$/);
     const p0 = await page.evaluate(() => ({ h1: document.querySelector("#obsah-profil h1").textContent, prazdnych: document.querySelectorAll("#obsah-profil .je-prazdne").length, lista: getComputedStyle(document.querySelector(".lista")).display, fokus: document.activeElement.hasAttribute("data-zpet") }));
     ok(T + "profil: celá stránka bez lišty, bez měření žádná vymyšlená čísla, fokus na Zpět", p0.h1 === "Tvůj profil" && p0.prazdnych === 2 && p0.lista === "none" && p0.fokus, JSON.stringify(p0));
+    const novy = await page.locator("#obsah-profil").innerText();
+    ok(T + "profil: úprava je jen možnost, chybějící údaj je Nezadáno a nikde není výzva k doplnění", novy.split("Nezadáno").length === 4 && !/Doplň|Vyber/i.test(novy));
     const radek = id => page.locator(`#obsah-profil [data-upravit="${id}"]`);
     const uloz = () => page.locator("#uprava button[type=submit]").click();
     const calc = () => page.evaluate(() => (JSON.parse(localStorage.getItem("aero.v1")) || {}).calc || {});
@@ -602,7 +603,7 @@ async function runWidth(browser, base, width) {
     await page.locator("#obsah-profil [data-zpet]").click();
     await page.locator("#obsah").waitFor();
     const k1 = await krouzek();
-    ok(T + "profil: Zpět vrátí Domů, v kroužku je iniciála a tečka zmizí", k1.popis === "Profil" && !k1.tecka && k1.znak === "Í" && await page.evaluate(() => document.activeElement.classList.contains("profil-tlacitko")), JSON.stringify(k1));
+    ok(T + "profil: Zpět vrátí Domů, v kroužku je iniciála", k1 === "Í" && await page.evaluate(() => document.activeElement.classList.contains("profil-tlacitko")), k1);
     await page.locator('nav.lista [data-cil="kalkulacka"]').click();
     const kal = await page.evaluate(() => ({ pwr: document.getElementById("k-pwr").value, mr: document.getElementById("k-mr").value, mb: document.getElementById("k-mb").value, dist: document.getElementById("k-dist").value, zavod: document.querySelector('#obsah-kalkulacka input[name="zavod"]:checked').value, cas: document.querySelector("#vysledek .vysledek-cislo").textContent }));
     const e = expected({ spd: 40, cda: 0.24, crr: 0.004, eff: 97.5, temp: 20, alt: 300, mr: 70.5, mb: 8, pwr: 280, dist: 55.5 });

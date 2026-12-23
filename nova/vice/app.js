@@ -44,7 +44,7 @@
     const K = P.jezdec();
     return `<button type="button" class="profil-karta" data-cil="profil">${P.avatar(K, 'avatar-velky')}
       <span class="radek-text"><span class="profil-jmeno"></span>${K.jmeno ? '<span class="radek-pod">Profil</span>' : ''}</span>
-      ${K.chybi ? P.tecka : ''}${ik(IK.dal)}</button>`;
+      ${ik(IK.dal)}</button>`;
   }
 
   // Vzhled: dva náhledy obrazovky jako přepínač (radio), vybraný má rámeček a fajfku
