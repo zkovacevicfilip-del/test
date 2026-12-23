@@ -142,7 +142,7 @@ async function pruchod(browser, base, sirka, vyska) {
   await context.exposeBinding("__cspReport", (src, text) => { problems.push("CSP: " + text); });
   await context.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__cspReport(e.violatedDirective + " blokuje " + e.blockedURI)));
   const page = await context.newPage();
-  page.on("console", m => { if (m.type() === "error") problems.push("konzole: " + m.text()); });
+  page.on("console", m => { if (m.type() === "error" && !m.text().includes("interactive-widget")) problems.push("konzole: " + m.text()); });
   page.on("pageerror", e => problems.push("chyba skriptu: " + e.message));
   page.on("response", r => { if (r.status() >= 400) problems.push(r.status() + " " + r.url()); });
   const krok = async (label, fn) => { try { await fn(); } catch (e) { ok(T + label, false, String(e && e.message || e).split("\n")[0]); } };

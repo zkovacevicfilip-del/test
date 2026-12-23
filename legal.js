@@ -1,4 +1,4 @@
-// Právní stránky: ochrana proti vložení do cizí stránky, režim vložení, tlačítko tisku a jazyk.
+// Právní stránky: ochrana proti vložení do cizí stránky, režim vložení, tlačítko tisku, jazyk a návrat do nové aplikace.
 (function () {
   if (window.top !== window.self) {
     document.documentElement.classList.add("framed");
@@ -17,7 +17,10 @@
       if (chce !== document.documentElement.lang) location.replace(druha + (/\.html$/.test(location.pathname) ? ".html" : "") + location.search + location.hash);
     }
   }
+  // ?zpet=vice: stránku otevřela nová aplikace, „Zpět do aplikace“ vede na její obrazovku, ne do současné aplikace
+  var zpet = /[?&]zpet=([a-z]+)/.exec(location.search);
   document.addEventListener("DOMContentLoaded", function () {
+    if (zpet) document.querySelectorAll("a.back").forEach(function (a) { a.href = "nova/#" + zpet[1]; });
     if (document.documentElement.classList.contains("embed-html")) document.body.classList.add("embed");
     document.querySelectorAll("[data-print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
   });

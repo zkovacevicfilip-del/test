@@ -1,0 +1,54 @@
+/* Společné pro všechny obrazovky nové aplikace, platí vždy (ostatní CSS jen u své obrazovky, viz app.js):
+   světlý režim (návrh Více C z navrhy/vice v repozitáři wattIF) a kroužek Profilu v záhlaví. Barvy jen v :root. */
+:root { --varovani: #A66FF5; }
+
+/* Světlý režim (pokyn autora 5. 12. 2026): bílé pozadí, text v Track black. Fialová zůstává jen na hlavní akci. */
+:root[data-rezim="svetly"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --plocha: #F4F3EF;
+  --plocha-2: #EAE9E4;
+  --vyvysena: #FFFFFF;
+  --text: #17191B;
+  --text-2: #46474A;
+  --tlumeny: #646567;
+  --linka: #E3E2DD;
+  --linka-2: #C9C8C3;
+  --pole-okraj: #848586;
+  --varovani: #7A2FE0;
+  --draha: #D9D8D2;
+  --lista: rgba(255, 255, 255, 0.94);
+  --stin: rgba(23, 25, 27, 0.16);
+  --stin-maly: rgba(23, 25, 27, 0.08);
+  --akcent-zare: rgba(139, 61, 255, 0.24);
+  --zavoj: rgba(23, 25, 27, 0.42);
+
+  /* Měřit: závoj přes obraz z telefonu při odpočtu a kresby */
+  --zastin: rgba(255, 255, 255, 0.78);
+  --stena: #EAE9E4;
+  --podlaha: #DAD9D3;
+  --telo: #FFFFFF;
+  --telo-vzadu: #BDBCB6;
+  --treter: #FFFFFF;
+  --prilba: #FFFFFF;
+  --hledi: #46474A;
+  --obrys-kresby: #17191B;
+  --ram: #6B6E72;
+  --kolo: #9A9C9E;
+  --disk: #CFCEC8;
+  --komponent: #55585B;
+}
+
+/* Logo má na světlém pozadí černé „watt“ (druhý obrázek v záhlaví) */
+.logo-na-svetlem, [data-rezim="svetly"] .logo-na-tmavem { display: none; }
+[data-rezim="svetly"] .logo-na-svetlem { display: block; }
+
+/* Kroužek Profilu: bez jména postava, tečka dokud chybí údaje pro výpočty */
+.profil-tlacitko { position: relative; }
+.tecka { display: block; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--varovani); }
+.profil-tlacitko .tecka { position: absolute; top: 3px; right: 3px; box-shadow: 0 0 0 2px var(--bg); }
+.avatar-prazdny { background: none; color: var(--text-2); border: 1.5px dashed var(--tlumeny); }
+
+/* Otevřená klávesnice zmenší stránku (interactive-widget v index.html): lišta by zakryla psané pole */
+@media (pointer: coarse) { body:has(.pole-input:focus) .lista { display: none; } }
+@media (forced-colors: active) { .tecka { forced-color-adjust: none; background: Highlight; } }

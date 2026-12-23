@@ -125,8 +125,8 @@
       ${popis([plocha, rada].filter(Boolean).join(' '))}${lekar}${svetle('ulozit', 'Uložit')}`;
   }
   const souhlas = () => `<section class="krok">${faze('Než začneš')}
-      <label class="souhlas"><input type="checkbox" id="souhlas"><span>Přečetl(a) jsem si <a href="/podminky.html">Podmínky použití</a> a souhlasím s nimi. Je mi alespoň 15 let, nebo aplikaci používám se souhlasem zákonného zástupce.</span></label>
-      ${popis('Video zůstane v telefonu a neukládá se. <a href="/soukromi.html">Zásady ochrany údajů</a>')}${svetle('souhlasim', 'Pokračovat')}</section>`;
+      <label class="souhlas"><input type="checkbox" id="souhlas"><span>Přečetl(a) jsem si <a href="/podminky.html?zpet=merit">Podmínky použití</a> a souhlasím s nimi. Je mi alespoň 15 let, nebo aplikaci používám se souhlasem zákonného zástupce.</span></label>
+      ${popis('Video zůstane v telefonu a neukládá se. <a href="/soukromi.html?zpet=merit">Zásady ochrany údajů</a>')}${svetle('souhlasim', 'Pokračovat')}</section>`;
 
   function navrh() {
     const i = USEK[stav.faze];

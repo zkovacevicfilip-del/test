@@ -36,9 +36,10 @@
   // ---------- Uložené hodnoty: stejné jako v kalkulačce současné aplikace (aero.v1, calc.c_pwr …) ----------
   const ULOZISTE = 'aero.v1';
   const cti = () => { try { return JSON.parse(localStorage.getItem(ULOZISTE)) || {}; } catch (e) { return {}; } };
-  const ulozene = cti().calc || {};
+  // Číslo, které jezdec opravdu zadal, nebo NaN (výchozí hodnota se za zadanou nepočítá)
+  const zadane = (id) => { const x = (cti().calc || {})['c_' + id]; return x == null ? NaN : zkontroluj(id, x); };
   for (const id of Object.keys(POLE)) {
-    const x = ulozene['c_' + id] == null ? NaN : zkontroluj(id, ulozene['c_' + id]);
+    const x = zadane(id);
     if (Number.isFinite(x)) { hodnoty[id] = x; texty[id] = String(x).replace('.', ','); }
   }
   // Uloží celý záznam aplikace znovu, mění jen jednu hodnotu kalkulačky
@@ -47,7 +48,8 @@
     s.calc = Object.assign({}, s.calc, { ['c_' + id]: String(hodnoty[id]) });
     try { localStorage.setItem(ULOZISTE, JSON.stringify(s)); } catch (e) { /* plné úložiště: hodnota platí do zavření */ }
   }
-  let zavod = (ZAVODY.find((z) => z.km === hodnoty.dist) || { id: 'vlastni' }).id;
+  const zavodPodleKm = (km) => ZAVODY.find((z) => z.km === km) || ZAVODY.find((z) => z.id === 'vlastni');
+  let zavod = zavodPodleKm(hodnoty.dist).id;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const km = (x) => fmt(x, Number.isInteger(x) ? 0 : 1);
@@ -99,7 +101,7 @@
         <h2 class="vh" id="vstupy-nadpis">Zadání</h2>
         ${zavody()}
         <div class="pole-mrizka">${pole('pwr')}${pole('mr')}</div>
-        ${pole('cda', { napoveda: ulozene.c_cda ? '' : 'Příklad, ne tvoje hodnota.' })}
+        ${pole('cda', { napoveda: Number.isFinite(zadane('cda')) ? '' : 'Příklad, ne tvoje hodnota.' })}
       </section>
       <div class="vysledky">
         <section class="karta vysledek" id="vysledek" aria-labelledby="vysledek-nadpis"></section>
@@ -232,12 +234,15 @@
     prepocitej();
   }
 
-  // Výsledky počítají čas na kole se stejným výkonem a závodem (../vysledky/app.js)
-  window.wattifKalkulacka = { hodnoty, nazevTrate };
+  // Profil (../profil/app.js) mění stejná pole: { pwr: 280 } se uloží a obrazovka se překreslí
+  function nastav(zmeny) {
+    for (const [id, x] of Object.entries(zmeny)) { hodnoty[id] = x; texty[id] = String(x).replace('.', ','); chybne.delete(id); uloz(id); }
+    zavod = zavodPodleKm(hodnoty.dist).id;
+    vykresli();
+  }
 
-  obsah.innerHTML = sablona();
-  prepocitej({ ohlasit: false });
-  nastavEnter();
+  // Výsledky počítají čas na kole se stejným výkonem a závodem (../vysledky/app.js)
+  window.wattifKalkulacka = { hodnoty, nazevTrate, POLE, ZAVODY, zavodPodleKm, zkontroluj, textChyby, zadane, nastav };
 
   obsah.addEventListener('input', (e) => {
     const el = e.target;
@@ -282,11 +287,16 @@
 
   // Na telefonu: když velký čas zmizí z obrazovky (posouvání, otevřená klávesnice), drží se nahoře proužek s časem.
   // Na tabletu a počítači je výsledek přichycený vpravo, proužek je skrytý v CSS.
-  if ('IntersectionObserver' in window) {
-    const vyskaProuzku = 60;
-    const pozor = new IntersectionObserver(([z]) => {
-      pripnuty.classList.toggle('je-videt', z.intersectionRatio < 0.5);
-    }, { rootMargin: `-${vyskaProuzku}px 0px -110px 0px`, threshold: [0, 0.5, 1] });
-    pozor.observe(document.getElementById('vysledek'));
+  const vyskaProuzku = 60;
+  const pozor = 'IntersectionObserver' in window && new IntersectionObserver(([z]) => {
+    pripnuty.classList.toggle('je-videt', z.intersectionRatio < 0.5);
+  }, { rootMargin: `-${vyskaProuzku}px 0px -110px 0px`, threshold: [0, 0.5, 1] });
+
+  function vykresli() {
+    obsah.innerHTML = sablona();
+    prepocitej({ ohlasit: false });
+    nastavEnter();
+    if (pozor) { pozor.disconnect(); pozor.observe(document.getElementById('vysledek')); }
   }
+  vykresli();
 }

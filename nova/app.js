@@ -2,7 +2,7 @@
 // podle návrhu B Trasa s ukazatelem postupu A (navrhy/domovska v repozitáři wattIF).
 // Postup se počítá ze skutečných měření v zařízení (localStorage společné se současnou aplikací). Pozici a čelní plochu
 // měří Měřit (merit/), test výkonu a CdA z jízdy zatím otevírá současná aplikace na wattcounts.app (odkazy CIL).
-// Převedené obrazovky (Domů, Kalkulačka, Výsledky, Měřit) jsou v jedné stránce a přepínají se bez načítání.
+// Převedené obrazovky (Domů, Kalkulačka, Výsledky, Měřit, Profil, Více) jsou v jedné stránce a přepínají se bez načítání.
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
@@ -149,20 +149,21 @@
   hlaseni.addEventListener('pointerenter', () => clearTimeout(casovac));
   hlaseni.addEventListener('pointerleave', () => { casovac = setTimeout(skryjHlaseni, 2500); });
 
-  const PRIPRAVUJEME = { profil: 'Profil připravujeme.', vice: 'Více připravujeme.' };
-
-  // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, /nova/#kalkulacka Kalkulačka, /nova/#vysledky Výsledky, /nova/#merit Měřit ----------
+  // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, ostatní mají v adrese # a jméno z OBRAZOVKY ----------
   // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
   const OBRAZOVKY = {
     domu: { main: obsah, css: document.getElementById('css-domu'), titulek: 'wattCOUNTS' },
     kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: 'Kalkulačka wattCOUNTS' },
     vysledky: { main: document.getElementById('obsah-vysledky'), css: document.getElementById('css-vysledky'), titulek: 'Výsledky wattCOUNTS' },
     merit: { main: document.getElementById('obsah-merit'), css: document.getElementById('css-merit'), titulek: 'Měřit wattCOUNTS' },
+    profil: { main: document.getElementById('obsah-profil'), css: document.getElementById('css-profil'), titulek: 'Profil wattCOUNTS' },
+    vice: { main: document.getElementById('obsah-vice'), css: document.getElementById('css-vice'), titulek: 'Více wattCOUNTS' },
   };
   let aktualni = null;
   function ukaz(jmeno) {
     if (jmeno === aktualni) return;
     if (aktualni === 'merit') window.wattifMerit.odejdi(); // vypne kameru
+    const drive = aktualni;
     aktualni = jmeno;
     for (const [k, o] of Object.entries(OBRAZOVKY)) {
       o.main.hidden = k !== jmeno;
@@ -177,6 +178,12 @@
     // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
     if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, cil: CIL, dalsi: stav.dalsi });
     if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni('Uloženo.'); } });
+    if (jmeno === 'profil') window.wattifProfil.zobraz({ mereni: MERENI, dalsi: stav.dalsi, procent: postup(stav).procent, hlaseni: ukazHlaseni, dialog: otevriDialog, zpet: zpetZProfilu });
+    if (jmeno === 'vice') window.wattifVice.zobraz({ hlaseni: ukazHlaseni, dialog: otevriDialog });
+    window.wattifProfil.krouzek();
+    // Profil zakrývá záhlaví i lištu: fokus jde na jeho Zpět a po návratu na tlačítko, které ho otevírá
+    if (drive && jmeno === 'profil') el.querySelector('[data-zpet]').focus({ preventScroll: true });
+    else if (drive === 'profil') (el.querySelector('[data-cil="profil"]') || document.querySelector('.profil-tlacitko')).focus({ preventScroll: true });
     window.scrollTo(0, 0);
     el.classList.remove('vstup');
     void el.offsetWidth; // nový začátek animace příchodu
@@ -184,20 +191,26 @@
   }
   const zAdresy = () => { const h = location.hash.slice(1); return h !== 'domu' && Object.prototype.hasOwnProperty.call(OBRAZOVKY, h) ? h : 'domu'; };
   function prejdi(jmeno) {
-    if (jmeno !== zAdresy()) history.pushState(null, '', jmeno === 'domu' ? location.pathname : `#${jmeno}`);
+    if (jmeno !== zAdresy()) history.pushState({ zAplikace: true }, '', jmeno === 'domu' ? location.pathname : `#${jmeno}`);
     ukaz(jmeno);
   }
-  window.addEventListener('popstate', () => ukaz(zAdresy()));
+  // Profil otevřený rovnou z adresy nemá v historii kam se vrátit
+  const zpetZProfilu = () => { if (history.state && history.state.zAplikace) history.back(); else prejdi('domu'); };
 
-  for (const b of document.querySelectorAll('[data-cil]')) {
-    b.addEventListener('click', () => {
-      const cil = b.dataset.cil;
-      if (cil === aktualni) { window.scrollTo({ top: 0, behavior: omezenyPohyb.matches ? 'auto' : 'smooth' }); return; }
-      if (OBRAZOVKY[cil]) { prejdi(cil); return; }
-      if (CIL[cil]) { location.href = CIL[cil]; return; }
-      ukazHlaseni(PRIPRAVUJEME[cil]);
-    });
-  }
+  // Dialog má vlastní krok v historii: tlačítko Zpět na telefonu ho zavře a obrazovka zůstane
+  function otevriDialog(dialog) { history.pushState({ dialog: true }, ''); dialog.showModal(); }
+  document.addEventListener('close', () => { if (history.state && history.state.dialog) history.back(); }, true);
+  window.addEventListener('popstate', () => {
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) dialog.close(); else ukaz(zAdresy());
+  });
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cil]');
+    if (!b) return;
+    if (b.dataset.cil === aktualni) window.scrollTo({ top: 0, behavior: omezenyPohyb.matches ? 'auto' : 'smooth' });
+    else prejdi(b.dataset.cil);
+  });
 
   vykresli();
   ukaz(zAdresy());

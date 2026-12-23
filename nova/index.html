@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#17191B">
 <title>wattCOUNTS</title>
 <meta name="description" content="wattCOUNTS: měřicí trasa k číslu, kolik tě stojí vzduch.">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=11">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=11">
 <!-- Všechny obrazovky v jedné stránce: přepínají se bez načítání. Každá má CSS ze svého návrhu, platí jen to aktivní (media v app.js). -->
+<script src="rezim.js?v=1"></script>
 <link rel="stylesheet" href="pisma/pisma.css?v=1">
 <link rel="stylesheet" href="styles.css?v=4" id="css-domu">
 <link rel="stylesheet" href="kalkulacka/styles.css?v=3" id="css-kalkulacka" media="not all">
 <link rel="stylesheet" href="vysledky/styles.css?v=2" id="css-vysledky" media="not all">
 <link rel="stylesheet" href="merit/styles.css?v=1" id="css-merit" media="not all">
+<link rel="stylesheet" href="profil/styles.css?v=1" id="css-profil" media="not all">
+<link rel="stylesheet" href="vice/styles.css?v=1" id="css-vice" media="not all">
+<link rel="stylesheet" href="spolecne.css?v=1">
 <script src="/boot.js?v=4"></script>
 <script src="kalkulacka/vypocet.js?v=2" defer></script>
-<script src="kalkulacka/app.js?v=4" defer></script>
+<script src="kalkulacka/app.js?v=5" defer></script>
 <script src="vysledky/vypocty.js?v=2" defer></script>
 <script src="vysledky/app.js?v=3" defer></script>
 <script src="merit/prevod.js?v=1" defer></script>
@@ -29,16 +33,22 @@
 <script src="merit/kresby.js?v=1" defer></script>
 <script src="merit/nacti.js?v=1" defer></script>
 <script src="merit/kamera.js?v=1" defer></script>
-<script src="merit/app.js?v=1" defer></script>
-<script src="app.js?v=6" defer></script>
+<script src="merit/app.js?v=2" defer></script>
+<script src="/share.js?v=17" defer></script>
+<script src="profil/app.js?v=1" defer></script>
+<script src="vice/jazyky.js?v=1" defer></script>
+<script src="vice/app.js?v=1" defer></script>
+<script src="app.js?v=7" defer></script>
 </head>
 <body>
 
 <header class="hlavicka">
   <button type="button" class="profil-tlacitko" data-cil="profil" aria-label="Profil">
-    <span class="avatar" aria-hidden="true"><svg class="ikona" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.9-3.9 3.7-6 7.2-6s6.3 2.1 7.2 6"/></svg></span>
+    <span class="avatar" aria-hidden="true"></span>
+    <span class="tecka" hidden></span>
   </button>
-  <img class="logo" src="/icons/wattcounts.svg?v=11" alt="wattCOUNTS" width="127" height="40">
+  <img class="logo logo-na-tmavem" src="/icons/wattcounts.svg?v=11" alt="wattCOUNTS" width="127" height="40">
+  <img class="logo logo-na-svetlem" src="/icons/wattcounts-na-svetlem.svg?v=1" alt="wattCOUNTS" width="127" height="40">
 </header>
 
 <div class="pripnuty" id="pripnuty" aria-hidden="true" hidden>
@@ -56,6 +66,10 @@
 <main class="obsah" id="obsah-vysledky" hidden></main>
 
 <main class="obsah" id="obsah-merit" hidden></main>
+
+<main class="obsah" id="obsah-profil" hidden></main>
+
+<main class="obsah" id="obsah-vice" hidden></main>
 
 <nav class="lista" aria-label="Hlavní nabídka">
   <ul class="lista-polozky">
@@ -76,6 +90,10 @@
       <span>Více</span></button></li>
   </ul>
 </nav>
+
+<dialog class="uprava" id="uprava" aria-labelledby="uprava-nadpis"></dialog>
+<dialog class="stranka" id="jazyky" aria-labelledby="jazyky-nadpis"></dialog>
+<dialog class="panel" id="podekovani" aria-labelledby="podekovani-nadpis"></dialog>
 
 <p class="hlaseni" id="hlaseni" role="status" aria-live="polite"></p>
 <p class="vh" id="ohlaseni" role="status" aria-live="polite"></p>

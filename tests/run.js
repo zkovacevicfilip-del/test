@@ -77,7 +77,7 @@ const FIELD = { cda: "c_cda", spd: "c_spd", mr: "c_mr", mb: "c_mb", crr: "c_crr"
 const zahlaviNove = page => page.evaluate(() => {
   const r = el => el.getBoundingClientRect(), h = document.querySelector("body > header.hlavicka"), pr = h.querySelector(".profil-tlacitko"), logo = h.querySelector(".logo");
   const kruh = getComputedStyle(pr.querySelector(".avatar")).borderRadius;
-  return { ok: document.body.firstElementChild === h && pr.getAttribute("aria-label") === "Profil" && r(pr).width >= 44 && r(pr).height >= 44 && kruh === "50%" && r(logo).left > r(pr).right && logo.complete && logo.naturalWidth > 0,
+  return { ok: document.body.firstElementChild === h && /^Profil(, chybí \d údaje?)?$/.test(pr.getAttribute("aria-label")) && r(pr).width >= 44 && r(pr).height >= 44 && kruh === "50%" && r(logo).left > r(pr).right && logo.complete && logo.naturalWidth > 0,
     lista: [...document.querySelectorAll("nav.lista button")].map(b => b.textContent.trim()).join("|"), aktualni: document.querySelector('nav.lista [aria-current="page"]').textContent.trim() };
 });
 
@@ -95,7 +95,8 @@ async function runWidth(browser, base, width) {
   // žádné spojení mimo místní server (test nesmí záviset na internetu)
   await context.route(u => !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
   const page = await context.newPage();
-  page.on("console", m => { if (m.type() === "error") problems.push("konzole: " + m.text()); });
+  // WebKit nezná interactive-widget (klávesnice zmenší stránku v Androidu) a jen to oznámí
+  page.on("console", m => { if (m.type() === "error" && !m.text().includes("interactive-widget")) problems.push("konzole: " + m.text()); });
   page.on("pageerror", e => problems.push("chyba skriptu: " + e.message));
   page.on("response", r => { if (r.status() >= 400) problems.push("soubor nejde načíst (" + r.status() + "): " + r.url()); });
   page.on("dialog", d => d.dismiss().catch(() => {}));
@@ -524,6 +525,15 @@ async function runWidth(browser, base, width) {
     ok(T + "výsledky: název pozice se ukáže jako text, ne jako HTML", v.italika === 0 && v.text.includes("<i>užší</i>"));
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "výsledky: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
+    // Profil ze stejných měření: 4 dny, 80 % trasy, nejlepší CdA a stejný ušetřený čas jako Výsledky
+    await page.evaluate(() => localStorage.setItem("aero.v1", JSON.stringify({ areas: [], calc: { c_pwr: "250", c_mr: "75", c_mb: "9", c_dist: "90" } })));
+    await page.reload({ waitUntil: "load" });
+    await page.locator('.profil-tlacitko').click();
+    const pf = await page.evaluate(() => ({ cisla: [...document.querySelectorAll("#obsah-profil .dlazdice .cislo")].map(b => b.textContent.replace(/\s+/g, " ")).join("|"), text: document.querySelector("#obsah-profil").textContent, italika: document.querySelectorAll("#obsah-profil i").length }));
+    ok(T + "profil: statistiky ze skutečných měření, ušetřený čas souhlasí s nezávislým výpočtem", pf.cisla === "4|80 %|0,241|" + clock(usetri) + " min" && pf.text.includes("kyčel 64°, rameno 172°") && pf.text.includes("Měří od"), pf.cisla);
+    ok(T + "profil: název pozice se ukáže jako text, ne jako HTML", pf.italika === 0 && pf.text.includes("<i>užší</i>"));
+    await page.goBack();
+    await page.evaluate(() => localStorage.removeItem("aero.v1"));
     // po 1. měření: jen úhly a mobilita → rezerva kyčle jako v pos.js (limit 85 % rozsahu): 89,1 − (180 − 0,85 · 116) = 7,7 → 8°
     await page.evaluate(P => localStorage.setItem("aero.pos.v1", JSON.stringify([Object.assign({}, P[0], { area: null, cda: null })])), P);
     await page.reload({ waitUntil: "load" });
@@ -540,6 +550,111 @@ async function runWidth(browser, base, width) {
     await page.locator('nav.lista [data-cil="vysledky"]').click();
     ok(T + "výsledky: nový jezdec vidí jen, že nic nezměřil, a tlačítko do Měřit",
       await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "#merit");
+  });
+
+  await step("nová aplikace: profil", async () => {
+    await page.evaluate(() => { for (const k of ["aero.pos.v1", "aero.v1", "wattif.jmeno", "wattif.rezim", "wattif.jazyk"]) localStorage.removeItem(k); });
+    await page.goto(base + "/nova/", { waitUntil: "load" });
+    await page.reload({ waitUntil: "load" });
+    const krouzek = () => page.evaluate(() => ({ popis: document.querySelector(".profil-tlacitko").getAttribute("aria-label"), tecka: !document.querySelector(".profil-tlacitko .tecka").hidden, znak: document.querySelector(".profil-tlacitko .avatar").textContent }));
+    const k0 = await krouzek();
+    ok(T + "profil: kroužek nového jezdce je postava s tečkou a říká, že chybí 3 údaje", k0.popis === "Profil, chybí 3 údaje" && k0.tecka && k0.znak === "", JSON.stringify(k0));
+    await page.locator(".profil-tlacitko").click();
+    await page.waitForURL(/\/nova\/#profil$/);
+    const p0 = await page.evaluate(() => ({ h1: document.querySelector("#obsah-profil h1").textContent, prazdnych: document.querySelectorAll("#obsah-profil .je-prazdne").length, lista: getComputedStyle(document.querySelector(".lista")).display, fokus: document.activeElement.hasAttribute("data-zpet") }));
+    ok(T + "profil: celá stránka bez lišty, bez měření žádná vymyšlená čísla, fokus na Zpět", p0.h1 === "Tvůj profil" && p0.prazdnych === 2 && p0.lista === "none" && p0.fokus, JSON.stringify(p0));
+    const radek = id => page.locator(`#obsah-profil [data-upravit="${id}"]`);
+    const uloz = () => page.locator("#uprava button[type=submit]").click();
+    const calc = () => page.evaluate(() => (JSON.parse(localStorage.getItem("aero.v1")) || {}).calc || {});
+    await radek("vykon").click();
+    await page.locator("#u-pwr").fill("5");
+    await uloz();
+    ok(T + "profil: chybný výkon ukáže rozsah a neuloží se", await page.locator("#u-pwr-ch").innerText() === "Zadej číslo od 30 do 2000\u00a0W." && (await calc()).c_pwr === undefined);
+    await page.locator("#u-pwr").fill("280");
+    await uloz();
+    await radek("zavod").click();
+    await uloz();
+    ok(T + "profil: bez vybraného závodu řekne, co chybí", await page.locator("#u-zavod-ch").innerText() === "Vyber závod.");
+    await page.locator('#uprava label.cip', { hasText: "Jiná trať" }).click();
+    await page.locator("#u-dist").fill("55,5");
+    await uloz();
+    await radek("hmotnost").click();
+    await page.locator("#u-mr").fill("70,5");
+    await page.locator("#u-mr").press("Enter");
+    await page.keyboard.type("8");
+    await page.keyboard.press("Enter");
+    await page.locator("#uprava").waitFor({ state: "hidden" });
+    const c = await calc();
+    ok(T + "profil: závod, výkon a hmotnost se uloží do stejných polí jako Kalkulačka", c.c_pwr === "280" && c.c_dist === "55.5" && c.c_mr === "70.5" && c.c_mb === "8", JSON.stringify(c));
+    // tlačítko Zpět na telefonu zavře jen otevřený panel, profil zůstane
+    await radek("jmeno").click();
+    await page.goBack();
+    ok(T + "profil: Zpět na telefonu zavře panel úprav a profil zůstane", !(await visible("#uprava")) && await visible("#obsah-profil") && page.url().endsWith("#profil"));
+    await radek("jmeno").click();
+    await page.locator("#u-jmeno").fill("  íva <b>x</b> ");
+    await uloz();
+    const j = await page.evaluate(() => { const h = document.querySelector("#obsah-profil h1"); return { text: h.textContent, prvku: h.children.length, jinde: Object.keys(localStorage).filter(k => k !== "wattif.jmeno" && localStorage.getItem(k).includes("íva")) }; });
+    ok(T + "profil: jméno se ukáže jako text a uloží se jen do vlastního klíče v telefonu", j.text === "íva <b>x</b>" && j.prvku === 0 && j.jinde.length === 0, JSON.stringify(j));
+    ok(T + "profil: jméno nečte sdílení, měření ani záloha", ["share.js", "aero.js", "pos.js", "history.js", "mydata.js"].every(f => !fs.readFileSync(path.join(ROOT, f), "utf8").includes("wattif.jmeno")));
+    const male = await page.evaluate(() => [...document.querySelectorAll("#obsah-profil button")].filter(b => b.getBoundingClientRect().height < 44).length);
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
+    ok(T + "profil: tlačítka mají aspoň 44 px a stránka nepřetéká do strany", male === 0 && box.page <= box.win, male + " malých, " + box.page + " > " + box.win);
+    await page.locator("#obsah-profil [data-zpet]").click();
+    await page.locator("#obsah").waitFor();
+    const k1 = await krouzek();
+    ok(T + "profil: Zpět vrátí Domů, v kroužku je iniciála a tečka zmizí", k1.popis === "Profil" && !k1.tecka && k1.znak === "Í" && await page.evaluate(() => document.activeElement.classList.contains("profil-tlacitko")), JSON.stringify(k1));
+    await page.locator('nav.lista [data-cil="kalkulacka"]').click();
+    const kal = await page.evaluate(() => ({ pwr: document.getElementById("k-pwr").value, mr: document.getElementById("k-mr").value, mb: document.getElementById("k-mb").value, dist: document.getElementById("k-dist").value, zavod: document.querySelector('#obsah-kalkulacka input[name="zavod"]:checked').value, cas: document.querySelector("#vysledek .vysledek-cislo").textContent }));
+    const e = expected({ spd: 40, cda: 0.24, crr: 0.004, eff: 97.5, temp: 20, alt: 300, mr: 70.5, mb: 8, pwr: 280, dist: 55.5 });
+    ok(T + "profil: Kalkulačka hned počítá s údaji z profilu", kal.pwr === "280" && kal.mr === "70,5" && kal.mb === "8" && kal.dist === "55,5" && kal.zavod === "vlastni" && kal.cas === clock(e.sec), JSON.stringify(kal) + " čekáno " + clock(e.sec));
+  });
+
+  await step("nová aplikace: více a světlý režim", async () => {
+    await page.evaluate(() => { localStorage.setItem("aero.terms", JSON.stringify({ v: "2.1", at: "2026-12-23T10:00:00.000Z" })); localStorage.setItem("aero.share.consent", JSON.stringify({ v: "2026-11-08", at: "2026-12-23T10:00:00.000Z" })); });
+    await page.locator('nav.lista [data-cil="vice"]').click();
+    await page.waitForURL(/\/nova\/#vice$/);
+    const z = await zahlaviNove(page);
+    ok(T + "více: stejné záhlaví a lišta, zvolené Více", z.ok && z.aktualni === "Více", JSON.stringify(z));
+    ok(T + "více: ukazuje skutečný souhlas s podmínkami", (await page.locator("#obsah-vice").innerText()).replace(/\s+/g, " ").includes("Souhlas s podmínkami 23. 12. 2026"));
+    await page.locator("[data-vypnout]").click();
+    ok(T + "více: sdílení pro výzkum vypne jedno klepnutí", await page.evaluate(() => window.aeroShare.consent() === null) && (await page.locator("#sdileni").innerText()).includes("vypnuté"));
+    // světlý režim: všechny obrazovky mají bílé pozadí, logo na světlém a volba přežije nové načtení
+    await page.locator(".nahled-svetly").click();
+    await page.reload({ waitUntil: "load" });
+    const vady = [];
+    for (const cil of ["domu", "vysledky", "merit", "kalkulacka", "vice"]) {
+      await page.locator(`nav.lista [data-cil="${cil}"]`).click();
+      const s = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color, loga: [...document.querySelectorAll(".logo")].filter(l => l.getClientRects().length && l.naturalWidth > 0).map(l => l.getAttribute("src")).join() }));
+      if (s.bg !== "rgb(255, 255, 255)" || s.text !== "rgb(23, 25, 27)" || !/^\/icons\/wattcounts-na-svetlem\.svg/.test(s.loga)) vady.push(cil + " " + JSON.stringify(s));
+    }
+    ok(T + "více: světlý režim platí na všech obrazovkách i po novém načtení", vady.length === 0, vady.join(" | "));
+    ok(T + "více: barva lišty prohlížeče se mění s režimem", (await page.locator('meta[name="theme-color"]').getAttribute("content")).toUpperCase() === "#FFFFFF");
+    // každá barva z CSS obrazovek má světlou hodnotu; výjimky jsou v obou režimech stejné
+    const tokeny = css => Object.fromEntries([...css.matchAll(/^\s*(--[\w-]+):\s*(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\));/gm)].map(m => [m[1], m[2]]));
+    const css = f => fs.readFileSync(path.join(ROOT, "nova", f), "utf8");
+    const svetle = tokeny(css("spolecne.css").split('[data-rezim="svetly"] {')[1]);
+    const chybi = [...new Set(["styles.css", "kalkulacka/styles.css", "vysledky/styles.css", "merit/styles.css", "profil/styles.css", "vice/styles.css"].flatMap(f => Object.keys(tokeny(css(f)))))]
+      .filter(k => !svetle[k] && !/^--(akcent|na-akcentu|data-2|video-pozadi|n-.*)$/.test(k));
+    ok(T + "více: každá barva obrazovek má hodnotu i pro světlý režim", chybi.length === 0, chybi.join());
+    // jazyk: 52 jazyků, hledání bez diakritiky, volba se uloží a přizná, že aplikace je zatím jen česky
+    await page.locator("[data-jazyky]").click();
+    const pocet = await page.locator("#jazyky-vse li").count();
+    await page.locator("#hledat-jazyk").fill("ang");
+    const nalezene = await page.locator("#jazyky-vse li:visible .radek-nazev").allInnerTexts();
+    await page.locator("#jazyky-vse li:visible button").first().click();
+    ok(T + "více: výběr z 52 jazyků s hledáním uloží volbu a řekne, že aplikace je zatím česky", pocet === 52 && nalezene.join() === "English" && await page.evaluate(() => localStorage.getItem("wattif.jazyk")) === "en" && (await page.locator("#obsah-vice").innerText()).includes("zatím jen česky"), pocet + " " + nalezene.join());
+    await page.locator("[data-podekovani]").click();
+    ok(T + "více: Poděkování se otevře", await visible("#podekovani"));
+    await page.locator("#podekovani [data-zavrit]").click();
+    const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth, male: [...document.querySelectorAll("#obsah-vice button, #obsah-vice a, .nahled")].filter(b => b.getBoundingClientRect().height < 44).length }));
+    ok(T + "více: tlačítka a odkazy mají aspoň 44 px a stránka nepřetéká do strany", box.male === 0 && box.page <= box.win, JSON.stringify(box));
+    // Podmínky v jiném jazyce než češtině se otevřou anglicky a vedou zpátky do Více
+    await page.locator('#obsah-vice .pravni a[href^="/podminky"]').click();
+    await page.waitForURL(/\/terms\.html\?zpet=vice$/);
+    await page.locator("a.back").click();
+    await page.waitForURL(/\/nova\/#vice$/);
+    ok(T + "více: Podmínky se otevřou v jazyce volby a Zpět vrátí Více", await visible("#obsah-vice"));
+    await page.evaluate(() => { for (const k of ["wattif.rezim", "wattif.jazyk", "wattif.jmeno"]) localStorage.removeItem(k); });
   });
 
   // ----- 7. chyby za celý průchod -----
