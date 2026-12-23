@@ -92,7 +92,7 @@ function testKeys() {
   const interni = [".git", ".github/", ".claude/", "docs/", "supabase/", "tests/", "video-kit/", "nativni/", "*.md", "package.json", "wrangler.json", "node_modules/"];
   ok("wattcounts.app: Worker wattcounts zveřejní jen aplikaci, ne interní podklady, testy ani sadu na videa", wr.name === "wattcounts" && wr.assets && wr.assets.directory === "." && !wr.main && interni.every(x => skryt.includes(x)), interni.filter(x => !skryt.includes(x)).join(", "));
   ok("wattcounts.app: hlavičky proti vložení do cizí stránky, jen HTTPS a Cloudflare do stránek nic nevkládá (no-transform)",
-    /^\/\*$/m.test(hl) && ["X-Frame-Options: DENY", "Content-Security-Policy: frame-ancestors 'none'", "Strict-Transport-Security: max-age=31536000", "X-Content-Type-Options: nosniff", "Cache-Control: public, max-age=0, must-revalidate, no-transform"].every(h => hl.includes("  " + h)));
+    /^\/\*$/m.test(hl) && ["X-Frame-Options: DENY", "Content-Security-Policy: frame-ancestors 'none'", "Strict-Transport-Security: max-age=31536000", "X-Content-Type-Options: nosniff", "Permissions-Policy: camera=(self), microphone=(), geolocation=()", "Cache-Control: public, max-age=0, must-revalidate, no-transform"].every(h => hl.includes("  " + h)));
   // Android (Capacitor, od 21. 12. 2026): obal app.wattcounts ukáže wattcounts.app ve vlastním okně, bez Chromu.
   // assetlinks.json zůstává: dokládá, že doména a aplikace podepsaná tímto klíčem k sobě patří (odkazy a přihlášení v aplikaci).
   const al = JSON.parse(read(".well-known/assetlinks.json")), cap = JSON.parse(read("nativni/capacitor.config.json")), gr = read("nativni/android/app/build.gradle");
@@ -100,6 +100,11 @@ function testKeys() {
     al.length > 0 && al.every(x => x.relation.includes("delegate_permission/common.handle_all_urls") && x.target.namespace === "android_app" && x.target.package_name === cap.appId &&
       x.target.sha256_cert_fingerprints.length > 0 && x.target.sha256_cert_fingerprints.every(f => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f))) &&
     cap.appId === "app.wattcounts" && new URL(cap.server.url).origin === "https://wattcounts.app" && !cap.server.cleartext && !cap.server.allowNavigation && !skryt.some(x => /well-known/.test(x)), JSON.stringify(cap.server));
+  // 23. 12. 2026: záloha u Googlu by odnesla míry a komfort jezdce, i když Zásady slibují, že zůstanou v zařízení
+  const mf = read("nativni/android/app/src/main/AndroidManifest.xml");
+  ok("Android: data jezdce nejdou do zálohy Googlu, jen oprávnění internet a kamera, bez sítě česká stránka se Zkusit znovu",
+    /android:allowBackup="false"/.test(mf) && [...mf.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m => m[1].split(".").pop()).join() === "INTERNET,CAMERA" && !/usesCleartextTraffic="true"|debuggable/.test(mf) && !/debuggable\s+true/.test(gr) &&
+    fs.existsSync(path.join(ROOT, "nativni/www", cap.server.errorPath)) && read("nativni/www/" + cap.server.errorPath).includes(`href="${cap.server.url}"`));
   ok("Android: heslo podpisového klíče obalu jen z prostředí sestavení, v repozitáři není", /storePassword System\.getenv\("WATT_KS_HESLO"\)/.test(gr) && !/(store|key)Password\s+["']/.test(gr));
 }
 

@@ -14,6 +14,7 @@
   const SLAPANI = 10; // s
   const NASEDNUTI = { od: 5, po: 60, krok: 5 };
   const POZICE = 'aero.pos.v1', NASTAVENI = 'aero.merit', PODMINKY = 'aero.terms';
+  const NEULOZENO = 'Uložit se nepodařilo, v telefonu není místo nebo je ukládání zakázané.';
   const stupne = (x) => `${String(Math.round(x)).replace('-', '−')}°`;
 
   const MISTA = {
@@ -316,12 +317,12 @@
         merit: { komfort: o.komfort, potiz: o.text, zmena: i ? stav.nalez.zmena : null, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null },
       });
     });
-    if (!zapis(POZICE, P)) { po.hlaseni('Uložit se nepodařilo, v telefonu není místo.'); return; }
+    if (!zapis(POZICE, P)) { po.hlaseni(NEULOZENO); return; }
     zacni(); po.ulozeno();
   }
 
   const AKCE = {
-    souhlasim: () => { zapis(PODMINKY, { v: window.AERO_TERMS_VER, at: new Date().toISOString() }); vykresli(); },
+    souhlasim: () => { if (zapis(PODMINKY, { v: window.AERO_TERMS_VER, at: new Date().toISOString() })) vykresli(); else po.hlaseni(NEULOZENO); },
     stoji: () => { stav.faze = 'p1'; prekresli(); },
     natocit: natoc,
     zrusit: () => { stav.nataceni = null; vykresli(); },
@@ -339,9 +340,11 @@
     'video-zpet': () => skocVideo(-1), 'video-dal': () => skocVideo(1),
     ulozit: uloz,
   };
+  let minule = null;
   function klepnuti(e) {
     const t = e.target.closest('button');
-    if (!t) return;
+    // Dvojí klepnutí: druhé by zmáčklo tlačítko dalšího kroku na stejném místě (natáčení by začalo samo, video změny by se přeskočilo)
+    if (!t || (minule && !minule.t.isConnected && performance.now() - minule.cas < 250 && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30)) return;
     if (t.dataset.misto) {
       stav.misto = t.dataset.misto;
       K.nacti().catch(() => {}); // rozpoznání těla se načte, než telefon stojí; chybu ukáže až hledáček
@@ -355,6 +358,7 @@
       if (!mista.delete(id)) mista.add(id);
       t.setAttribute('aria-pressed', mista.has(id));
     } else AKCE[t.dataset.akce]();
+    minule = { t, cas: performance.now(), x: e.clientX, y: e.clientY };
     if (!t.isConnected && !obsah.hidden) ($('[data-akce="zrusit"]') || $('.faze'))?.focus({ preventScroll: true });
   }
   // Skrytá stránka se nevykresluje a kamera patří jiné aplikaci: natáčení zrušit, po návratu obraz zapnout znovu

@@ -1,0 +1,5 @@
+:root { color-scheme: dark; --bg: #17191B; --text: #E4E3DE; --text-2: #BEBEBA; }
+body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; justify-content: center; background: var(--bg); color: var(--text); font: 17px/1.45 system-ui, sans-serif; }
+h1 { margin: 0; font-size: 28px; }
+p { margin: 0; color: var(--text-2); }
+a { margin-top: 20px; padding: 16px 24px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 18px; font-weight: 700; text-align: center; text-decoration: none; }

@@ -4,7 +4,8 @@
   "webDir": "www",
   "backgroundColor": "#17191B",
   "server": {
-    "url": "https://wattcounts.app/nova/"
+    "url": "https://wattcounts.app/nova/",
+    "errorPath": "bez-site.html"
   },
   "plugins": {
     "SystemBars": {

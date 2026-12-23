@@ -296,6 +296,40 @@ async function pruchod(browser, base, sirka, vyska) {
     ok(T + "chyby: zakázaná a obsazená kamera, nenačtené měření, prázdný záběr a posunutý telefon mají větu, co udělat, a Nehýbal se pokračuje", await faze() === "Jak pohodlné to bylo?");
     ok(T + "každý krok má nejvýš 40 slov, jedno hlavní tlačítko vidět bez posouvání a prvky aspoň 44 px", kroky.length === 0, kroky.join(" | "));
   });
+  // Útoky používáním (23. 12. 2026)
+  await krok("rozbíjení", async () => {
+    // Druhé klepnutí na stejné místo hned po prvním nesmí zmáčknout tlačítko dalšího kroku
+    const dvakrat = sel => page.evaluate(s => { const t = document.querySelector(s), r = t.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; t.click(); document.elementFromPoint(x, y).click(); }, sel);
+    await otevri("bok", { snimky: nizko.snimky });
+    await page.click('[data-akce="zpet"]'); await page.waitForTimeout(50);
+    await dvakrat('[data-akce="stoji"]');
+    const stoji = await faze() === "Pozice 1" && await page.locator(".odpocet").count() === 0;
+    await natoc(); await cekej("Jak pohodlné to bylo?");
+    await page.click('[data-komfort="7"]');
+    await dvakrat('[data-akce="dal"]');
+    ok(T + "rozbíjení: dvojí klepnutí nespustí natáčení ani nepřeskočí video změny", stoji && /^Zvedni sedlo/.test(await faze()), stoji + " " + await faze());
+    // Telefon na šířku na stativu: tlačítko každého kroku je vidět bez posouvání
+    await page.setViewportSize({ width: 800, height: 360 });
+    const mimo = [], vidim = async n => { const o = await page.evaluate(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), document.documentElement.scrollWidth]; }, hlavni); if (o[0] < 0 || o[1] > 360 || o[2] > 800) mimo.push(n + " " + o); };
+    await vidim("změna");
+    await page.click('[data-akce="zmeneno"]'); await vidim("pozice 2");
+    await kamera({ snimky: vys.snimky }); await natoc(); await cekej("Jak pohodlné to bylo?"); await vidim("komfort");
+    await page.click('[data-komfort="8"]'); await page.click('[data-akce="dal"]'); await vidim("výsledek");
+    ok(T + "rozbíjení: telefon na šířku má hlavní tlačítko vidět bez posouvání", !mimo.length, mimo.join(" | "));
+    await page.setViewportSize({ width: sirka, height: vyska });
+    // Plné nebo zakázané úložiště: řekne proč, nezůstane mlčky stát
+    await page.evaluate(() => { window.__setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new DOMException("plno", "QuotaExceededError"); }; });
+    await page.click('[data-akce="ulozit"]');
+    const plno = await page.innerText("#hlaseni"), zustal = await faze();
+    await page.evaluate(() => { Storage.prototype.setItem = window.__setItem; document.getElementById("hlaseni").textContent = ""; });
+    await page.click('[data-akce="ulozit"]'); await page.waitForURL(/#vysledky$/);
+    ok(T + "rozbíjení: plné úložiště měření nezahodí a po uvolnění místa se uloží", /není místo/.test(plno) && zustal === "Pozice 2 je lepší", plno + " / " + zustal);
+    await page.evaluate(() => localStorage.removeItem("aero.terms"));
+    await page.goto(base + "/nova/#merit", { waitUntil: "load" }); await page.reload({ waitUntil: "load" });
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("zakázáno", "SecurityError"); }; });
+    await page.check("#souhlas"); await page.click('[data-akce="souhlasim"]');
+    ok(T + "rozbíjení: souhlas, který nejde uložit, řekne proč", /ukládání zakázané/.test(await page.innerText("#hlaseni")), await page.innerText("#hlaseni"));
+  });
   ok(T + "žádná chyba v konzoli, porušení CSP ani spojení mimo vlastní adresu", problems.length === 0 && foreign.length === 0, [...problems, ...foreign].slice(0, 3).join(" | "));
   await context.close();
 }

@@ -167,7 +167,7 @@ button { touch-action: manipulation; cursor: pointer; }
 .kulate:disabled, .tlacitko:disabled { opacity: 0.3; cursor: default; }
 
 /* Obraz z telefonu */
-.hledacek { position: relative; overflow: hidden; border-radius: 24px; background: var(--stena); min-height: 220px; }
+.hledacek { position: relative; overflow: hidden; border-radius: 24px; background: var(--stena); min-height: clamp(120px, 24dvh, 220px); }
 .faze:focus { outline: none; }
 .rohy { position: absolute; inset: 14px; pointer-events: none; --r: 26px;
   background:
@@ -261,5 +261,21 @@ figcaption span.cislo { font-size: 18px; }
   .obsah { padding-bottom: calc(var(--lista-vyska) + var(--fab-vysunuti) + var(--fab-prstenec) + 36px); }
 }
 .obsah:has(~ .lista[hidden]) { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+/* ---------- Telefon na šířku (na stativu z boku): obraz vlevo, ovládání vpravo, aby tlačítko bylo vidět bez posouvání ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .nadpis { margin: 0 0 8px; font-size: 24px; }
+  .volba-obraz { min-height: 80px; }
+  body:has(.lista[hidden]) > .hlavicka, .obsah:has(~ .lista[hidden]) .nadpis { display: none; }
+  .obsah:has(~ .lista[hidden]) { padding-top: 12px; padding-bottom: 12px; }
+  .pruh, .krok { max-width: none; }
+  .pruh { margin-bottom: 8px; }
+  .krok { position: relative; gap: 10px; }
+  .krok:has(> .hledacek, > .plan, > .video-okno, > .srovnani, > div > .stupnice) { padding-left: calc(50% + 10px); }
+  .krok > .hledacek, .krok > .plan, .krok > .video-okno, .krok > .srovnani, .krok > div:has(> .stupnice) { position: absolute; left: 0; top: 0; width: calc(50% - 10px); height: 100%; min-height: 0; max-height: none; aspect-ratio: auto; }
+  .krok:has(> .natacim) { padding-left: 0; }
+  .krok > .natacim { width: 100%; }
+  .odpocet-cislo { font-size: 120px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { .fab-kruh { border: 2px solid ButtonText; } .useky .je-plny { background: Highlight; } }
