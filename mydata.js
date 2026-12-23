@@ -12,7 +12,7 @@
     off: "Consent to sharing is not given or has been withdrawn, nothing more is sent. You can download or delete data sent earlier.",
     subject: "wattCOUNTS – my data", body: id => "Hello,\nplease (fill in: send / delete / correct) my data.\nMy anonymous ID: " + id + "\n",
     missing: "This function is not switched on in the database yet. Please send an email with your anonymous ID and I will handle it by hand.",
-    offline: "You are offline, try again later.", failed: (what, m) => what + " failed (" + m + ").",
+    offline: "You are offline, try again later.", asleep: "The database is not responding. Try again later, or email me your anonymous ID and I will handle it by hand.", failed: (what, m) => what + " failed (" + m + ").",
     getting: "Downloading…", empty: "There is no data from this device in the research database.", got: n => "Records downloaded: " + n + ".", get: "Download",
     confirm: "Really delete all data sent from this device? This cannot be undone.", deleting: "Deleting…", deleted: n => "Done. Records deleted: " + n + ".", del: "Deletion",
     revoked: "Consent is withdrawn, nothing more will be sent. Withdrawal does not affect data sent earlier; you can delete it with the Delete my data button.",
@@ -24,7 +24,7 @@
     off: "Souhlas se sdílením není udělený nebo byl odvolán, nic dalšího se neodesílá. Dříve odeslaná data si můžeš stáhnout nebo smazat.",
     subject: "wattCOUNTS – moje data", body: id => "Dobrý den,\nprosím o (doplňte: zaslání / smazání / opravu) mých dat.\nMoje anonymní ID: " + id + "\n",
     missing: "Tahle funkce v databázi zatím není zapnutá. Napiš prosím e-mail s anonymním ID a vyřídím to ručně.",
-    offline: "Jsi offline, zkus to později.", failed: (what, m) => what + " se nepovedlo (" + m + ").",
+    offline: "Jsi offline, zkus to později.", asleep: "Databáze teď neodpovídá. Zkus to později, nebo napiš e-mail s anonymním ID a vyřídím to ručně.", failed: (what, m) => what + " se nepovedlo (" + m + ").",
     getting: "Stahuji…", empty: "Ve výzkumné databázi nejsou žádná data z tohoto zařízení.", got: n => "Staženo záznamů: " + n + ".", get: "Stažení",
     confirm: "Opravdu smazat všechna data odeslaná z tohoto zařízení? Nejde to vrátit.", deleting: "Mažu…", deleted: n => "Hotovo. Smazaných záznamů: " + n + ".", del: "Smazání",
     revoked: "Souhlas je odvolaný, nic dalšího se neodešle. Odvolání nemá vliv na data odeslaná dříve, ta můžeš smazat tlačítkem Smazat moje data.",
@@ -42,7 +42,7 @@
     $("md-get").disabled = !id; $("md-del").disabled = !id; $("md-revoke").disabled = !c;
     if (id) $("mail").href = "mailto:aeroanalysisapp@gmail.com?subject=" + encodeURIComponent(T.subject) + "&body=" + encodeURIComponent(T.body(id));
   }
-  const fail = (e, what) => msg(e && e.missing ? T.missing : (navigator.onLine === false ? T.offline : T.failed(what, e && e.message)));
+  const fail = (e, what) => msg(e && e.missing ? T.missing : (navigator.onLine === false ? T.offline : e instanceof TypeError ? T.asleep : T.failed(what, e && e.message)));
 
   $("md-get").onclick = async () => {
     msg(T.getting);

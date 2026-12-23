@@ -47,3 +47,6 @@
 
 /* Otevřená klávesnice zmenší stránku (interactive-widget v index.html): lišta by zakryla psané pole */
 @media (pointer: coarse) { body:has(.pole-input:focus) .lista { display: none; } }
+
+/* Vložená do cizí stránky se neukáže (boot.js): hlavičky má jen wattcounts.app, stará adresa na GitHub Pages ne */
+html.framed body { display: none !important; }

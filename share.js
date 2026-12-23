@@ -60,7 +60,7 @@
           try { if (o.onSent) o.onSent(data); } catch (e) { }
           msg.textContent = Array.isArray(data) ? "Odesláno (" + data.length + " " + (data.length === 1 ? "záznam" : data.length < 5 ? "záznamy" : "záznamů") + "), díky!" : "Odesláno, díky!";
         } catch (e) {
-          msg.textContent = navigator.onLine === false ? "Jsi offline, zkus to později." : "Odeslání se nepovedlo (" + e.message + ").";
+          msg.textContent = navigator.onLine === false ? "Jsi offline, zkus to později." : e instanceof TypeError ? "Databáze teď neodpovídá, zkus to později." : "Odeslání se nepovedlo (" + e.message + ").";
         }
         btn.dataset.busy = ""; sync();
       };

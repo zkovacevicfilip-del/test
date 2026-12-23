@@ -262,7 +262,7 @@ function startServer() {
   return new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 // Stránky, které jdou vložit do cizí stránky a mají tlačítka: všechny se ve vloženém rámečku musí skrýt
-const FRAMED = ["index.html", "podminky.html", "soukromi.html", "licence.html", "early-access.html", "video-kit/tts/"];
+const FRAMED = ["index.html", "nova/", "podminky.html", "soukromi.html", "terms.html", "privacy.html", "licence.html", "early-access.html", "video-kit/tts/"];
 async function testBrowser() {
   let pw; try { pw = require("playwright"); } catch (e) { skip("zkoušky v prohlížeči", "chybí Playwright"); return; }
   const server = await startServer(), base = "http://127.0.0.1:" + server.address().port + "/";
@@ -304,6 +304,10 @@ async function testBrowser() {
     await p2.waitForFunction(() => /Ve výzkumné databázi nejsou/.test(document.getElementById("md-msg").textContent), null, { timeout: 5000 }).catch(() => { });
     ok("ID zařízení: stažení vlastních dat ho pošle jen v těle požadavku (POST), nikdy v adrese", seen.length === 1 && seen[0].method === "POST" && !seen[0].url.includes(id) && seen[0].body.includes(id), JSON.stringify(seen.map(s => s.method + " " + s.url)));
     ok("ID zařízení: není v adrese stránky", !p2.url().includes(id));
+    // Uspaný projekt Supabase (23. 12. 2026) nemá ani adresu: jezdec se dozví, co s tím, a na práva z GDPR má e-mail
+    await p2.unroute("https://*.supabase.co/**"); await p2.route("https://*.supabase.co/**", r => r.abort("namenotresolved"));
+    await p2.locator("#md-get").click();
+    await p2.waitForFunction(() => /neodpovídá.*e-mail/.test(document.getElementById("md-msg").textContent), null, { timeout: 5000 }).then(() => ok("uspaná databáze: stažení vlastních dat poradí e-mail", true), async () => ok("uspaná databáze: stažení vlastních dat poradí e-mail", false, await p2.locator("#md-msg").textContent()));
     await p2.close();
   } finally { await browser.close(); server.close(); }
 }
