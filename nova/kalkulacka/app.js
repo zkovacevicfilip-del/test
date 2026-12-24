@@ -5,17 +5,18 @@
 'use strict';
 {
   const V = window.wattifVypocet;
-  const { fmt, cas, rozdil, MINUS } = V;
+  const { t, zapis, procent } = window.wattifJazyk;
+  const { fmt, cas, rozdil } = V;
   const { POLE, ZAVODY, zavodPodleKm, zkontroluj, zadane } = window.wattifPole; // pole.js, stejná pole se zadávají i po registraci
 
   // Rychlost 40 km/h potřebuje výpočet jen pro watty na rychlost; návrh A ji nezadává.
   const hodnoty = { spd: 40 };
   const texty = {};
-  for (const [id, p] of Object.entries(POLE)) { hodnoty[id] = p.vychozi; texty[id] = String(p.vychozi).replace('.', ','); }
+  for (const [id, p] of Object.entries(POLE)) { hodnoty[id] = p.vychozi; texty[id] = zapis(p.vychozi); }
   const chybne = new Set();
   for (const id of Object.keys(POLE)) {
     const x = zadane(id);
-    if (Number.isFinite(x)) { hodnoty[id] = x; texty[id] = String(x).replace('.', ','); }
+    if (Number.isFinite(x)) { hodnoty[id] = x; texty[id] = zapis(x); }
   }
   const uloz = (id) => window.wattifPole.uloz(id, hodnoty[id]);
   let zavod = zavodPodleKm(hodnoty.dist).id;
@@ -31,7 +32,7 @@
     const popisy = [napoveda ? `k-${id}-n` : '', `k-${id}-ch`].filter(Boolean).join(' ');
     const chyba = chybne.has(id);
     return `<div class="pole" data-pole="${id}">
-      <label class="pole-popis" for="k-${id}">${p.popis}${p.slovy ? `<span class="vh">, ${p.slovy}</span>` : ''}</label>
+      <label class="pole-popis" for="k-${id}">${p.popis}${p.jednotka ? `<span class="vh">, ${p.jednotka}</span>` : ''}</label>
       <div class="pole-vstup">
         <input id="k-${id}" class="pole-input" data-id="${id}" type="text" inputmode="${p.mod || 'decimal'}" autocomplete="off" spellcheck="false" enterkeyhint="next" value="${esc(texty[id])}" aria-describedby="${popisy}"${chyba ? ' aria-invalid="true"' : ''}>
         ${p.jednotka ? `<span class="pole-jednotka" aria-hidden="true">${p.jednotka}</span>` : ''}
@@ -47,7 +48,7 @@
       <span class="cip-text">${z.nazev}${z.km ? ` <span class="cip-km">${z.km}&nbsp;km</span>` : ''}</span>
     </label>`).join('');
     return `<fieldset class="volba-zavodu">
-      <legend class="pole-popis">Závod</legend>
+      <legend class="pole-popis">${t('k.zavod')}</legend>
       <div class="cipy">${cipy}</div>
       <div class="vlastni-trat"${zavod === 'vlastni' ? '' : ' hidden'}>${pole('dist')}</div>
     </fieldset>`;
@@ -55,7 +56,7 @@
 
   function podminky() {
     return `<details class="podminky" id="podminky">
-      <summary class="podminky-hlava"><span class="podminky-nazev">Kolo a podmínky</span><span class="podminky-souhrn" id="souhrn"></span>
+      <summary class="podminky-hlava"><span class="podminky-nazev">${t('k.podminky')}</span><span class="podminky-souhrn" id="souhrn"></span>
         <svg class="ikona podminky-sipka" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="podminky-telo">
         <div class="pole-mrizka">${pole('mb')}${pole('temp')}${pole('alt')}${pole('crr')}${pole('eff')}</div>
@@ -64,13 +65,13 @@
   }
 
   const sablona = () => `
-    <h1 class="nadpis">Tvůj čas na kole</h1>
+    <h1 class="nadpis">${t('k.nadpis')}</h1>
     <div class="kalk-mrizka">
       <section class="vstupy" aria-labelledby="vstupy-nadpis">
-        <h2 class="vh" id="vstupy-nadpis">Zadání</h2>
+        <h2 class="vh" id="vstupy-nadpis">${t('k.zadani')}</h2>
         ${zavody()}
         <div class="pole-mrizka">${pole('pwr')}${pole('mr')}</div>
-        ${pole('cda', { napoveda: Number.isFinite(zadane('cda')) ? '' : 'Příklad, ne tvoje hodnota.' })}
+        ${pole('cda', { napoveda: Number.isFinite(zadane('cda')) ? '' : t('k.priklad') })}
       </section>
       <div class="vysledky">
         <section class="karta vysledek" id="vysledek" aria-labelledby="vysledek-nadpis"></section>
@@ -78,7 +79,7 @@
       </div>
       <div class="dalsi">
         ${podminky()}
-        <p class="poznamka">Bez větru, na rovině.</p>
+        <p class="poznamka">${t('k.pozn')}</p>
       </div>
     </div>`;
 
@@ -97,15 +98,15 @@
   }
 
   const VYZVA = `<div class="vyzva">
-      <button type="button" class="tlacitko-druhe" data-zjistit>Změřit své CdA</button>
+      <button type="button" class="tlacitko-druhe" data-zjistit>${t('k.zmerit')}</button>
     </div>`;
 
   function vysledek(p) {
-    const nadpis = `<h2 class="vysledek-nadpis" id="vysledek-nadpis">Čas na kole, ${nazevTrate()}</h2>`;
-    const nadpisZlepseni = '<h3 class="karta-nadpis" id="zlepseni-nadpis">Kolik ti dá lepší pozice</h3>';
+    const nadpis = `<h2 class="vysledek-nadpis" id="vysledek-nadpis">${t('k.cas', { trat: nazevTrate() })}</h2>`;
+    const nadpisZlepseni = `<h3 class="karta-nadpis" id="zlepseni-nadpis">${t('k.kolik')}</h3>`;
     if (!p) {
       return {
-        hlavni: `${nadpis}<p class="vysledek-cislo cislo">–</p><p class="vysledek-pod">Oprav zvýrazněné pole.</p>`,
+        hlavni: `${nadpis}<p class="vysledek-cislo cislo">–</p><p class="vysledek-pod">${t('k.oprav')}</p>`,
         zlepseni: `${nadpisZlepseni}${VYZVA}`,
         kratce: '–', shrnuti: '',
       };
@@ -115,8 +116,7 @@
     for (const d of [1, 2, 3]) {
       const c = Math.round((p.cda - d * 0.01) * 1000) / 1000;
       if (c <= 0.05) continue;
-      const t = V.jizda(p, c);
-      radky.push({ c, usetri: j.cas - t.cas });
+      radky.push({ c, usetri: j.cas - V.jizda(p, c).cas });
     }
     const nej = Math.max(...radky.map((r) => r.usetri), 1);
     const metry = radky.map((r) => metr(
@@ -127,20 +127,19 @@
     return {
       hlavni: `${nadpis}
         <p class="vysledek-cislo cislo">${cas(j.cas)}</p>
-        <p class="vysledek-pod">průměr ${jedn(fmt(j.kmh, 1), 'km/h')} při ${jedn(fmt(p.pwr, 0), 'W')}</p>`,
+        <p class="vysledek-pod">${t('k.prumer', { v: jedn(fmt(j.kmh, 1), 'km/h'), w: jedn(fmt(p.pwr, 0), 'W') })}</p>`,
       zlepseni: `${nadpisZlepseni}
         <ul class="metr-seznam">${metry}</ul>
         ${VYZVA}`,
       kratce: cas(j.cas),
-      shrnuti: `Čas na kole ${cas(j.cas)}, průměr ${fmt(j.kmh, 1)} km/h.`,
+      shrnuti: `${t('k.nadpis')}: ${cas(j.cas)}. ${fmt(j.kmh, 1)} km/h.`,
     };
   }
 
   // ---------- Kontrola polí ----------
   function textChyby(id) {
     const p = POLE[id];
-    const cz = (x) => String(x).replace('.', ',').replace('-', MINUS);
-    return `Zadej číslo od ${cz(p.min)} do ${cz(p.max)}${p.jednotka ? `&nbsp;${p.jednotka}` : ''}.`;
+    return t('pole.chyba', { od: zapis(p.min), po: `${zapis(p.max)}${p.jednotka ? `&nbsp;${p.jednotka}` : ''}` });
   }
 
   function oznacChybu(id) {
@@ -166,7 +165,7 @@
     document.getElementById('vysledek').innerHTML = v.hlavni;
     document.getElementById('zlepseni').innerHTML = v.zlepseni;
     for (const el of obsah.querySelectorAll('.metr-vypln')) el.style.setProperty('--podil', el.dataset.podil);
-    pripnuty.querySelector('.pripnuty-trat').innerHTML = nazevTrate();
+    pripnuty.querySelector('.pripnuty-popis').innerHTML = t('k.cas', { trat: nazevTrate() });
     pripnuty.querySelector('.pripnuty-cas').textContent = v.kratce;
     aktualizujSouhrn();
     posledniShrnuti = v.shrnuti;
@@ -177,7 +176,7 @@
   }
 
   function aktualizujSouhrn() {
-    document.getElementById('souhrn').textContent = `${texty.mb} kg, ${texty.temp} °C, ${texty.alt} m, Crr ${texty.crr}, převody ${texty.eff} %`;
+    document.getElementById('souhrn').textContent = `${texty.mb} kg, ${texty.temp} °C, ${texty.alt} m, Crr ${texty.crr}, ${t('k.prevody', { n: procent(texty.eff) })}`;
   }
 
   // Klávesa Enter: na posledním viditelném poli „hotovo“, jinak „další“. Pole ve sbalených podmínkách se nepočítají.
@@ -199,7 +198,7 @@
 
   // Profil (../profil/app.js) mění stejná pole: { pwr: 280 } se uloží a obrazovka se překreslí
   function nastav(zmeny) {
-    for (const [id, x] of Object.entries(zmeny)) { hodnoty[id] = x; texty[id] = String(x).replace('.', ','); chybne.delete(id); uloz(id); }
+    for (const [id, x] of Object.entries(zmeny)) { hodnoty[id] = x; texty[id] = zapis(x); chybne.delete(id); uloz(id); }
     zavod = zavodPodleKm(hodnoty.dist).id;
     vykresli();
   }
@@ -225,14 +224,14 @@
     prepocitej();
     nastavEnter();
   });
-  // Po opuštění pole se hodnota zapíše česky (0.24 → 0,24). Výsledek se nepřekresluje:
+  // Po opuštění pole se hodnota zapíše podle jazyka (česky 0.24 → 0,24). Výsledek se nepřekresluje:
   // klepnutí na tlačítko ve výsledku hned po psaní by jinak trefilo mizející tlačítko.
   obsah.addEventListener('focusout', (e) => {
     const el = e.target;
     if (!el.matches('.pole-input')) return;
     const id = el.dataset.id;
     if (chybne.has(id)) return;
-    const text = String(hodnoty[id]).replace('.', ',');
+    const text = zapis(hodnoty[id]);
     if (text !== el.value) { texty[id] = text; el.value = text; aktualizujSouhrn(); }
   });
   obsah.addEventListener('keydown', (e) => {

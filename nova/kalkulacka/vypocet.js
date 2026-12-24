@@ -50,7 +50,8 @@
     return { v, kmh: v * 3.6, cas: (p.dist * 1000) / v };
   }
 
-  // ---------- Česká čísla ----------
+  // ---------- Čísla: desetinná čárka, nebo tečka podle jazyka (../jazyk.js) ----------
+  const CARKA = koren.wattifJazyk ? koren.wattifJazyk.carka : ',';
   const MINUS = '−';
   function cislo(text) {
     const s = String(text).trim().replace(/\s+/g, '').replace(',', '.').replace(MINUS, '-');
@@ -58,8 +59,8 @@
   }
   function fmt(x, mist) {
     if (!Number.isFinite(x)) return '–';
-    const s = Math.abs(x).toFixed(mist).replace('.', ',');
-    return (x < 0 && Number(s.replace(',', '.')) !== 0 ? MINUS : '') + s;
+    const s = Math.abs(x).toFixed(mist);
+    return (x < 0 && Number(s) !== 0 ? MINUS : '') + s.replace('.', CARKA);
   }
   /** Čas h:mm:ss (pod hodinu m:ss) jako v aplikaci. */
   function cas(sekundy) {

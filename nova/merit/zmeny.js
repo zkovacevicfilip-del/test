@@ -2,399 +2,371 @@
 globalThis.wattifZmeny = [
  {
   "id": "sedlo-nahoru",
-  "nadpis": "Zvedni sedlo o 15 mm",
-  "hotovo": "Sedlo je výš",
   "kroky": [
    {
     "od": 0,
-    "text": "Nech kolo v trenažéru."
+    "text": "s.1"
    },
    {
     "od": 3,
-    "text": "Nalep pásku na sedlovku těsně nad rám."
+    "text": "s.2"
    },
    {
     "od": 6.5,
-    "text": "Sundej kryt šroubu."
+    "text": "s.3"
    },
    {
     "od": 9.5,
-    "text": "Povol šroub: imbus 5 mm, 2 až 3 otáčky."
+    "text": "s.4"
    },
    {
     "od": 14,
-    "text": "Vytáhni sedlovku o 15 mm."
+    "text": "s.5"
    },
    {
     "od": 17.5,
-    "text": "Značka MAX nesmí být vidět."
+    "text": "s.6"
    },
    {
     "od": 20,
-    "text": "Dotáhni momentovým klíčem na 4 Nm."
+    "text": "s.7"
    },
    {
     "od": 24.5,
-    "text": "Nasaď kryt."
+    "text": "s.8"
    }
   ]
  },
  {
   "id": "sedlo-dolu",
-  "nadpis": "Sniž sedlo o 15 mm",
-  "hotovo": "Sedlo je níž",
   "kroky": [
    {
     "od": 0,
-    "text": "Nech kolo v trenažéru."
+    "text": "s.1"
    },
    {
     "od": 3,
-    "text": "Nalep pásku na sedlovku 15 mm nad rám."
+    "text": "s.9"
    },
    {
     "od": 6.5,
-    "text": "Sundej kryt šroubu."
+    "text": "s.3"
    },
    {
     "od": 9.5,
-    "text": "Povol šroub: imbus 5 mm, 2 až 3 otáčky."
+    "text": "s.4"
    },
    {
     "od": 14,
-    "text": "Zasuň sedlovku, až páska dosedne na rám."
+    "text": "s.10"
    },
    {
     "od": 17.5,
-    "text": "Dotáhni momentovým klíčem na 4 Nm."
+    "text": "s.7"
    },
    {
     "od": 22,
-    "text": "Nasaď kryt."
+    "text": "s.8"
    }
   ]
  },
  {
   "id": "sedlo-dopredu",
-  "nadpis": "Posuň sedlo o 10 mm dopředu",
-  "hotovo": "Sedlo je vpředu",
   "kroky": [
    {
     "od": 0,
-    "text": "Povol dva šrouby zboku, nejvýš o 2 až 3 otáčky."
+    "text": "s.11"
    },
    {
     "od": 5,
-    "text": "Posuň sedlo o 10 mm dopředu."
+    "text": "s.12"
    },
    {
     "od": 8.5,
-    "text": "Ližiny smí být sevřené jen na rovném úseku."
+    "text": "s.13"
    },
    {
     "od": 12,
-    "text": "Dotáhni oba stejně na 5 Nm. Když sedlo nedrží, nejvýš 8 Nm."
+    "text": "s.14"
    },
    {
     "od": 17.5,
-    "text": "Zatlač na špičku a na zadek. Sedlo se nesmí pohnout."
+    "text": "s.15"
    }
   ]
  },
  {
   "id": "operky-nahoru",
-  "nadpis": "Zvedni opěrky o 20 mm",
-  "hotovo": "Opěrky jsou výš",
   "kroky": [
    {
     "od": 0,
-    "text": "Vyšroubuj dva šrouby zespodu: imbus 5 mm."
+    "text": "s.16"
    },
    {
     "od": 5.5,
-    "text": "Zvedni držák z řídítek."
+    "text": "s.17"
    },
    {
     "od": 8.5,
-    "text": "Vlož podložky 20 mm."
+    "text": "s.18"
    },
    {
     "od": 12.5,
-    "text": "Dej zespodu delší šrouby M6×35."
+    "text": "s.19"
    },
    {
     "od": 16,
-    "text": "Dotáhni oba na 6 Nm."
+    "text": "s.20"
    },
    {
     "od": 21.5,
-    "text": "Udělej to samé na druhé straně."
+    "text": "s.21"
    }
   ]
  },
  {
   "id": "operky-dolu",
-  "nadpis": "Sniž opěrky o 20 mm",
-  "hotovo": "Opěrky jsou níž",
   "kroky": [
    {
     "od": 0,
-    "text": "Vyšroubuj dva šrouby zespodu: imbus 5 mm."
+    "text": "s.16"
    },
    {
     "od": 5.5,
-    "text": "Zvedni držák z řídítek."
+    "text": "s.17"
    },
    {
     "od": 8.5,
-    "text": "Vyndej podložky 20 mm."
+    "text": "s.22"
    },
    {
     "od": 12.5,
-    "text": "Dej zespodu kratší šrouby M6×18."
+    "text": "s.23"
    },
    {
     "od": 16,
-    "text": "Dotáhni oba na 6 Nm."
+    "text": "s.20"
    },
    {
     "od": 21.5,
-    "text": "Udělej to samé na druhé straně."
+    "text": "s.21"
    }
   ]
  },
  {
   "id": "operky-dozadu",
-  "nadpis": "Posuň opěrky dozadu",
-  "hotovo": "Opěrky jsou vzadu",
   "kroky": [
    {
     "od": 0,
-    "text": "Odlep polštářky."
+    "text": "s.24"
    },
    {
     "od": 2.5,
-    "text": "Vyšroubuj dva šrouby v každé opěrce."
+    "text": "s.25"
    },
    {
     "od": 8,
-    "text": "Posuň obě opěrky o jednu díru dozadu."
+    "text": "s.26"
    },
    {
     "od": 11.5,
-    "text": "Dotáhni všechny na 4,7 Nm."
+    "text": "s.27"
    },
    {
     "od": 17,
-    "text": "Přilep polštářky."
+    "text": "s.28"
    }
   ]
  },
  {
   "id": "operky-dopredu",
-  "nadpis": "Posuň opěrky dopředu",
-  "hotovo": "Opěrky jsou vpředu",
   "kroky": [
    {
     "od": 0,
-    "text": "Odlep polštářky."
+    "text": "s.24"
    },
    {
     "od": 2.5,
-    "text": "Vyšroubuj dva šrouby v každé opěrce."
+    "text": "s.25"
    },
    {
     "od": 8,
-    "text": "Posuň obě opěrky o jednu díru dopředu."
+    "text": "s.29"
    },
    {
     "od": 11.5,
-    "text": "Dotáhni všechny na 4,7 Nm."
+    "text": "s.27"
    },
    {
     "od": 17,
-    "text": "Přilep polštářky."
+    "text": "s.28"
    }
   ]
  },
  {
   "id": "nastavce-nahoru",
-  "nadpis": "Nakloň nástavce nahoru",
-  "hotovo": "Nástavce míří výš",
   "kroky": [
    {
     "od": 0,
-    "text": "Povol dva šrouby zespodu: imbus 5 mm."
+    "text": "s.30"
    },
    {
     "od": 5.5,
-    "text": "Otoč držák, konec nástavce půjde nahoru."
+    "text": "s.31"
    },
    {
     "od": 9,
-    "text": "Dotáhni oba na 6 Nm."
+    "text": "s.20"
    },
    {
     "od": 14.5,
-    "text": "Udělej to samé na druhé straně."
+    "text": "s.21"
    }
   ]
  },
  {
   "id": "operky-k-sobe",
-  "nadpis": "Dej lokty k sobě",
-  "hotovo": "Lokty jsou u sebe",
   "kroky": [
    {
     "od": 0,
-    "text": "Odlep polštářky."
+    "text": "s.24"
    },
    {
     "od": 2.5,
-    "text": "Vyšroubuj dva šrouby v každé opěrce."
+    "text": "s.25"
    },
    {
     "od": 8,
-    "text": "Posuň obě opěrky o jednu díru ke středu."
+    "text": "s.32"
    },
    {
     "od": 11.5,
-    "text": "Dotáhni všechny na 4,7 Nm."
+    "text": "s.27"
    },
    {
     "od": 17,
-    "text": "Přilep polštářky."
+    "text": "s.28"
    }
   ]
  },
  {
   "id": "spicka-dolu",
-  "nadpis": "Skloň špičku sedla mírně dolů",
-  "hotovo": "Špička je níž",
   "kroky": [
    {
     "od": 0,
-    "text": "Povol dva šrouby zboku, nejvýš o 2 až 3 otáčky."
+    "text": "s.11"
    },
    {
     "od": 5,
-    "text": "Skloň špičku jen mírně dolů."
+    "text": "s.33"
    },
    {
     "od": 9,
-    "text": "Dotáhni oba stejně na 5 Nm. Když sedlo nedrží, nejvýš 8 Nm."
+    "text": "s.14"
    },
    {
     "od": 14.5,
-    "text": "Zatlač na špičku a na zadek. Sedlo se nesmí pohnout."
+    "text": "s.15"
    }
   ]
  },
  {
   "id": "spicka-nahoru",
-  "nadpis": "Srovnej sedlo do roviny",
-  "hotovo": "Sedlo je rovně",
   "kroky": [
    {
     "od": 0,
-    "text": "Povol dva šrouby zboku, nejvýš o 2 až 3 otáčky."
+    "text": "s.11"
    },
    {
     "od": 5,
-    "text": "Zvedni špičku, nejvýš do roviny."
+    "text": "s.34"
    },
    {
     "od": 9,
-    "text": "Dotáhni oba stejně na 5 Nm. Když sedlo nedrží, nejvýš 8 Nm."
+    "text": "s.14"
    },
    {
     "od": 14.5,
-    "text": "Zatlač na špičku a na zadek. Sedlo se nesmí pohnout."
+    "text": "s.15"
    }
   ]
  },
  {
   "id": "sedlo-dozadu",
-  "nadpis": "Posuň sedlo o 10 mm dozadu",
-  "hotovo": "Sedlo je vzadu",
   "kroky": [
    {
     "od": 0,
-    "text": "Povol dva šrouby zboku, nejvýš o 2 až 3 otáčky."
+    "text": "s.11"
    },
    {
     "od": 5,
-    "text": "Posuň sedlo o 10 mm dozadu."
+    "text": "s.35"
    },
    {
     "od": 8.5,
-    "text": "Ližiny smí být sevřené jen na rovném úseku."
+    "text": "s.13"
    },
    {
     "od": 12,
-    "text": "Dotáhni oba stejně na 5 Nm. Když sedlo nedrží, nejvýš 8 Nm."
+    "text": "s.14"
    },
    {
     "od": 17.5,
-    "text": "Zatlač na špičku a na zadek. Sedlo se nesmí pohnout."
+    "text": "s.15"
    }
   ]
  },
  {
   "id": "operky-od-sebe",
-  "nadpis": "Dej lokty od sebe",
-  "hotovo": "Lokty jsou od sebe",
   "kroky": [
    {
     "od": 0,
-    "text": "Odlep polštářky."
+    "text": "s.24"
    },
    {
     "od": 2.5,
-    "text": "Vyšroubuj dva šrouby v každé opěrce."
+    "text": "s.25"
    },
    {
     "od": 8,
-    "text": "Posuň obě opěrky o jednu díru od středu."
+    "text": "s.36"
    },
    {
     "od": 11.5,
-    "text": "Dotáhni všechny na 4,7 Nm."
+    "text": "s.27"
    },
    {
     "od": 17,
-    "text": "Přilep polštářky."
+    "text": "s.28"
    }
   ]
  },
  {
   "id": "kufry-dozadu",
-  "nadpis": "Posuň kufry o 5 mm k patě",
-  "hotovo": "Kufry jsou vzadu",
   "kroky": [
    {
     "od": 0,
-    "text": "Obkresli kufr tužkou."
+    "text": "s.37"
    },
    {
     "od": 3.5,
-    "text": "Povol tři šrouby: imbus 4 mm."
+    "text": "s.38"
    },
    {
     "od": 9.5,
-    "text": "Posuň kufr o 5 mm k patě."
+    "text": "s.39"
    },
    {
     "od": 13,
-    "text": "Značka na boku kufru patří pod kloub palce."
+    "text": "s.40"
    },
    {
     "od": 17,
-    "text": "Dotáhni momentem z návodu k pedálům."
+    "text": "s.41"
    },
    {
     "od": 23,
-    "text": "Udělej to samé na druhé tretře."
+    "text": "s.42"
    }
   ]
  }

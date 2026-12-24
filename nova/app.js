@@ -7,11 +7,13 @@
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
   // Pokyn autora 22. 12. 2026: v aplikaci je jen nezbytný text a další krok je vždy jasný. Vysvětlivky sem nevracet.
+  const { t, procent: sProcenty, datum } = window.wattifJazyk;
+  const mereni = (id, doba, potreba) => ({ nazev: t(`m.${id}`), akce: t(`m.${id}.akce`), doba, potreba: potreba.map((p) => t(`p.${p}`)) });
   const MERENI = {
-    pozice: { nazev: 'Pozice z videa', akuzativ: 'pozici z videa', doba: 'asi 15 min', potreba: ['trenažér', 'stativ na telefon', 'nářadí na kolo'] },
-    plocha: { nazev: 'Čelní plocha', akuzativ: 'čelní plochu', doba: 'asi 15 min', potreba: ['trenažér', 'stativ na telefon', '5 m místa před kolem'] },
-    vykon: { nazev: 'Výkon ve 2 pozicích', akuzativ: 'výkon ve 2 pozicích', doba: 'asi 45 min', potreba: ['chytrý trenažér, nebo trenažér a wattmetr', 'snímač tepu'] },
-    jizda: { nazev: 'CdA z jízdy', akuzativ: 'CdA z jízdy', doba: '4 až 6 kol venku', potreba: ['wattmetr a snímač rychlosti', 'okruh bez brzdění', 'bezvětří'] },
+    pozice: mereni('pozice', t('m.doba', { n: 15 }), ['trenazer', 'stativ', 'naradi']),
+    plocha: mereni('plocha', t('m.doba', { n: 15 }), ['trenazer', 'stativ', 'misto']),
+    vykon: mereni('vykon', t('m.doba', { n: 45 }), ['wattmetr', 'tep']),
+    jizda: mereni('jizda', t('m.dobaKol'), ['rychlost', 'okruh', 'bezvetri']),
   };
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
@@ -42,7 +44,6 @@
     if (zJizdy.length) hotovo.jizda = posledni(zJizdy.map((r) => r.cda.date));
     return { hotovo, dalsi: PORADI.find((k) => !(k in hotovo)) || null };
   }
-  const datum = (d) => (d ? `${+d.slice(8, 10)}. ${+d.slice(5, 7)}.` : '');
 
   // ---------- Postup trasy ----------
   // Trasa má 5 kroků: Start a 4 měření. Start je hotový hned po otevření aplikace,
@@ -54,7 +55,7 @@
     return {
       hotovo,
       procent: procent(hotovo),
-      text: `${procent(hotovo)} %, hotovo ${hotovo} z ${KROKU} kroků trasy`,
+      text: `${sProcenty(procent(hotovo))}, ${t('d.postup', { n: hotovo, m: KROKU })}`,
     };
   }
   // Souvislý pruh s procenty pod úvodem (vybraná podoba A)
@@ -63,7 +64,7 @@
     return `
       <section class="postup" aria-labelledby="postup-nadpis">
         <div class="postup-radek">
-          <h2 class="postup-nadpis" id="postup-nadpis">Hotovo</h2>
+          <h2 class="postup-nadpis" id="postup-nadpis">${t('hotovo')}</h2>
           <p class="postup-cislo" aria-hidden="true"><span class="cislo">${p.procent}</span><span class="jednotka">%</span></p>
         </div>
         <div class="postup-draha" role="progressbar" aria-labelledby="postup-nadpis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.procent}" aria-valuetext="${p.text}">
@@ -79,45 +80,45 @@
   };
   const ikona = (jmeno, trida = '') => `<svg class="ikona ${trida}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IKONY[jmeno]}</svg>`;
   const potrebaSeznam = (k) => `<ul class="potreba">${MERENI[k].potreba.map((x) => `<li>${ikona('fajfka')}<span>${x}</span></li>`).join('')}</ul>`;
-  const hotovoText = (s, k) => `Hotovo${s.hotovo[k] ? ' ' + datum(s.hotovo[k]) : ''}`;
+  const hotovoText = (s, k) => `${t('hotovo')}${s.hotovo[k] ? ' ' + datum(s.hotovo[k]) : ''}`;
 
   // ---------- Trasa ----------
   // Uvnitř seznamu zastávek je „Připrav si“ nadpis 2. úrovně, v kartě vedle trasy (od 900 px) 3. úrovně
-  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">Připrav si</h${uroven}>${potrebaSeznam(k)}${CIL[k] === '#merit' ? '' : `<a class="tlacitko-hlavni" href="${CIL[k]}">Začít</a>`}`;
+  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">${t('d.pripravSi')}</h${uroven}>${potrebaSeznam(k)}${CIL[k] === '#merit' ? '' : `<a class="tlacitko-hlavni" href="${CIL[k]}">${t('d.zacit')}</a>`}`;
   function trasa(s) {
     const zastavky = PORADI.map((k, i) => {
       const stavZ = k in s.hotovo ? 'hotovo' : (k === s.dalsi ? 'ted' : 'ceka');
-      const uzel = stavZ === 'hotovo' ? `${ikona('fajfka')}<span class="vh">hotovo</span>` : `<span>${i + 1}</span>`;
+      const uzel = stavZ === 'hotovo' ? `${ikona('fajfka')}<span class="vh">${t('hotovo')}</span>` : `<span>${i + 1}</span>`;
       const pod = stavZ === 'hotovo' ? hotovoText(s, k) : MERENI[k].doba;
       return `
         <li class="zastavka je-${stavZ}"${stavZ === 'ted' ? ' aria-current="step"' : ''}>
           <span class="uzel">${uzel}</span>
           <div class="zastavka-text">
-            <p class="zastavka-nazev"><a class="zastavka-odkaz" href="${CIL[k]}">${MERENI[k].nazev}</a>${stavZ === 'ted' ? ' <span class="jsi-tady">Jsi tady</span>' : ''}</p>
+            <p class="zastavka-nazev"><a class="zastavka-odkaz" href="${CIL[k]}">${MERENI[k].nazev}</a>${stavZ === 'ted' ? ` <span class="jsi-tady">${t('d.jsiTady')}</span>` : ''}</p>
             <p class="zastavka-pod">${pod}</p>
             ${stavZ === 'ted' ? `<div class="detail-uvnitr">${pripravSi(k, 2)}</div>` : ''}
           </div>
         </li>`;
     }).join('');
     return `
-      <h1 class="nadpis">${s.dalsi ? 'Tvoje trasa' : 'Trasa je hotová'}</h1>
+      <h1 class="nadpis">${t(s.dalsi ? 'd.trasa' : 'd.trasaHotova')}</h1>
       ${ukazatel(s)}
-      <ol class="trasa" aria-label="Zastávky měření">
+      <ol class="trasa" aria-label="${t('d.zastavky')}">
         <li class="zastavka je-hotovo je-start">
-          <span class="uzel">${ikona('fajfka')}<span class="vh">hotovo</span></span>
-          <div class="zastavka-text"><p class="zastavka-nazev">Start</p></div>
+          <span class="uzel">${ikona('fajfka')}<span class="vh">${t('hotovo')}</span></span>
+          <div class="zastavka-text"><p class="zastavka-nazev">${t('d.start')}</p></div>
         </li>
         ${zastavky}
         <li class="zastavka je-cil${s.dalsi ? '' : ' je-hotovo'}">
           <span class="uzel">${ikona(s.dalsi ? 'vlajka' : 'fajfka')}</span>
-          <div class="zastavka-text"><p class="zastavka-nazev">Cíl</p><p class="zastavka-pod">Tvůj čas na trati</p></div>
+          <div class="zastavka-text"><p class="zastavka-nazev">${t('d.cil')}</p><p class="zastavka-pod">${t('d.cilPod')}</p></div>
         </li>
       </ol>
       ${s.dalsi ? `<section class="karta detail-karta" aria-labelledby="b-zastavka">
         <h2 class="karta-nadpis" id="b-zastavka">${MERENI[s.dalsi].nazev}</h2>
         ${pripravSi(s.dalsi, 3)}
       </section>` : ''}
-      ${CIL[s.dalsi] === '#merit' ? '<p class="k-fab">Klepni na <b>Měřit</b>.</p>' : ''}`;
+      ${CIL[s.dalsi] === '#merit' ? `<p class="k-fab">${t('d.klepni', { merit: `<b>${t('merit')}</b>` })}</p>` : ''}`;
   }
 
   // ---------- Řízení ----------
@@ -153,11 +154,11 @@
   // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
   const OBRAZOVKY = {
     domu: { main: obsah, css: document.getElementById('css-domu'), titulek: 'wattCOUNTS' },
-    kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: 'Kalkulačka wattCOUNTS' },
-    vysledky: { main: document.getElementById('obsah-vysledky'), css: document.getElementById('css-vysledky'), titulek: 'Výsledky wattCOUNTS' },
-    merit: { main: document.getElementById('obsah-merit'), css: document.getElementById('css-merit'), titulek: 'Měřit wattCOUNTS' },
-    profil: { main: document.getElementById('obsah-profil'), css: document.getElementById('css-profil'), titulek: 'Profil wattCOUNTS' },
-    vice: { main: document.getElementById('obsah-vice'), css: document.getElementById('css-vice'), titulek: 'Více wattCOUNTS' },
+    kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: `${t('kalkulacka')} wattCOUNTS` },
+    vysledky: { main: document.getElementById('obsah-vysledky'), css: document.getElementById('css-vysledky'), titulek: `${t('vysledky')} wattCOUNTS` },
+    merit: { main: document.getElementById('obsah-merit'), css: document.getElementById('css-merit'), titulek: `${t('merit')} wattCOUNTS` },
+    profil: { main: document.getElementById('obsah-profil'), css: document.getElementById('css-profil'), titulek: `${t('profil')} wattCOUNTS` },
+    vice: { main: document.getElementById('obsah-vice'), css: document.getElementById('css-vice'), titulek: `${t('vice')} wattCOUNTS` },
   };
   let aktualni = null;
   function ukaz(jmeno) {
@@ -179,7 +180,7 @@
     const el = OBRAZOVKY[jmeno].main;
     // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
     if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, cil: CIL, dalsi: stav.dalsi });
-    if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni('Uloženo.'); } });
+    if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni(t('ulozeno')); } });
     if (jmeno === 'profil') window.wattifProfil.zobraz({ mereni: MERENI, dalsi: stav.dalsi, procent: postup(stav).procent, hlaseni: ukazHlaseni, dialog: otevriDialog, zpet: zpetZProfilu });
     if (jmeno === 'vice') window.wattifVice.zobraz({ hlaseni: ukazHlaseni, dialog: otevriDialog });
     window.wattifProfil.krouzek();

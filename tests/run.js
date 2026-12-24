@@ -94,6 +94,7 @@ async function runWidth(browser, base, width) {
   await context.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", e => window.__cspReport(e.violatedDirective + " blokuje " + (e.blockedURI || "kód ve stránce")));
   });
+  await context.addInitScript(() => { try { if (!localStorage.getItem("wattif.jazyk") && !sessionStorage.getItem("bezVolby")) localStorage.setItem("wattif.jazyk", "cs"); } catch (e) {} }); // texty se zkouší česky, ostatní jazyky hlídá tests/jazyky.js
   // žádné spojení mimo místní server (test nesmí záviset na internetu)
   await context.route(u => !u.href.startsWith(base), r => { foreign.push(r.request().url()); return r.abort(); });
   const page = await context.newPage();
@@ -233,7 +234,7 @@ async function runWidth(browser, base, width) {
     });
     ok(T + "anglické Zásady 3.0 a Podmínky 2.1 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
     const kam = async (volba, u) => {
-      await page.evaluate(v => { if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
+      await page.evaluate(v => { sessionStorage.setItem("bezVolby", "1"); if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
       await page.goto(base + "/" + u, { waitUntil: "load" });
       // legal.js přepne jazyk přesměrováním; WebKit hlásí „load“ dřív, než doběhne, proto počkat na stránku v čekaném jazyce
       const m = /[?&]lang=([a-z-]+)/i.exec(u), v = m ? m[1] : volba;
@@ -252,6 +253,7 @@ async function runWidth(browser, base, width) {
     ok(T + "správa vlastních dat na anglické stránce mluví anglicky", md.id === "not created yet" && /^You have not consented/.test(md.stav), JSON.stringify(md));
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "anglické Zásady nepřetékají do strany", box.page <= box.win, box.page + " > " + box.win);
+    await page.evaluate(() => sessionStorage.removeItem("bezVolby"));
     await page.goto(base + "/index.html", { waitUntil: "load" });
     await page.locator("#topnav").waitFor();
   });
@@ -439,7 +441,7 @@ async function runWidth(browser, base, width) {
     const po = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent,
       pod: [...document.querySelectorAll(".zastavka.je-hotovo:not(.je-start) .zastavka-pod")].map(e => e.textContent) }));
     ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 60 %, u pozice datum měření a další je test výkonu",
-      po.n === "60" && /^Výkon ve 2 pozicích/.test(po.ted) && po.pod[0] === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
+      po.n === "60" && /^Výkon ve 2 pozicích/.test(po.ted) && po.pod[0].replace(/\u00a0/g, " ") === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
     ok(T + "nová aplikace: test výkonu zatím otevře současná aplikace jedním tlačítkem Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "/#aero-pow");
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
@@ -563,7 +565,7 @@ async function runWidth(browser, base, width) {
   await step("den měření podle hodin v telefonu, ne světového času", async () => {
     for (const [timezoneId, cas, den] of [["Europe/Prague", "2026-12-23T23:30:00.000Z", "24. 12."], ["America/Los_Angeles", "2026-12-24T02:30:00.000Z", "23. 12."]]) {
       const ctx = await browser.newContext({ viewport: { width, height: 800 }, timezoneId });
-      await ctx.addInitScript(date => { localStorage.setItem("aero.terms", JSON.stringify({ v: "2.1", at: date })); localStorage.setItem("aero.pos.v1", JSON.stringify([{ id: "a", rid: "a", name: "Večerní", date, views: [{ view: "left" }], side: { left: { trunk: { mean: 14 }, hip: { mean: 60 } } } }])); }, cas);
+      await ctx.addInitScript(date => { localStorage.setItem("wattif.jazyk", "cs"); localStorage.setItem("aero.terms", JSON.stringify({ v: "2.1", at: date })); localStorage.setItem("aero.pos.v1", JSON.stringify([{ id: "a", rid: "a", name: "Večerní", date, views: [{ view: "left" }], side: { left: { trunk: { mean: 14 }, hip: { mean: 60 } } } }])); }, cas);
       const p = await ctx.newPage(), text = async (adresa, kde) => { await p.goto("about:blank"); await p.goto(base + adresa, { waitUntil: "load" }); await p.locator(kde).filter({ hasText: /\d+\.\s12\./ }).waitFor(); return (await p.locator(kde).textContent()).replace(/\s+/g, " "); };
       const nova = await text("/nova/#vysledky", "#obsah-vysledky"), stara = await text("/index.html#hist", "#s-hist");
       ok(T + "den měření: " + timezoneId, nova.includes(den) && stara.includes(den), nova.match(/\d+\. \d+\./g) + " | " + stara.match(/\d+\. \d+\./g));
@@ -603,7 +605,7 @@ async function runWidth(browser, base, width) {
     await page.reload({ waitUntil: "load" });
     await page.locator('.profil-tlacitko').click();
     const pf = await page.evaluate(() => ({ cisla: [...document.querySelectorAll("#obsah-profil .dlazdice .cislo")].map(b => b.textContent.replace(/\s+/g, " ")).join("|"), text: document.querySelector("#obsah-profil").textContent, italika: document.querySelectorAll("#obsah-profil i").length }));
-    ok(T + "profil: statistiky ze skutečných měření, ušetřený čas souhlasí s nezávislým výpočtem", pf.cisla === "4|80 %|0,241|" + clock(usetri) + " min" && pf.text.includes("kyčel 64°, rameno 172°") && pf.text.includes("Měří od"), pf.cisla);
+    ok(T + "profil: statistiky ze skutečných měření, ušetřený čas souhlasí s nezávislým výpočtem", pf.cisla === "4|80 %|0,241|" + clock(usetri) + " min" && pf.text.includes("Kyčel 64°, Rameno 172°") && pf.text.includes("Měří od"), pf.cisla);
     ok(T + "profil: název pozice se ukáže jako text, ne jako HTML", pf.italika === 0 && pf.text.includes("<i>užší</i>"));
     await page.goBack();
     await page.evaluate(() => localStorage.removeItem("aero.v1"));
@@ -626,7 +628,7 @@ async function runWidth(browser, base, width) {
   });
 
   await step("nová aplikace: profil", async () => {
-    await page.evaluate(() => { for (const k of ["aero.pos.v1", "aero.v1", "wattif.jmeno", "wattif.rezim", "wattif.jazyk"]) localStorage.removeItem(k); });
+    await page.evaluate(() => { for (const k of ["aero.pos.v1", "aero.v1", "wattif.jmeno", "wattif.rezim"]) localStorage.removeItem(k); });
     await page.goto(base + "/nova/", { waitUntil: "load" });
     await page.reload({ waitUntil: "load" });
     const krouzek = () => page.evaluate(() => document.querySelector(".profil-tlacitko").textContent.trim());
@@ -713,13 +715,14 @@ async function runWidth(browser, base, width) {
     const chybi = [...new Set(["styles.css", "kalkulacka/styles.css", "vysledky/styles.css", "merit/styles.css", "merit/kresby.css", "profil/styles.css", "vice/styles.css", "ucet/styles.css"].flatMap(f => Object.keys(tokeny(css(f)))))]
       .filter(k => !svetle[k] && !/^--(akcent|na-akcentu|data-2|video-pozadi|zavoj-videa|na-videu|displej|telefon-.*|n-.*)$/.test(k));
     ok(T + "více: každá barva obrazovek má hodnotu i pro světlý režim", chybi.length === 0, chybi.join());
-    // jazyk: 52 jazyků, hledání bez diakritiky, volba se uloží a přizná, že aplikace je zatím jen česky
+    // jazyk: hledání bez diakritiky, volba přeloží celou aplikaci hned
     await page.locator("[data-jazyky]").click();
-    const pocet = await page.locator("#jazyky-vse li").count();
     await page.locator("#hledat-jazyk").fill("ang");
     const nalezene = await page.locator("#jazyky-vse li:visible .radek-nazev").allInnerTexts();
-    await page.locator("#jazyky-vse li:visible button").first().click();
-    ok(T + "více: výběr z 52 jazyků s hledáním uloží volbu a řekne, že aplikace je zatím česky", pocet === 52 && nalezene.join() === "English" && await page.evaluate(() => localStorage.getItem("wattif.jazyk")) === "en" && (await page.locator("#obsah-vice").innerText()).includes("zatím jen česky"), pocet + " " + nalezene.join());
+    await Promise.all([page.waitForEvent("load"), page.locator("#jazyky-vse li:visible button").first().click()]);
+    await page.locator("#obsah-vice .nahled").first().waitFor();
+    const en = await page.evaluate(() => ({ lang: document.documentElement.lang, volba: localStorage.getItem("wattif.jazyk"), lista: [...document.querySelectorAll(".lista [data-cil]")].map(a => a.textContent.trim()).join(), h: [...document.querySelectorAll("#obsah-vice h2")].map(h => h.textContent.trim()).join() }));
+    ok(T + "více: výběr jazyka s hledáním hned přeloží celou aplikaci a zůstane ve Více", nalezene.join() === "English" && en.lang === "en" && en.volba === "en" && en.lista === "Home,Results,Measure,Calculator,More" && /Appearance.*Language/.test(en.h) && page.url().endsWith("#vice"), nalezene.join() + " " + JSON.stringify(en));
     await page.locator("[data-podekovani]").click();
     ok(T + "více: Poděkování se otevře", await visible("#podekovani"));
     await page.locator("#podekovani [data-zavrit]").click();

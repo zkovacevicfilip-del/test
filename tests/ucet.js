@@ -53,6 +53,8 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
     });
     const p = await c.newPage();
     p.on("pageerror", e => problemy.push("chyba skriptu: " + e.message));
+    // WebKit v Playwrightu při odchytávání požadavků asi 1 ze 100 přesměrování na registraci nedokončí (stará i nová verze, bez odchytávání 0 ze 160)
+    if (ENGINE === "webkit") { const nacti = p.goto.bind(p); p.goto = (u, o) => nacti(u, o).catch(e => /Timeout/.test(e.message) ? nacti(u, o) : Promise.reject(e)); }
     return { c, p };
   }
   const nadpis = p => p.locator("#obrazovka h1").innerText();
@@ -303,7 +305,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       const calc = JSON.parse((await ulozeno(p, "aero.v1")).l).calc;
       ok(T + "závod, výkon a hmotnost jsou uložené, prázdné kolo a výbava ne", JSON.stringify(calc) === JSON.stringify({ c_dist: "56.5", c_pwr: "245", c_mr: "71.5" }), JSON.stringify(calc));
       await p.goto(base + "/nova/#kalkulacka"); await p.locator("#k-pwr").waitFor();
-      ok(T + "Kalkulačka s nimi počítá", await p.inputValue("#k-pwr") === "245" && await p.inputValue("#k-mr") === "71,5" && await p.inputValue("#k-dist") === "56,5");
+      ok(T + "Kalkulačka s nimi počítá, v angličtině s desetinnou tečkou", await p.inputValue("#k-pwr") === "245" && await p.inputValue("#k-mr") === "71.5" && await p.inputValue("#k-dist") === "56.5");
       // Přihlášení s vyplněnými údaji se už neptá
       await p.goto(base + "/nova/#vice"); await p.locator("[data-odhlasit]").click(); await p.locator("h1.titulek").waitFor();
       await prihlas(p, email, H); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p); ok(T + "při dalším přihlášení se na údaje neptá", true);
@@ -319,7 +321,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
         return { bezPosunu: r.bottom <= innerHeight + 1, sirka: document.documentElement.scrollWidth <= innerWidth, male };
       });
       let v = await vejde(); ok(T + "úvod: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
-      await p.locator("#cip").click(); await p.fill("#hledat-jazyk", "cest"); await p.locator('#jazyky-vse [data-jazyk="cs"]').click();
+      await p.locator("#cip").click(); await p.fill("#hledat-jazyk", "cest"); await Promise.all([p.waitForEvent("load"), p.locator('#jazyky-vse [data-jazyk="cs"]').click()]); await p.locator("h1.titulek").waitFor();
       ok(T + "jazyk jde přepnout na češtinu", await p.evaluate(() => document.documentElement.lang) === "cs" && /Přihlásit/.test(await p.locator(".ucet").innerText()));
       await naEmail(p); v = await vejde(); ok(T + "registrace: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
       ok(T + "právní odkazy vedou na české znění", await p.locator('#obrazovka a[href="/podminky.html"]').count() === 1);

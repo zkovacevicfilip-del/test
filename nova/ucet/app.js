@@ -6,9 +6,9 @@
   const U = window.wattifUcet;
   const P = window.wattifPole;
   const J = window.wattifJazyky;
-  const TX = window.wattifTexty;
+  const { t, kod, zapis, zmen } = window.wattifJazyk;
   const O = window.wattifOvereni;
-  const KLIC_JAZYK = 'wattif.jazyk', KLIC_KOD = 'wattif.ucet.kod';
+  const KLIC_KOD = 'wattif.ucet.kod';
   const KOD_PLATI = 3600e3; // Supabase: Email OTP expiration 1 hodina
   const ROBOT = '0x4AAAAAAGloU-1u2TI1Qd-R'; // Turnstile Site Key, veřejný
   // Podmínky a Zásady v jazyce zvoleném v rohu: čeština česky, jiný jazyk anglicky
@@ -51,11 +51,8 @@
     email: '',
     heslo: '', // jen v paměti: po ověření kódu se nastaví znovu
     souhlas: false,
-    jazyk: (J.najdi(nacti(KLIC_JAZYK)) || J.najdi(TX.VYCHOZI)).kod,
   };
-  const ui = () => (TX[stav.jazyk] ? stav.jazyk : TX.VYCHOZI);
-  const t = (klic, ...a) => { const v = TX[ui()][klic]; return typeof v === 'function' ? v(...a) : v; };
-  const pravni = (co) => PRAVNI[stav.jazyk === 'cs' ? 'cs' : 'en'][co];
+  const pravni = (co) => PRAVNI[kod === 'cs' ? 'cs' : 'en'][co];
 
   const uvod = document.getElementById('uvod');
   const obrazovka = document.getElementById('obrazovka');
@@ -90,7 +87,7 @@
   function poleHeslo(nove, enter) {
     const popis = nove ? 'heslo-pravidla heslo-chyba' : 'heslo-chyba';
     const pravidla = nove ? `<p class="vh" id="heslo-pravidla-nadpis">${t('pravidlaNadpis')}</p>
-      <ul class="pravidla" id="heslo-pravidla" aria-labelledby="heslo-pravidla-nadpis">${O.PRAVIDLA.map((p) => `<li data-pravidlo="${p.id}" data-splneno="false">${ik(IK.kruh, 'ikona ne')}${ik(IK.fajfka, 'ikona ok')}<span>${t('pravidla')[p.id]}<span class="vh" data-stav>, ${t('nesplneno')}</span></span></li>`).join('')}</ul>` : '';
+      <ul class="pravidla" id="heslo-pravidla" aria-labelledby="heslo-pravidla-nadpis">${O.PRAVIDLA.map((p) => `<li data-pravidlo="${p.id}" data-splneno="false">${ik(IK.kruh, 'ikona ne')}${ik(IK.fajfka, 'ikona ok')}<span>${t(`pravidla.${p.id}`)}<span class="vh" data-stav></span></span></li>`).join('')}</ul>` : '';
     return `<div class="pole">
       <label for="heslo">${nove ? t('hesloNove') : t('heslo')}</label>
       <div class="heslo-obal">
@@ -102,9 +99,9 @@
   // Skryté pole s e-mailem: správce hesel podle něj uloží heslo ke správnému účtu
   const emailProSpravce = () => `<input type="text" hidden readonly name="username" autocomplete="username" value="${esc(stav.email)}">`;
   const souhlas = () => `<div class="pole">
-      <div class="souhlas"><label class="souhlas-popisek"><input type="checkbox" id="souhlas" name="souhlas"${stav.souhlas ? ' checked' : ''} aria-describedby="souhlas-chyba"><span class="souhlas-text">${t('souhlas', odkaz(pravni('podminky'), t('podminky')))}</span></label></div>
+      <div class="souhlas"><label class="souhlas-popisek"><input type="checkbox" id="souhlas" name="souhlas"${stav.souhlas ? ' checked' : ''} aria-describedby="souhlas-chyba"><span class="souhlas-text">${t('souhlas', { podminky: odkaz(pravni('podminky'), t('podminky')) })}</span></label></div>
       <p class="chyba" id="souhlas-chyba"></p>
-      <p class="zasady">${t('zasadyVeta', odkaz(pravni('zasady'), t('zasady')))}</p></div>`;
+      <p class="zasady">${t('zasadyVeta', { zasady: odkaz(pravni('zasady'), t('zasady')) })}</p></div>`;
   const mistoRobota = '<div class="robot"></div>';
   const tlacitko = (text) => `<button type="submit" class="tlacitko">${text}</button>`;
   const prepnoutNa = (tok) => (tok === 'prihlaseni'
@@ -124,17 +121,17 @@
   }
 
   // ---------- Údaje pro výpočet: závod, výkon, hmotnost ----------
-  const cislem = (x) => (Number.isNaN(x) ? '' : String(x).replace('.', ui() === 'cs' ? ',' : '.'));
+  const cislem = (x) => (Number.isNaN(x) ? '' : zapis(x));
   function poleCislo(id, { pod = '', enter = 'done' } = {}) {
     const p = P.POLE[id];
-    return `<div class="pole"><label for="${id}">${t('pole')[id]}</label>
+    return `<div class="pole"><label for="${id}">${p.popis}</label>
       <div class="vstup-obal"><input class="vstup" id="${id}" name="${id}" type="text" inputmode="${p.mod || 'decimal'}" autocomplete="off" enterkeyhint="${enter}" value="${cislem(P.zadane(id))}" aria-describedby="${pod ? `${id}-pod ` : ''}${id}-chyba"><span class="jednotka">${p.jednotka}</span></div>
       ${pod ? `<p class="pole-pod" id="${id}-pod">${pod}</p>` : ''}<p class="chyba" id="${id}-chyba"></p></div>`;
   }
   function poleZavod() {
     const km = P.zadane('dist'), vybrany = Number.isNaN(km) ? null : P.zavodPodleKm(km).id;
     return `<fieldset class="zavody" id="zavod" aria-describedby="zavod-chyba"><legend class="vh">${t('zavodNadpis')}</legend>
-        ${P.ZAVODY.map((z) => `<label class="zavod"><input type="radio" name="zavod" value="${z.id}"${vybrany === z.id ? ' checked' : ''}><span>${t('zavody')[z.id]}</span>${z.km ? `<span class="zavod-km">${z.km} km</span>` : ''}</label>`).join('')}</fieldset>
+        ${P.ZAVODY.map((z) => `<label class="zavod"><input type="radio" name="zavod" value="${z.id}"${vybrany === z.id ? ' checked' : ''}><span>${z.nazev}</span>${z.km ? `<span class="zavod-km">${z.km} km</span>` : ''}</label>`).join('')}</fieldset>
       <p class="chyba" id="zavod-chyba"></p>
       <div id="vlastni-trat"${vybrany === 'vlastni' ? '' : ' hidden'}>${poleCislo('dist')}</div>`;
   }
@@ -143,7 +140,7 @@
     const nove = {};
     for (const id of ids) {
       const text = hodnota(id), x = P.zkontroluj(id, text), prazdne = id === 'mb' && !text.trim();
-      ukazChybu(id, prazdne || Number.isFinite(x) ? '' : t('poleChyba', cislem(P.POLE[id].min), cislem(P.POLE[id].max), P.POLE[id].jednotka));
+      ukazChybu(id, prazdne || Number.isFinite(x) ? '' : t('pole.chyba', { od: cislem(P.POLE[id].min), po: `${cislem(P.POLE[id].max)}\u00a0${P.POLE[id].jednotka}` }));
       if (!prazdne) nove[id] = x;
     }
     if (Object.values(nove).some(Number.isNaN)) return false;
@@ -170,15 +167,15 @@
     if (krok === 'vykon') return { nadpis: t('vykonNadpis'), pod: t('vykonPod'), telo: form(`${poleCislo('pwr')}${tlacitko(t('pokracovat'))}${preskocit}`) };
     if (krok === 'vaha') return { nadpis: t('vahaNadpis'), pod: t('vahaPod'), telo: form(`${poleCislo('mr', { enter: 'next' })}${poleCislo('mb', { pod: t('mbPod') })}${tlacitko(t('hotovo'))}${preskocit}`) };
     if (krok === 'email' && tok === 'registrace') {
-      return { nadpis: t('regNadpis'), pod: GOOGLE ? t('regPodB') : '', telo: form(`${google()}${poleEmail('next')}${souhlas()}${tlacitko(t('pokracovat'))}`) + prepnoutNa('prihlaseni') };
+      return { nadpis: t('regNadpis'), pod: GOOGLE ? t('pres') : '', telo: form(`${google()}${poleEmail('next')}${souhlas()}${tlacitko(t('pokracovat'))}`) + prepnoutNa('prihlaseni') };
     }
-    if (krok === 'email') return { nadpis: t('priNadpis'), pod: GOOGLE ? t('priPodB') : '', telo: form(`${google()}${poleEmail('go')}${tlacitko(t('pokracovat'))}`) + prepnoutNa('registrace') };
-    if (krok === 'heslo' && tok === 'registrace') return { nadpis: t('hesloNove'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${mistoRobota}${tlacitko(t('vytvorit'))}`) };
-    if (krok === 'heslo') return { nadpis: t('priHesloNadpis'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(false, 'go')}<button type="button" class="textove" data-akce="zapomenute">${t('zapomenute')}</button>${mistoRobota}${tlacitko(t('prihlasit'))}`) };
+    if (krok === 'email') return { nadpis: t('priNadpis'), pod: GOOGLE ? t('pres') : '', telo: form(`${google()}${poleEmail('go')}${tlacitko(t('pokracovat'))}`) + prepnoutNa('registrace') };
+    if (krok === 'heslo' && tok === 'registrace') return { nadpis: t('hesloNove'), pod: t('hesloPro', { e: esc(stav.email) }), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${mistoRobota}${tlacitko(t('vytvorit'))}`) };
+    if (krok === 'heslo') return { nadpis: t('priHesloNadpis'), pod: t('hesloPro', { e: esc(stav.email) }), telo: form(`${emailProSpravce()}${poleHeslo(false, 'go')}<button type="button" class="textove" data-akce="zapomenute">${t('zapomenute')}</button>${mistoRobota}${tlacitko(t('prihlasitSe'))}`) };
     if (krok === 'kod') {
       return {
         nadpis: t('kodNadpis'),
-        pod: tok === 'obnova' ? t('zapomenuteHlaseni', tucne) : t('kodPod', tucne),
+        pod: t(tok === 'obnova' ? 'zapomenuteHlaseni' : 'kodPod', { e: tucne }),
         // Kdo už účet má, žádný kód nedostane (Supabase to neprozradí): proto je tu i přihlášení
         telo: form(`<div class="pole"><label for="kod">${t('kodPole')}</label>
             <input class="vstup kod-pole" id="kod" name="kod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="${O.KOD_DELKA}" enterkeyhint="done" aria-describedby="kod-chyba">
@@ -188,7 +185,7 @@
           <button type="button" class="textove" data-akce="jiny-email">${t('jinyEmail')}</button>`) + (tok === 'registrace' ? prepnoutNa('prihlaseni') : ''),
       };
     }
-    if (krok === 'noveHeslo') return { nadpis: t('hesloNove'), pod: t('hesloPro', esc(stav.email)), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${tlacitko(t('hesloUlozit'))}`) };
+    if (krok === 'noveHeslo') return { nadpis: t('hesloNove'), pod: t('hesloPro', { e: esc(stav.email) }), telo: form(`${emailProSpravce()}${poleHeslo(true, 'done')}${tlacitko(t('hesloUlozit'))}`) };
     if (krok === 'souhlas') return { nadpis: t('podminky'), pod: '', telo: form(`${souhlas()}${tlacitko(t('pokracovat'))}`) };
     return {
       nadpis: t('zustatNadpis'), pod: t('zustatPod'),
@@ -209,10 +206,9 @@
     if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
     const i = kroky().indexOf(krok), z = kroky().length;
     const zpetTlacitko = krok === 'zustat' || krok === 'zavod' ? '<span class="zpet" aria-hidden="true"></span>' : `<button type="button" class="zpet" data-akce="zpet" aria-label="${t('zpet')}">${ik(IK.zpet)}</button>`;
-    const hlava = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${z}" value="${i + 1}" aria-label="${t('krok', i + 1, z)}"></progress></div>`;
+    const hlava = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${z}" value="${i + 1}" aria-label="${t('krok', { n: i + 1, m: z })}"></progress></div>`;
     if (JAK.includes(krok)) {
-      const [nadpis, pod] = t('jak')[krok];
-      obrazovka.innerHTML = `${hlava}<div class="jak">${telefonSVideem(krok)}<div class="uvod-spodek"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${nadpis}</h1><p class="o-pod">${pod}</p>
+      obrazovka.innerHTML = `${hlava}<div class="jak">${telefonSVideem(krok)}<div class="uvod-spodek"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${t(`jak.${krok}`)}</h1><p class="o-pod">${t(`jak.${krok}.pod`)}</p>
           <button type="button" class="tlacitko" data-akce="dalsi">${t('pokracovat')}</button></div></div>`;
       pustVideo(obrazovka);
     } else {
@@ -224,15 +220,13 @@
     if (krok === 'kod') spustOdpocet();
   }
 
-  // Texty úvodu, jazyk stránky a čip jazyka v rohu
-  function prelozUvod() {
-    html.lang = ui();
-    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  // Video na úvodu a čip jazyka v rohu
+  function ukazUvod() {
     document.getElementById('ukazka-mereni').innerHTML = telefonSVideem('uvod');
-    const j = J.najdi(stav.jazyk);
+    const j = J.najdi(kod);
     document.getElementById('cip-kod').textContent = j.kod.split('-')[0].toUpperCase();
     // Čtečka přečte „Language: EN (English)“: viditelný kód je součástí názvu (WCAG 2.5.3)
-    document.getElementById('cip-pred').textContent = `${t('jazykSlovo')}: `;
+    document.getElementById('cip-pred').textContent = `${t('jazyk')}: `;
     document.getElementById('cip-po').textContent = ` (${j.nazev})`;
   }
 
@@ -295,7 +289,7 @@
       if (!li) continue;
       const ok = p.splneno(h);
       li.dataset.splneno = String(ok);
-      li.querySelector('[data-stav]').textContent = `, ${ok ? t('splneno') : t('nesplneno')}`;
+      li.querySelector('[data-stav]').textContent = ok ? `, ${t('splneno')}` : '';
     }
   }
 
@@ -318,7 +312,7 @@
     return new Promise((hotovo, chyba) => {
       const nejde = () => { chyba({ kod: 'captcha_failed' }); return true; };
       id = window.turnstile.render(kde, {
-        sitekey: ROBOT, appearance: 'interaction-only', theme: html.dataset.rezim === 'svetly' ? 'light' : 'dark', language: ui(),
+        sitekey: ROBOT, appearance: 'interaction-only', theme: html.dataset.rezim === 'svetly' ? 'light' : 'dark', language: kod.split('-')[0],
         callback: hotovo, 'error-callback': nejde, 'timeout-callback': nejde, 'unsupported-callback': nejde,
       });
       setTimeout(nejde, 90000); // kdyby neodpovědělo vůbec, tlačítka se zase zapnou
@@ -326,14 +320,14 @@
   }
 
   // ---------- Odesílání ----------
-  const CHYBY = { spojeni: 'spojeni', captcha_failed: 'robot', invalid_credentials: 'prihlaseni', otp_expired: 'kod', google: 'google' };
+  const CHYBY = { captcha_failed: 'robot', invalid_credentials: 'prihlaseni', otp_expired: 'kod', google: 'google' };
   function textChyby(e) {
     if (e.kod === 'weak_password') return t('hesloChyba');
     if (e.kod === 'email_address_invalid') return t('emailChyba');
-    if (e.status === 429) return t('chyba').moc;
+    if (e.status === 429) return t('chyba.moc');
     // Hlídač účtů (databaze/ucty.sql) odmítne druhý účet pro stejnou schránku
-    if (e.status === 403 && stav.tok === 'registrace' && stav.krok === 'heslo') return t('chyba').emailNelze;
-    return t('chyba')[CHYBY[e.kod] || 'jina'];
+    if (e.status === 403 && stav.tok === 'registrace' && stav.krok === 'heslo') return t('chyba.emailNelze');
+    return e.kod === 'spojeni' ? t('spojeni') : t(`chyba.${CHYBY[e.kod] || 'jina'}`);
   }
   // Jedna práce najednou: tlačítka se vypnou, chyba se ukáže u pole kroku
   let pracuje = false;
@@ -418,7 +412,7 @@
     if (!b) return 0;
     const k = poslanyKod(), zbyva = k ? Math.max(0, Math.ceil(O.ODPOCET_S - (Date.now() - k.kdy) / 1000)) : 0;
     b.disabled = zbyva > 0 || pracuje;
-    b.textContent = zbyva > 0 ? t('kodZaChvili', zbyva) : t('kodZnovu');
+    b.textContent = zbyva > 0 ? t('kodZaChvili', { s: zbyva }) : t('kodZnovu');
     return zbyva;
   }
   function spustOdpocet() {
@@ -428,36 +422,26 @@
   }
 
   // ---------- Výběr jazyka ----------
-  const jmenoV = (kod, jazyk) => {
-    if (jazyk === 'cs') return J.najdi(kod).cesky;
-    try { return new Intl.DisplayNames([jazyk], { type: 'language' }).of(kod) || ''; } catch (e) { return ''; }
-  };
-  const sedi = (j, dotaz) => {
-    if (J.sedi(j, dotaz)) return true;
-    const q = J.bezDiakritiky(dotaz);
-    return J.bezDiakritiky(jmenoV(j.kod, 'en')).split(/[\s()]+/).some((w) => w && w.startsWith(q));
-  };
   const telefon = () => (navigator.languages || [navigator.language]).map((z) => J.najdi(z)).filter(Boolean).map((j) => j.kod);
   function polozkaJazyka(j) {
-    const vybrany = j.kod === stav.jazyk;
+    const vybrany = j.kod === kod;
     return `<li data-kod="${j.kod}"><button type="button" class="radek" data-jazyk="${j.kod}"${vybrany ? ' aria-current="true"' : ''}>
-        <span class="radek-text"><span class="radek-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span><span class="radek-pod">${esc(jmenoV(j.kod, ui()))}</span></span>
-        ${vybrany ? `<span class="vybrany">${ik(IK.fajfka)}<span class="vh">, ${t('vybrany')}</span></span>` : ''}</button></li>`;
+        <span class="radek-text"><span class="radek-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span><span class="radek-pod">${esc(J.jmenoV(j.kod, kod))}</span></span>
+        ${vybrany ? `<span class="vybrany">${ik(IK.fajfka)}<span class="vh">, ${t('j.vybrany')}</span></span>` : ''}</button></li>`;
   }
   function otevriJazyky() {
-    const navrzene = [...new Set([stav.jazyk, ...telefon(), 'en', 'cs'])].map(J.najdi);
+    const navrzene = [...new Set([kod, ...telefon(), 'en'])].map(J.najdi);
     jazykyDialog.innerHTML = `<div class="s-hlava"><button type="button" class="s-zpet" data-akce="zavrit-jazyky">${ik(IK.zpet)}${t('zpet')}</button></div>
       <div class="svitek"><div class="s-obal">
-        <h2 class="s-nadpis" id="jazyky-nadpis">${t('jazykNadpis')}</h2>
+        <h2 class="s-nadpis" id="jazyky-nadpis">${t('jazyk')}</h2>
         <div class="hledani" role="search">${ik(IK.hledat)}
-          <label class="vh" for="hledat-jazyk">${t('jazykHledatPopis')}</label>
-          <input type="search" id="hledat-jazyk" class="hledani-pole" placeholder="${t('jazykHledat')}" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <label class="vh" for="hledat-jazyk">${t('j.hledat')}</label>
+          <input type="search" id="hledat-jazyk" class="hledani-pole" placeholder="${t('j.hledat')}" autocomplete="off" spellcheck="false" enterkeyhint="search">
         </div>
         <p class="vh" id="jazyky-pocet" role="status" aria-live="polite"></p>
-        <section class="sekce" id="jazyky-navrzene" aria-labelledby="jazyky-navrzene-nadpis"><h3 class="sekce-nadpis" id="jazyky-navrzene-nadpis">${t('navrzene')}</h3>
-          <p class="sekce-pod">${t('navrzenePod')}</p>
+        <section class="sekce" id="jazyky-navrzene" aria-labelledby="jazyky-navrzene-nadpis"><h3 class="sekce-nadpis" id="jazyky-navrzene-nadpis">${t('j.navrzene')}</h3>
           <ul class="radky">${navrzene.map(polozkaJazyka).join('')}</ul></section>
-        <section class="sekce" id="jazyky-vse-sekce" aria-labelledby="jazyky-vse-nadpis"><h3 class="sekce-nadpis" id="jazyky-vse-nadpis"><span id="jazyky-vse-text">${t('vsechny')}</span> <span class="pocet" id="jazyky-vse-pocet">${J.JAZYKY.length}</span></h3>
+        <section class="sekce" id="jazyky-vse-sekce" aria-labelledby="jazyky-vse-nadpis"><h3 class="sekce-nadpis" id="jazyky-vse-nadpis"><span id="jazyky-vse-text">${t('j.vsechny')}</span> <span class="pocet" id="jazyky-vse-pocet">${J.JAZYKY.length}</span></h3>
           <ul class="radky" id="jazyky-vse">${J.serazene().map(polozkaJazyka).join('')}</ul></section>
         <p class="jazyky-nic" id="jazyky-nic" hidden></p>
       </div></div>`;
@@ -470,31 +454,23 @@
     jazykyDialog.querySelector('#jazyky-navrzene').hidden = !!q;
     let n = 0;
     for (const li of jazykyDialog.querySelectorAll('#jazyky-vse > li')) {
-      li.hidden = !sedi(J.najdi(li.dataset.kod), q);
+      li.hidden = !J.sedi(J.najdi(li.dataset.kod), q);
       if (!li.hidden) n += 1;
     }
-    jazykyDialog.querySelector('#jazyky-vse-text').textContent = q ? t('nalezene') : t('vsechny');
+    jazykyDialog.querySelector('#jazyky-vse-text').textContent = t(q ? 'j.nalezene' : 'j.vsechny');
     jazykyDialog.querySelector('#jazyky-vse-pocet').textContent = n;
     jazykyDialog.querySelector('#jazyky-vse-sekce').hidden = n === 0;
     const nic = jazykyDialog.querySelector('#jazyky-nic');
     nic.hidden = n > 0;
-    nic.textContent = n ? '' : t('nic', q);
-    jazykyDialog.querySelector('#jazyky-pocet').textContent = q ? (n ? t('pocetJazyku', n) : nic.textContent) : '';
-  }
-  function zmenJazyk(kod) {
-    stav.jazyk = kod;
-    uloz(KLIC_JAZYK, kod);
-    prelozUvod();
-    pustVideo(uvod);
-    jazykyDialog.close(); // fokus se vrátí na čip jazyka
-    if (!TX[kod]) ukazHlaseni(t('jazykJiny', J.najdi(kod).nazev));
+    nic.textContent = n ? '' : t('j.nic');
+    jazykyDialog.querySelector('#jazyky-pocet').textContent = q ? (n ? `${t('j.nalezene')}: ${n}` : nic.textContent) : '';
   }
 
   // ---------- Události ----------
   document.addEventListener('click', (e) => {
     const cil = e.target.closest('button');
     if (!cil) return;
-    if (cil.dataset.jazyk) { zmenJazyk(cil.dataset.jazyk); return; }
+    if (cil.dataset.jazyk) { zmen(cil.dataset.jazyk); return; }
     const akce = cil.dataset.akce;
     if (akce === 'zacit' || akce === 'prihlasit' || akce === 'na-registraci') {
       nactiRobota().catch(() => {}); // předem, ať se na ověření nečeká
@@ -510,7 +486,7 @@
         await (stav.tok === 'obnova' ? U.zapomenute : U.kodZnovu)(stav.email, await robot());
         zapamatujKod();
         spustOdpocet();
-        ukazHlaseni(t('kodOdeslan', stav.email));
+        ukazHlaseni(t('kodOdeslan', { e: stav.email }));
       });
     } else if (akce === 'zapomenute') pracuj(() => posliKod('obnova', U.zapomenute));
     else if (akce === 'zustat-ano' || akce === 'zustat-ne') {
@@ -568,7 +544,7 @@
   // ---------- Start ----------
   async function start() {
     if (!U.zapnuto || U.prihlaseny()) { dovnitr(); return; }
-    prelozUvod();
+    ukazUvod();
     const dotaz = new URLSearchParams(location.search);
     if (dotaz.has('code') || dotaz.has('error')) { // návrat z Googlu
       history.replaceState(null, '', location.pathname);
@@ -581,7 +557,7 @@
       } catch (e) {
         jdi('prihlaseni');
         const proc = dotaz.get('error_description') || ''; // věty hlídače účtů (databaze/ucty.sql)
-        ukazHlaseni(/^This email/.test(proc) ? t('chyba').emailNelze : /^Too many/.test(proc) ? t('chyba').moc : textChyby(e.kod === 'spojeni' ? e : { kod: 'google' }));
+        ukazHlaseni(/^This email/.test(proc) ? t('chyba.emailNelze') : /^Too many/.test(proc) ? t('chyba.moc') : textChyby(e.kod === 'spojeni' ? e : { kod: 'google' }));
       }
       return;
     }

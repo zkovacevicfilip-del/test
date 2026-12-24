@@ -8,18 +8,16 @@
 {
   const V = window.wattifVypocet;
   const K = window.wattifKalkulacka;
-  const { fmt, cas, MINUS } = V;
+  const { t, kod, zapis, datum } = window.wattifJazyk;
+  const { fmt, cas } = V;
   const NB = '&nbsp;';
-  const NEZADANO = 'Nezadáno';
+  const NEZADANO = t('f.nezadano');
   const KLIC_JMENO = 'wattif.jmeno', DELKA_JMENA = 30;
   const ADRESA = 'https://wattcounts.app';
 
   const cti = (klic) => { try { return localStorage.getItem(klic); } catch (e) { return null; } };
   const ctiJson = (klic) => { try { return JSON.parse(cti(klic)); } catch (e) { return null; } };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const cz = (x) => String(x).replace('.', ',').replace('-', MINUS);
-  const datum = (iso, rok) => { const [y, m, d] = iso.split('-'); return `${+d}.${NB}${+m}.${rok ? NB + y : ''}`; };
-  const dnu = (n) => (n === 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní');
 
   const ik = (cesta) => `<svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${cesta}</svg>`;
   const IK = {
@@ -46,7 +44,7 @@
     const ma = (id) => Number.isFinite(Z[id]);
     return { jmeno: cti(KLIC_JMENO) || '', Z, ma };
   }
-  const inicialaNeboPostava = (J) => (J.jmeno ? esc([...J.jmeno][0].toLocaleUpperCase('cs')) : ik(IK.osoba));
+  const inicialaNeboPostava = (J) => (J.jmeno ? esc([...J.jmeno][0].toLocaleUpperCase(kod)) : ik(IK.osoba));
   const avatar = (J, trida) => `<span class="avatar ${trida}${J.jmeno ? '' : ' avatar-prazdny'}" aria-hidden="true">${inicialaNeboPostava(J)}</span>`;
 
   // Kroužek v záhlaví: iniciála, bez jména postava
@@ -61,7 +59,7 @@
   const obsah = document.getElementById('obsah-profil');
   let E = null; // údaje z ../app.js (mereni, dalsi, procent, hlaseni, dialog, zpet)
 
-  const nazevZavodu = (z, km) => (z.km ? z.nazev : `trati ${cz(km)}${NB}km`);
+  const nazevZavodu = (z, km) => (z.km ? z.nazev : `${zapis(km)}${NB}km`);
 
   function stranka() {
     const J = jezdec(), { Z, ma } = J;
@@ -70,7 +68,7 @@
     const od = D.dny.length ? D.dny[D.dny.length - 1].datum : null; // deník je od nejnovějšího dne
     const srovnani = ['dist', 'pwr', 'mr', 'mb'].every(ma) && D.nejlepsi !== D.vychozi ? D.srovnej(D.vychozi, D.nejlepsi) : null;
     const m = D.mobilita;
-    const uhly = m && [m.kycelMax != null && `kyčel ${fmt(m.kycelMax, 0)}°`, m.ramenoMax != null && `rameno ${fmt(m.ramenoMax, 0)}°`].filter(Boolean).join(', ');
+    const uhly = m && [m.kycelMax != null && `${t('u.kycel')} ${fmt(m.kycelMax, 0)}°`, m.ramenoMax != null && `${t('u.rameno')} ${fmt(m.ramenoMax, 0)}°`].filter(Boolean).join(', ');
 
     // Údaje pro výpočty jezdec upraví (data-upravit), změřené otevřou Výsledky (data-cil)
     const radek = ({ ikona, nazev, hodnota, pod = '', akce }) => `<li><button type="button" class="radek" ${akce}>
@@ -78,42 +76,42 @@
       <span class="radek-text"><span class="radek-nazev">${nazev}</span><span class="radek-hodnota">${hodnota}</span>${pod ? `<span class="radek-pod">${pod}</span>` : ''}</span>
       ${ik(IK.dal)}</button></li>`;
     const vysledky = 'data-cil="vysledky"';
-    const hmotnost = [ma('mr') && `${cz(Z.mr)}${NB}kg`, ma('mb') && `kolo ${cz(Z.mb)}${NB}kg`].filter(Boolean).join(', ');
+    const hmotnost = [ma('mr') && `${zapis(Z.mr)}${NB}kg`, ma('mb') && t('f.kolo', { n: `${zapis(Z.mb)}${NB}kg` })].filter(Boolean).join(', ');
 
     const dlazdice = [
-      { ikona: IK.kalendar, hodnota: D.dny.length, popis: `${dnu(D.dny.length)} měření` },
-      { ikona: IK.trasa, hodnota: E.procent, jednotka: '%', popis: 'trasy za sebou' },
-      { ikona: IK.pozice, hodnota: D.nejlepsi && fmt(D.nejlepsi.jizda.prumer, 3), popis: `nejlepší CdA v${NB}m²` },
-      { ikona: IK.hodiny, hodnota: srovnani && cas(Math.abs(srovnani.rozdilCasu)), jednotka: 'min', popis: `ušetřeno na ${zavod ? nazevZavodu(zavod, Z.dist) : 'závodě'}` },
-    ].map((c) => `<li>${ik(c.ikona)}${c.hodnota == null ? '<b class="cislo je-prazdne">zatím ne</b>'
+      { ikona: IK.kalendar, hodnota: D.dny.length, popis: t('f.dny') },
+      { ikona: IK.trasa, hodnota: E.procent, jednotka: '%', popis: t('f.trasy') },
+      { ikona: IK.pozice, hodnota: D.nejlepsi && fmt(D.nejlepsi.jizda.prumer, 3), popis: t('f.nejlepsiCda') },
+      { ikona: IK.hodiny, hodnota: srovnani && cas(Math.abs(srovnani.rozdilCasu)), jednotka: 'min', popis: t('f.usetreno', { zavod: zavod ? nazevZavodu(zavod, Z.dist) : K.nazevTrate() }) },
+    ].map((c) => `<li>${ik(c.ikona)}${c.hodnota == null ? '<b class="cislo je-prazdne">' + t('zatimNe') + '</b>'
       : `<b class="cislo">${c.hodnota}${c.jednotka ? `<small class="jednotka">${NB}${c.jednotka}</small>` : ''}</b>`} <span>${c.popis}</span></li>`).join('');
 
     return `<div class="b-pas"><div class="b-obal">
-        <button type="button" class="zpet" data-zpet>${ik(IK.zpet)}<span>Zpět</span></button>
+        <button type="button" class="zpet" data-zpet>${ik(IK.zpet)}<span>${t('zpet')}</span></button>
         <div class="b-avatar">${avatar(J, 'avatar-obri')}</div>
       </div></div>
       <div class="b-obal">
-        <div class="b-kdo"><h1 class="jmeno">${J.jmeno ? esc(J.jmeno) : 'Tvůj profil'}</h1>
-          ${od ? `<p class="od">Měří od ${datum(od, true)}</p>` : ''}
-          <button type="button" class="odkaz" data-upravit="jmeno">${ik(IK.tuzka)}<span>${J.jmeno ? 'Upravit jméno' : 'Přidat jméno'}</span></button></div>
-        <section aria-labelledby="b-statistiky"><h2 class="sekce-nadpis" id="b-statistiky">Statistiky</h2>
+        <div class="b-kdo"><h1 class="jmeno">${J.jmeno ? esc(J.jmeno) : t('f.tvuj')}</h1>
+          ${od ? `<p class="od">${t('f.meriOd', { datum: datum(od, true) })}</p>` : ''}
+          <button type="button" class="odkaz" data-upravit="jmeno">${ik(IK.tuzka)}<span>${t(J.jmeno ? 'f.upravitJmeno' : 'f.pridatJmeno')}</span></button></div>
+        <section aria-labelledby="b-statistiky"><h2 class="sekce-nadpis" id="b-statistiky">${t('f.statistiky')}</h2>
           <ul class="dlazdice">${dlazdice}</ul></section>
-        <section aria-labelledby="b-udaje"><h2 class="sekce-nadpis" id="b-udaje">Údaje pro výpočty</h2>
+        <section aria-labelledby="b-udaje"><h2 class="sekce-nadpis" id="b-udaje">${t('f.udaje')}</h2>
           <ul class="radky radky-karta">
-            ${radek({ ikona: IK.zavod, nazev: 'Můj závod', hodnota: zavod ? `${zavod.nazev}, kolo ${cz(Z.dist)}${NB}km` : NEZADANO, akce: 'data-upravit="zavod"' })}
-            ${radek({ ikona: IK.vykon, nazev: 'Výkon, který udržíš', hodnota: ma('pwr') ? `${cz(Z.pwr)}${NB}W` : NEZADANO, akce: 'data-upravit="vykon"' })}
-            ${radek({ ikona: IK.hmotnost, nazev: 'Hmotnost', hodnota: hmotnost || NEZADANO, akce: 'data-upravit="hmotnost"' })}
+            ${radek({ ikona: IK.zavod, nazev: t('f.mujZavod'), hodnota: zavod ? `${zavod.nazev}, ${zapis(Z.dist)}${NB}km` : NEZADANO, akce: 'data-upravit="zavod"' })}
+            ${radek({ ikona: IK.vykon, nazev: t('f.vykon'), hodnota: ma('pwr') ? `${zapis(Z.pwr)}${NB}W` : NEZADANO, akce: 'data-upravit="vykon"' })}
+            ${radek({ ikona: IK.hmotnost, nazev: t('f.hmotnost'), hodnota: hmotnost || NEZADANO, akce: 'data-upravit="hmotnost"' })}
           </ul></section>
-        <section aria-labelledby="b-pozice"><h2 class="sekce-nadpis" id="b-pozice">Pozice a měření</h2>
+        <section aria-labelledby="b-pozice"><h2 class="sekce-nadpis" id="b-pozice">${t('f.poziceMereni')}</h2>
           <ul class="radky radky-karta">
-            ${radek({ ikona: IK.mobilita, nazev: 'Mobilita', hodnota: uhly || 'Zatím nezměřená', pod: m ? `změřeno ${datum(m.datum)}` : '', akce: vysledky })}
-            ${radek({ ikona: IK.pozice, nazev: 'Nejlepší pozice', hodnota: D.nejlepsi ? `${D.nejlepsi.nazev}, CdA ${fmt(D.nejlepsi.jizda.prumer, 3)}${NB}m²` : 'Zatím bez CdA z jízdy', akce: vysledky })}
-            ${radek({ ikona: IK.denik, nazev: 'Deník měření', hodnota: D.dny.length ? `${D.dny.length} ${dnu(D.dny.length)} měření` : 'Zatím prázdný', pod: E.dalsi ? `další: ${E.mereni[E.dalsi].nazev}` : '', akce: vysledky })}
+            ${radek({ ikona: IK.mobilita, nazev: t('v.mobilita'), hodnota: uhly || t('f.nezmereno'), pod: m ? t('f.zmereno', { datum: datum(m.datum) }) : '', akce: vysledky })}
+            ${radek({ ikona: IK.pozice, nazev: t('f.nejlepsi'), hodnota: D.nejlepsi ? `${D.nejlepsi.nazev}, CdA ${fmt(D.nejlepsi.jizda.prumer, 3)}${NB}m²` : t('f.bezCda'), akce: vysledky })}
+            ${radek({ ikona: IK.denik, nazev: t('v.denik'), hodnota: D.dny.length ? `${t('f.dny')}: ${D.dny.length}` : t('f.prazdny'), pod: E.dalsi ? t('f.dalsi', { m: E.mereni[E.dalsi].nazev }) : '', akce: vysledky })}
           </ul></section>
         <section class="pozvat" aria-labelledby="pozvat-nadpis">
           <span class="pozvat-ikona">${ik(IK.pozvat)}</span>
-          <h2 class="pozvat-nadpis" id="pozvat-nadpis">Pozvat kamaráda</h2>
-          <button type="button" class="tlacitko tlacitko-druhe" data-pozvat>Poslat odkaz</button>
+          <h2 class="pozvat-nadpis" id="pozvat-nadpis">${t('f.pozvat')}</h2>
+          <button type="button" class="tlacitko tlacitko-druhe" data-pozvat>${t('f.poslat')}</button>
         </section>
       </div>`;
   }
@@ -126,9 +124,9 @@
   function pole(id, hodnota, { napoveda = '', dalsi = false, autofocus = false } = {}) {
     const p = K.POLE[id];
     return `<div class="pole">
-      <label class="pole-popis" for="u-${id}">${p.popis}<span class="vh">, ${p.slovy}</span></label>
+      <label class="pole-popis" for="u-${id}">${p.popis}<span class="vh">, ${p.jednotka}</span></label>
       <div class="pole-vstup">
-        <input id="u-${id}" class="pole-input" name="${id}" data-id="${id}" type="text" inputmode="${p.mod || 'decimal'}" autocomplete="off" spellcheck="false" enterkeyhint="${dalsi ? 'next' : 'done'}" value="${Number.isFinite(hodnota) ? cz(hodnota) : ''}" aria-describedby="${napoveda ? `u-${id}-n ` : ''}u-${id}-ch"${autofocus ? ' autofocus' : ''}>
+        <input id="u-${id}" class="pole-input" name="${id}" data-id="${id}" type="text" inputmode="${p.mod || 'decimal'}" autocomplete="off" spellcheck="false" enterkeyhint="${dalsi ? 'next' : 'done'}" value="${Number.isFinite(hodnota) ? zapis(hodnota) : ''}" aria-describedby="${napoveda ? `u-${id}-n ` : ''}u-${id}-ch"${autofocus ? ' autofocus' : ''}>
         <span class="pole-jednotka" aria-hidden="true">${p.jednotka}</span>
       </div>
       ${napoveda ? `<p class="pole-napoveda" id="u-${id}-n">${napoveda}</p>` : ''}
@@ -138,15 +136,15 @@
 
   const UPRAVY = {
     jmeno: {
-      nadpis: 'Jméno',
+      nadpis: t('f.jmeno'),
       telo: (J) => `<div class="pole">
-          <label class="pole-popis" for="u-jmeno">Jak ti máme říkat</label>
+          <label class="pole-popis" for="u-jmeno">${t('f.jakRikat')}</label>
           <input id="u-jmeno" class="pole-input pole-text" name="jmeno" type="text" autocomplete="nickname" maxlength="${DELKA_JMENA}" enterkeyhint="done" value="${esc(J.jmeno)}" aria-describedby="u-jmeno-n" autofocus>
-          <p class="pole-napoveda" id="u-jmeno-n">${ik(IK.zamek)}<span>Zůstane jen v tomto telefonu.</span></p>
+          <p class="pole-napoveda" id="u-jmeno-n">${ik(IK.zamek)}<span>${t('f.jenTelefon')}</span></p>
         </div>`,
     },
     zavod: {
-      nadpis: 'Můj závod',
+      nadpis: t('f.mujZavod'),
       telo: ({ Z, ma }) => {
         const vybrany = ma('dist') ? K.zavodPodleKm(Z.dist).id : null;
         const vlastni = vybrany === 'vlastni';
@@ -155,17 +153,17 @@
             <span class="cip-text">${z.nazev}${z.km ? ` <span class="cip-km">${z.km}${NB}km</span>` : ''}</span>
           </label>`).join('');
         return `<fieldset class="volba-zavodu" aria-describedby="u-zavod-ch">
-            <legend class="pole-popis">Závod, kolo</legend>
+            <legend class="pole-popis">${t('k.zavod')}</legend>
             <div class="cipy">${cipy}</div>
             <p class="pole-chyba" id="u-zavod-ch" hidden></p>
             <div class="vlastni-trat"${vlastni ? '' : ' hidden'}>${pole('dist', vlastni ? Z.dist : NaN)}</div>
           </fieldset>`;
       },
     },
-    vykon: { nadpis: 'Výkon, který udržíš', telo: ({ Z }) => pole('pwr', Z.pwr, { napoveda: 'Průměr na celou cyklistickou část.', autofocus: true }) },
+    vykon: { nadpis: t('f.vykon'), telo: ({ Z }) => pole('pwr', Z.pwr, { napoveda: t('vykonPod'), autofocus: true }) },
     hmotnost: {
-      nadpis: 'Hmotnost',
-      telo: ({ Z }) => `<div class="pole-mrizka">${pole('mr', Z.mr, { dalsi: true, autofocus: true })}${pole('mb', Z.mb, { napoveda: 'Kolo, lahve, helma a tretry.' })}</div>`,
+      nadpis: t('f.hmotnost'),
+      telo: ({ Z }) => `<div class="pole-mrizka">${pole('mr', Z.mr, { dalsi: true, autofocus: true })}${pole('mb', Z.mb, { napoveda: t('mbPod') })}</div>`,
     },
   };
 
@@ -176,8 +174,8 @@
         <h2 class="uprava-nadpis" id="uprava-nadpis">${UPRAVY[id].nadpis}</h2></div>
       <div class="uprava-telo">${UPRAVY[id].telo(jezdec())}</div>
       <div class="uprava-tlacitka">
-        <button type="submit" class="tlacitko">Uložit</button>
-        <button type="button" class="tlacitko tlacitko-druhe" data-zrusit>Zrušit</button>
+        <button type="submit" class="tlacitko">${t('ulozit')}</button>
+        <button type="button" class="tlacitko tlacitko-druhe" data-zrusit>${t('zrusit')}</button>
       </div>
     </form>`;
     E.dialog(uprava);
@@ -207,7 +205,7 @@
   }
   function prectiZavod() {
     const v = uprava.querySelector('input[name="zavod"]:checked');
-    oznacChybu('zavod', v ? '' : 'Vyber závod.');
+    oznacChybu('zavod', v ? '' : t('zavodChyba'));
     if (!v) { uprava.querySelector('input[name="zavod"]').focus(); return null; }
     const { km } = K.ZAVODY.find((z) => z.id === v.value);
     return km ? { dist: km } : precti(['dist']);
@@ -226,7 +224,7 @@
     uprava.close();
     vykresli();
     obsah.querySelector(`[data-upravit="${upravuje}"]`).focus({ preventScroll: true });
-    E.hlaseni('Uloženo.');
+    E.hlaseni(t('ulozeno'));
   });
   uprava.addEventListener('click', (e) => { if (e.target === uprava || e.target.closest('[data-zrusit]')) uprava.close(); });
   uprava.addEventListener('change', (e) => {
@@ -250,7 +248,7 @@
   async function pozvi() {
     try {
       if (navigator.share) await navigator.share({ title: 'wattCOUNTS', url: ADRESA });
-      else { await navigator.clipboard.writeText(ADRESA); E.hlaseni('Odkaz je zkopírovaný.'); }
+      else { await navigator.clipboard.writeText(ADRESA); E.hlaseni(t('f.zkopirovano')); }
     } catch (e) {
       if (e.name !== 'AbortError') E.hlaseni(ADRESA); // AbortError: jezdec sdílení zavřel
     }

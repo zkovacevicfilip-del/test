@@ -8,31 +8,24 @@
    Pokyn autora 22. 12. 2026: jen nezbytný text (nejvýš 40 slov na krok) a naprosto jasný další krok. */
 'use strict';
 {
+  const { t, kod, procent } = window.wattifJazyk;
   const V = window.wattifVyber, M = window.wattifMereni, K = window.wattifKamera, ZMENY = window.wattifZmeny, KRESBY = window.wattifKresby;
   const $ = (s) => obsah.querySelector(s);
   const NB = '\u00a0';
   const SLAPANI = 10; // s
   const NASEDNUTI = { od: 5, po: 60, krok: 5 };
   const POZICE = 'aero.pos.v1', NASTAVENI = 'aero.merit', PODMINKY = 'aero.terms';
-  const NEULOZENO = 'Uložit se nepodařilo, v telefonu není místo nebo je ukládání zakázané.';
+  const NEULOZENO = t('e.neulozeno');
   const stupne = (x) => `${String(Math.round(x)).replace('-', '−')}°`;
 
   const MISTA = {
-    bok: { nazev: 'Z boku', meri: 'Úhly těla', kam: `3${NB}m od kola, ve výšce boků`, plan: KRESBY.planBok },
-    predek: { nazev: 'Zepředu', meri: 'Čelní plocha', kam: `5${NB}m před kolem, ve výšce hrudníku`, plan: KRESBY.planPredek },
+    bok: { nazev: t('e.bok'), meri: t('e.bokMeri'), kam: t('e.bokKam'), plan: KRESBY.planBok },
+    predek: { nazev: t('e.predek'), meri: t('m.plocha'), kam: t('e.predekKam'), plan: KRESBY.planPredek },
   };
-  const CASTI = { koleno: 'Koleno', rameno: 'Rameno', kycel: 'Kyčel' };
-  const CHYBY = {
-    zakazana: ['Povol kameru', 'V nastavení telefonu povol aplikaci wattCOUNTS kameru.', 'Zkusit znovu'],
-    kamera: ['Kamera nejde zapnout', 'Zavři aplikace, které ji používají.', 'Zkusit znovu'],
-    model: ['Měření se nenačetlo', 'Zkontroluj připojení k internetu.', 'Zkusit znovu'],
-    nevidim: ['Není tě vidět', 'V záběru musí být celé kolo i ty. Šlapej až do druhého pípnutí.', 'Natočit znovu'],
-    kolo: ['Kolo nebylo prázdné', 'Klepni na Natočit dřív, než nasedneš.', 'Natočit znovu'],
-    pohnul: ['Telefon se pohnul', 'Vrať ho, jak stál, a natoč pozici znovu.', 'Natočit znovu'],
-  };
+  const CHYBY = { zakazana: 'e.znovu', kamera: 'e.znovu', model: 'e.znovu', nevidim: 'e.natocitZnovu', kolo: 'e.natocitZnovu', pohnul: 'e.natocitZnovu' }; // chyba → tlačítko
   const ZAVERY = { // nadpis výsledku a která pozice je orámovaná
-    nepohodlna: ['Pozice 1 je pohodlnější', 0], stejna: ['Komfort je stejný', -1], pohodlna: ['Pozice 2 je pohodlnější', 1],
-    lepsi: ['Pozice 2 je lepší', 1], horsi: ['Pozice 1 je lepší', 0], nejiste: ['Rozdíl není jistý', -1],
+    nepohodlna: [t('e.pohodlnejsi', { n: 1 }), 0], stejna: [t('e.stejny'), -1], pohodlna: [t('e.pohodlnejsi', { n: 2 }), 1],
+    lepsi: [t('e.lepsi', { n: 2 }), 1], horsi: [t('e.lepsi', { n: 1 }), 0], nejiste: [t('e.nejiste'), -1],
   };
 
   const cti = (klic) => { try { return JSON.parse(localStorage.getItem(klic)); } catch { return null; } };
@@ -53,14 +46,15 @@
   zacni();
 
   // ---------- Co měření našlo ----------
-  const potize = (i) => { const o = stav.odpoved[i]; return [...V.rozpoznej(o.text).mista, ...o.mista]; };
+  // Slova o potížích se čtou jen česky, v ostatních jazycích se aplikace po napsání zeptá na místo; brnění pozná v každém
+  const rozpoznej = (text) => (kod === 'cs' ? V.rozpoznej(text)
+    : { mista: [], nejasne: /\p{L}/u.test(text) ? V.POTIZE.map((p) => p.id) : [], brneni: new RegExp(t('e.brneni'), 'iu').test(text) });
+  const potize = (i) => { const o = stav.odpoved[i]; return [...rozpoznej(o.text).mista, ...o.mista]; };
   const najdi = (i) => { const m = stav.pozice[i].mereni; return stav.misto === 'bok' ? V.zBoku(m.uhly, potize(i)) : V.zepredu(m, potize(i)); };
-  /** Změna s textem videa. U výšky sedla je místo 15 mm z videa posun spočítaný z úhlu v koleni. */
+  /** Změna s textem videa. U výšky sedla je {mm} posun spočítaný z úhlu v koleni. */
   function zmenaS(n, m) {
-    const z = ZMENY.find((x) => x.id === n.zmena);
-    if (!/^sedlo-(nahoru|dolu)$/.test(z.id)) return z;
-    const mm = (t) => t.replace(/15.mm/, `${M.sedloMm(m)}${NB}mm`);
-    return { ...z, nadpis: mm(z.nadpis), kroky: z.kroky.map((k) => ({ ...k, text: mm(k.text) })) };
+    const z = ZMENY.find((x) => x.id === n.zmena), mm = { mm: `${/^sedlo-(nahoru|dolu)$/.test(z.id) ? M.sedloMm(m) : ''}${NB}mm` };
+    return { ...z, nadpis: t(`n.${z.id}`, mm), hotovo: t(`h.${z.id}`), kroky: z.kroky.map((k) => ({ ...k, text: t(k.text, mm) })) };
   }
   const Z = () => zmenaS(stav.nalez, stav.pozice[0].mereni);
   const podil = () => stav.pozice[1].mereni.plocha / stav.pozice[0].mereni.plocha;
@@ -78,68 +72,67 @@
 
   function natocit(i) {
     const n = stav.nataceni;
-    return `${faze(`Pozice ${i + 1}`)}<div class="hledacek${n ? ' natacim' : ''}"><span class="rohy" aria-hidden="true"></span>
+    return `${faze(t('e.pozice', { n: i + 1 }))}<div class="hledacek${n ? ' natacim' : ''}"><span class="rohy" aria-hidden="true"></span>
       ${n ? `<div class="odpocet" role="status"><span class="odpocet-slovo">${n.slovo}</span><span class="odpocet-cislo cislo" aria-hidden="true">${n.zbyva}</span></div>
-        <button type="button" class="tlacitko zrusit" data-akce="zrusit">Zrušit</button>` : ''}</div>
-      ${n ? '' : `<p class="nehybat">${ik('zamek')}Telefon už nehýbej</p>
-      <div class="nasednuti" role="group" aria-label="Čas na nasednutí"><span>Nasednutí</span>
-        <button type="button" class="kulate" data-akce="min" aria-label="Míň času">${ik('min')}</button>
+        <button type="button" class="tlacitko zrusit" data-akce="zrusit">${t('zrusit')}</button>` : ''}</div>
+      ${n ? '' : `<p class="nehybat">${ik('zamek')}${t('e.nehybej')}</p>
+      <div class="nasednuti" role="group" aria-label="${t('e.nasednuti')}"><span>${t('e.nasednuti')}</span>
+        <button type="button" class="kulate" data-akce="min" aria-label="${t('e.min')}">${ik('min')}</button>
         <output class="cislo" id="nasednuti"></output>
-        <button type="button" class="kulate" data-akce="vic" aria-label="Víc času">${ik('vic')}</button></div>
-      ${popis('Šlapej od pípnutí do pípnutí.')}${hlavni('natocit', 'Načítám')}`}`;
+        <button type="button" class="kulate" data-akce="vic" aria-label="${t('e.vic')}">${ik('vic')}</button></div>
+      ${popis(t('e.pipnuti'))}${hlavni('natocit', t('e.nacitam'))}`}`;
   }
   function potiz() { // místo hledáčku, když natočení nejde nebo nevyšlo
-    const [nadpis, text, tlacitko] = CHYBY[stav.chyba];
-    return `${faze(nadpis)}${popis(text)}${stav.chyba === 'pohnul' && stav.pozice[1] && stav.faze === 'p2' ? '<button type="button" class="odkaz" data-akce="nehybal">Nehýbal se</button>' : ''}${hlavni('znovu', tlacitko)}`;
+    return `${faze(t(`e.${stav.chyba}`))}${popis(t(`e.${stav.chyba}.pod`))}${stav.chyba === 'pohnul' && stav.pozice[1] && stav.faze === 'p2' ? `<button type="button" class="odkaz" data-akce="nehybal">${t('e.nehybal')}</button>` : ''}${hlavni('znovu', t(CHYBY[stav.chyba]))}`;
   }
   function komfort(i) {
     const o = stav.odpoved[i];
-    if (stav.cipy) return `${faze('Kde to cítíš?')}<div class="cipy" role="group" aria-label="Kde to cítíš">${stav.cipy.map((id) => `<button type="button" class="cip" data-potiz="${id}" aria-pressed="${o.mista.has(id)}">${V.POTIZE.find((p) => p.id === id).nazev}</button>`).join('')}</div>${svetle('dal', 'Pokračovat')}`;
-    return `${faze('Jak pohodlné to bylo?')}<div><div class="stupnice" role="group" aria-label="Komfort od 1 do 10">${Array.from({ length: 10 }, (_, k) => `<button type="button" class="stupen cislo" data-komfort="${k + 1}" aria-pressed="${o.komfort === k + 1}">${k + 1}</button>`).join('')}</div><p class="kraje"><span>Nepohodlné</span><span>Pohodlné</span></p></div>
-      <label class="pole"><span>Co ti nesedí?</span><textarea id="potiz" rows="2" maxlength="200" enterkeyhint="done" placeholder="Třeba: bolí mě krk"></textarea></label>${svetle('dal', 'Pokračovat')}`;
+    if (stav.cipy) return `${faze(t('e.kdeCitis'))}<div class="cipy" role="group" aria-label="${t('e.kdeCitis')}">${stav.cipy.map((id) => `<button type="button" class="cip" data-potiz="${id}" aria-pressed="${o.mista.has(id)}">${t(`i.${id}`)}</button>`).join('')}</div>${svetle('dal', t('pokracovat'))}`;
+    return `${faze(t('e.jakPohodlne'))}<div><div class="stupnice" role="group" aria-label="${t('e.komfortOd')}">${Array.from({ length: 10 }, (_, k) => `<button type="button" class="stupen cislo" data-komfort="${k + 1}" aria-pressed="${o.komfort === k + 1}">${k + 1}</button>`).join('')}</div><p class="kraje"><span>${t('e.nepohodlne')}</span><span>${t('e.pohodlne')}</span></p></div>
+      <label class="pole"><span>${t('e.coNesedi')}</span><textarea id="potiz" rows="2" maxlength="200" enterkeyhint="done" placeholder="${t('e.treba')}"></textarea></label>${svetle('dal', t('pokracovat'))}`;
   }
   function zmena() {
     const z = Z(), { co, potiz: p } = stav.nalez, u = stav.pozice[0].mereni.uhly;
-    const proc = p ? V.POTIZE.find((x) => x.id === p).proc : co === 'lokty' ? 'Lokty vypadají širší než boky' : co === 'predlokti' ? 'Předloktí míří dolů' : `${CASTI[co]} ${stupne(u[co])}, má mít ${V.PASMA[co].join('–')}°`;
-    return `<div>${faze(z.nadpis)}${popis(proc + (!p && potize(0).length ? '. Co ti nesedí, přijde na řadu potom.' : ''))}</div>
-      <div class="video-okno"><video class="video" id="video" controls playsinline preload="none" poster="merit/video/${z.id}.jpg" aria-label="Video: ${z.nadpis}, krok za krokem">
+    const proc = p ? t('e.duvod', { co: t(`i.${p}`) }) : /^(lokty|predlokti)$/.test(co) ? t(`e.${co}`) : t('e.maMit', { co: t(`u.${co}`), u: stupne(u[co]), r: `${V.PASMA[co].join('–')}°` });
+    return `<div>${faze(z.nadpis)}${popis(proc + (!p && potize(0).length ? `. ${t('e.potom')}` : ''))}</div>
+      <div class="video-okno"><video class="video" id="video" controls playsinline preload="none" poster="merit/video/${z.id}.jpg" aria-label="${t('e.video', { co: z.nadpis })}">
         <source src="merit/video/${z.id}.mp4" type="video/mp4"><source src="merit/video/${z.id}.webm" type="video/webm"></video></div>
-      <div class="krok-radek"><button type="button" class="kulate" data-akce="video-zpet" aria-label="Předchozí krok">${ik('zpet')}</button>
+      <div class="krok-radek"><button type="button" class="kulate" data-akce="video-zpet" aria-label="${t('e.predchoziKrok')}">${ik('zpet')}</button>
         <p class="krok-text" id="krok-text" aria-live="polite"></p>
-        <button type="button" class="kulate" data-akce="video-dal" aria-label="Další krok">${ik('dal')}</button></div>
+        <button type="button" class="kulate" data-akce="video-dal" aria-label="${t('e.dalsiKrok')}">${ik('dal')}</button></div>
       ${svetle('zmeneno', z.hotovo)}`;
   }
   function vysledek() {
     const n = stav.nalez, k = stav.odpoved.map((o) => o.komfort), bok = stav.misto === 'bok';
-    const lekar = V.rozpoznej(stav.odpoved[n ? 1 : 0].text).brneni ? popis('Brnění, které po jízdě nepřejde, ukaž lékaři.') : '';
-    if (!n) return `${faze(bok ? 'Úhly sedí' : 'Lokty sedí')}<div class="hledacek" data-snimek="0"></div>${popis(`Komfort ${k[0]} z${NB}10`)}${lekar}${svetle('ulozit', 'Uložit')}`;
+    const lekar = rozpoznej(stav.odpoved[n ? 1 : 0].text).brneni ? popis(t('e.lekar')) : '';
+    if (!n) return `${faze(t(bok ? 'e.uhlySedi' : 'e.loktySedi'))}<div class="hledacek" data-snimek="0"></div>${popis(`${t('v.komfort')} ${k[0]}/10`)}${lekar}${svetle('ulozit', t('ulozit'))}`;
     const zaver = M.porovnej(n, stav.pozice.map((p) => p.mereni), k), [nadpis, lepsi] = ZAVERY[zaver];
-    const cislo = (i) => (bok ? (n.co ? stupne(stav.pozice[i].mereni.uhly[n.co]) : '') : `${i ? Math.round(podil() * 100) : 100}${NB}%`);
+    const cislo = (i) => (bok ? (n.co ? stupne(stav.pozice[i].mereni.uhly[n.co]) : '') : procent(i ? Math.round(podil() * 100) : 100));
     const d = bok ? 0 : Math.round(Math.abs(1 - podil()) * 100);
-    const plocha = bok ? '' : d ? `Čelní plocha je o ${d}${NB}% ${podil() < 1 ? 'menší' : 'větší'}.` : 'Čelní plocha je stejná.';
+    const plocha = bok ? '' : d ? t(podil() < 1 ? 'e.mensi' : 'e.vetsi', { n: procent(d) }) : t('e.stejnaPlocha');
     const dal = lepsi === 0 ? null : najdi(1); // stejnou změnu znovu jen tehdy, když pomohla
-    const rada = zaver === 'horsi' || (zaver === 'nepohodlna' && n.potiz) ? 'Vrať kolo zpátky.'
-      : dal && (lepsi === 1 || dal.zmena !== n.zmena) ? `Příště: ${zmenaS(dal, stav.pozice[1].mereni).nadpis.toLowerCase()}.`
-        : bok && n.co ? (n.co === 'predlokti' ? 'Předloktí nemá mířit dolů.' : `${CASTI[n.co]} má mít ${V.PASMA[n.co].join('–')}°.`) : '';
+    const rada = zaver === 'horsi' || (zaver === 'nepohodlna' && n.potiz) ? t('e.vrat')
+      : dal && (lepsi === 1 || dal.zmena !== n.zmena) ? t('e.priste', { co: zmenaS(dal, stav.pozice[1].mereni).nadpis })
+        : bok && n.co ? (n.co === 'predlokti' ? t('e.nemaDolu') : t('e.maByt', { co: t(`u.${n.co}`), r: `${V.PASMA[n.co].join('–')}°` })) : '';
     return `${faze(nadpis)}<div class="srovnani">${[0, 1].map((i) => `<figure class="snimek${i === lepsi ? ' je-lepsi' : ''}"><div class="snimek-obraz" data-snimek="${i}"></div>
-      <figcaption><span>Pozice ${i + 1}</span>${cislo(i) ? `<b class="cislo">${cislo(i)}</b>` : ''}<span${cislo(i) ? '' : ' class="cislo"'}>Komfort ${k[i]}</span></figcaption></figure>`).join('')}</div>
-      ${popis([plocha, rada].filter(Boolean).join(' '))}${lekar}${svetle('ulozit', 'Uložit')}`;
+      <figcaption><span>${t('e.pozice', { n: i + 1 })}</span>${cislo(i) ? `<b class="cislo">${cislo(i)}</b>` : ''}<span${cislo(i) ? '' : ' class="cislo"'}>${t('v.komfort')} ${k[i]}</span></figcaption></figure>`).join('')}</div>
+      ${popis([plocha, rada].filter(Boolean).join(' '))}${lekar}${svetle('ulozit', t('ulozit'))}`;
   }
-  const souhlas = () => `<section class="krok">${faze('Než začneš')}
-      <label class="souhlas"><input type="checkbox" id="souhlas"><span>Přečetl(a) jsem si <a href="/podminky.html?zpet=merit">Podmínky použití</a> a souhlasím s nimi. Je mi alespoň 15 let, nebo aplikaci používám se souhlasem zákonného zástupce.</span></label>
-      ${popis('Video zůstane v telefonu a neukládá se. <a href="/soukromi.html?zpet=merit">Zásady ochrany údajů</a>')}${svetle('souhlasim', 'Pokračovat')}</section>`;
+  const souhlas = () => `<section class="krok">${faze(t('e.nezZacnes'))}
+      <label class="souhlas"><input type="checkbox" id="souhlas"><span>${t('souhlas', { podminky: `<a href="/podminky.html?zpet=merit">${t('podminky')}</a>` })}</span></label>
+      ${popis(`${t('e.videoZustane')} <a href="/soukromi.html?zpet=merit">${t('zasady')}</a>`)}${svetle('souhlasim', t('pokracovat'))}</section>`;
 
   function navrh() {
     const i = USEK[stav.faze];
-    const pruh = `<div class="pruh">${stav.misto ? `<button type="button" class="kulate" data-akce="zpet" aria-label="Zpět">${ik('zpet')}</button>` : ''}
-      <ol class="useky" aria-label="Krok ${i + 1} z 5">${Array.from({ length: 5 }, (_, j) => `<li${j <= i ? ' class="je-plny"' : ''}></li>`).join('')}</ol></div>`;
+    const pruh = `<div class="pruh">${stav.misto ? `<button type="button" class="kulate" data-akce="zpet" aria-label="${t('zpet')}">${ik('zpet')}</button>` : ''}
+      <ol class="useky" aria-label="${t('krok', { n: i + 1, m: 5 })}">${Array.from({ length: 5 }, (_, j) => `<li${j <= i ? ' class="je-plny"' : ''}></li>`).join('')}</ol></div>`;
     const krok = {
       misto: () => (stav.misto
-        ? `${faze('Postav telefon')}<div class="plan"><div class="vrstva">${MISTA[stav.misto].plan}</div></div>${popis(MISTA[stav.misto].kam)}${svetle('stoji', 'Telefon stojí')}`
-        : `${faze('Kam dáš telefon?')}<div class="volby">${Object.entries(MISTA).map(([k, m]) => `<button type="button" class="volba" data-misto="${k}"><span class="volba-obraz"><span class="vrstva">${KRESBY[k]}</span></span><span class="volba-nazev">${m.nazev}<small>${m.meri}</small></span></button>`).join('')}</div>`),
+        ? `${faze(t('e.postav'))}<div class="plan"><div class="vrstva">${MISTA[stav.misto].plan}</div></div>${popis(MISTA[stav.misto].kam)}${svetle('stoji', t('e.stoji'))}`
+        : `${faze(t('e.kamDas'))}<div class="volby">${Object.entries(MISTA).map(([k, m]) => `<button type="button" class="volba" data-misto="${k}"><span class="volba-obraz"><span class="vrstva">${KRESBY[k]}</span></span><span class="volba-nazev">${m.nazev}<small>${m.meri}</small></span></button>`).join('')}</div>`),
       p1: () => natocit(0), k1: () => komfort(0), zmena, p2: () => natocit(1), k2: () => komfort(1), vysledek,
     }[stav.faze];
-    return `<h1 class="nadpis">Měřit</h1>${souhlasi() ? `${pruh}<section class="krok">${stav.chyba ? potiz() : krok()}</section>` : souhlas()}`;
+    return `<h1 class="nadpis">${t('merit')}</h1>${souhlasi() ? `${pruh}<section class="krok">${stav.chyba ? potiz() : krok()}</section>` : souhlas()}`;
   }
 
   // ---------- Snímek pozice s tím, co se změřilo ----------
@@ -175,15 +168,15 @@
     const vpred = Math.sign(r.x - ky.x) || 1; // číslo vedle kloubu, mimo tělo
     for (const u of co) {
       const [p, dx, dy] = { koleno: [ko, 95 * vpred, 0], kycel: [ky, -80 * vpred, -50], rameno: [r, -20 * vpred, -80], predlokti: [z, 0, 70] }[u];
-      const t = [stupne(mereni.uhly[u]), Math.max((x0 + x1) / 2 - strana / 2 + 70 * px, Math.min((x0 + x1) / 2 + strana / 2 - 70 * px, p.x + dx * px)), p.y + dy * px];
-      g.strokeText(...t); g.fillText(...t);
+      const popisek = [stupne(mereni.uhly[u]), Math.max((x0 + x1) / 2 - strana / 2 + 70 * px, Math.min((x0 + x1) / 2 + strana / 2 - 70 * px, p.x + dx * px)), p.y + dy * px];
+      g.strokeText(...popisek); g.fillText(...popisek);
     }
     return c;
   }
 
   // ---------- Vykreslení ----------
   const kamera = document.createElement('video'); // jeden prvek pro celé měření, do hledáčku se jen přesune
-  kamera.setAttribute('aria-label', 'Obraz z kamery');
+  kamera.setAttribute('aria-label', t('e.obraz'));
   let nacteno = null;
   function vykresli() {
     const lista = document.querySelector('.lista');
@@ -208,12 +201,12 @@
   }
 
   // Malá rezerva: skok na začátek kapitoly může přistát o snímek dřív
-  const krokVidea = () => { const t = $('#video').currentTime, k = Z().kroky; let i = k.length - 1; while (i > 0 && t < k[i].od - 0.1) i--; return i; };
+  const krokVidea = () => { const cas = $('#video').currentTime, k = Z().kroky; let i = k.length - 1; while (i > 0 && cas < k[i].od - 0.1) i--; return i; };
   function ukazKrokVidea() {
     if (!$('#video')) return; // událost odcházejícího videa
-    const i = krokVidea(), t = $('#krok-text'), k = Z().kroky;
-    if (t.dataset.i === String(i)) return;
-    t.dataset.i = i; t.textContent = k[i].text;
+    const i = krokVidea(), el = $('#krok-text'), k = Z().kroky;
+    if (el.dataset.i === String(i)) return;
+    el.dataset.i = i; el.textContent = k[i].text;
     $('[data-akce="video-zpet"]').disabled = i === 0; $('[data-akce="video-dal"]').disabled = i === k.length - 1;
   }
   async function skocVideo(o) {
@@ -232,8 +225,8 @@
   async function priprav() {
     try { if (!await K.zapni(kamera)) return; } catch (e) { if (e.name !== 'AbortError') selhalo(e.name === 'NotAllowedError' ? 'zakazana' : 'kamera'); return; } // AbortError: video se mezitím přesunulo
     try { await K.nacti(); } catch { selhalo('model'); return; }
-    const t = $('[data-akce="natocit"]');
-    if (t) { t.disabled = false; t.textContent = 'Natočit'; }
+    const b = $('[data-akce="natocit"]');
+    if (b) { b.disabled = false; b.textContent = t('e.natocit'); }
   }
   const data = ({ platno, sirka, vyska }) => platno.getContext('2d').getImageData(0, 0, sirka, vyska).data;
   function sede({ platno, sirka, vyska }) { // malý šedý obraz pro kontrolu, jestli se telefon nehnul
@@ -245,42 +238,42 @@
   const kopie = (p) => { const c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d').drawImage(p, 0, 0); return c; };
 
   async function natoc() {
-    const i = stav.faze === 'p2' ? 1 : 0, bok = stav.misto === 'bok', n = { slovo: 'Nasedni', zbyva: stav.nasednuti };
+    const i = stav.faze === 'p2' ? 1 : 0, bok = stav.misto === 'bok', n = { slovo: t('e.nasedni'), zbyva: stav.nasednuti };
     stav.nataceni = n;
     stav.pozice[i] = null; stav.odpoved[i] = prazdna(); // nové natočení = nová odpověď
     if (!i) { stav.pozice[1] = null; stav.odpoved[1] = prazdna(); stav.nalez = null; }
     K.pip(); // zvuk smí začít jen z klepnutí
     vykresli();
-    /** Odpočítává a mezi snímky volá mer(t). Vrátí false, když jezdec natáčení zrušil. */
+    /** Odpočítává a mezi snímky volá mer(sekund od začátku). Vrátí false, když jezdec natáčení zrušil. */
     const pocitej = async (slovo, sekund, mer) => {
       n.slovo = slovo; $('.odpocet-slovo').textContent = slovo;
       for (const od = performance.now(); ;) {
         await new Promise(requestAnimationFrame);
         if (stav.nataceni !== n) return false;
-        const t = (performance.now() - od) / 1000;
-        if (t >= sekund) return true;
-        n.zbyva = Math.ceil(sekund - t);
+        const s = (performance.now() - od) / 1000;
+        if (s >= sekund) return true;
+        n.zbyva = Math.ceil(sekund - s);
         $('.odpocet-cislo').textContent = n.zbyva;
-        mer(t);
+        mer(s);
       }
     };
     // Prázdné kolo vteřinu po klepnutí, kdy už se telefon nechvěje a jezdec stojí ještě u něj
     let prazdne = null, obraz = null, hnulSe = false, minuly = -1;
     const snimky = [];
     try {
-      if (!await pocitej('Nasedni', stav.nasednuti, (t) => { if (!prazdne && t >= 1) { const s = K.snimek(kamera); prazdne = { sirka: s.sirka, sede: sede(s), data: bok ? null : data(s) }; } })) return;
+      if (!await pocitej(t('e.nasedni'), stav.nasednuti, (cas) => { if (!prazdne && cas >= 1) { const s = K.snimek(kamera); prazdne = { sirka: s.sirka, sede: sede(s), data: bok ? null : data(s) }; } })) return;
       K.pip(1);
-      if (!await pocitej('Šlapej', SLAPANI, (t) => {
+      if (!await pocitej(t('e.slapej'), SLAPANI, (cas) => {
         if (kamera.currentTime === minuly) return; // kamera nový obraz ještě nedala
         minuly = kamera.currentTime;
         const s = K.snimek(kamera), b = K.body(s);
         if (s.sirka !== prazdne.sirka) hnulSe = true; // telefon se otočil
         if (!b || hnulSe) return;
         const o = bok ? null : M.obrys(prazdne.data, data(s), s.sirka, s.vyska);
-        snimky.push({ t, b, obrys: o });
+        snimky.push({ t: cas, b, obrys: o });
         // Snímek do výsledku: z boku s pedálem nejníž, zepředu z poloviny jízdy
         const vyska = Math.max(b[27].y, b[28].y);
-        if (bok ? vyska > (obraz?.vyska ?? 0) : !obraz && t > SLAPANI / 2) obraz = { obraz: kopie(s.platno), b, obrys: o, vyska };
+        if (bok ? vyska > (obraz?.vyska ?? 0) : !obraz && cas > SLAPANI / 2) obraz = { obraz: kopie(s.platno), b, obrys: o, vyska };
       })) return;
     } catch { selhalo('kamera'); return; } // rozpoznání nebo obraz selhaly uprostřed, natočené se nepoužije
     K.pip(2);
@@ -299,7 +292,7 @@
   // Když není co měnit, změna a pozice 2 se vynechají
   const posun = (o) => { const f = stav.nalez || stav.faze === 'p1' ? FAZE : ['misto', 'p1', 'k1', 'vysledek']; stav.faze = f[f.indexOf(stav.faze) + o]; stav.cipy = null; };
   function dal() {
-    const o = odpoved(), { nejasne } = V.rozpoznej(o.text);
+    const o = odpoved(), { nejasne } = rozpoznej(o.text);
     // Text nejde poznat: jednou se zeptat, kde to je. Když nevybere nic, pokračuje se bez toho.
     if (nejasne.length && !stav.cipy && !nejasne.some((id) => o.mista.has(id))) stav.cipy = nejasne;
     else {
@@ -316,12 +309,12 @@
     const ulozene = cti(POZICE), P = Array.isArray(ulozene) ? ulozene : [], bok = stav.misto === 'bok';
     stav.pozice.forEach((p, i) => {
       if (!p) return;
-      const m = p.mereni, o = stav.odpoved[i], pohled = bok ? m.strana : 'front';
+      const m = p.mereni, o = stav.odpoved[i], pohled = bok ? m.strana : 'front', zmena = i ? stav.nalez.zmena : null, nazev = window.wattifNazevPozice(zmena);
       P.push({ // tvar pozice jako history.js, navíc merit
-        id: crypto.randomUUID(), rid: crypto.randomUUID(), name: i ? `Pozice 2, ${Z().hotovo.toLowerCase()}` : 'Pozice 1', date: p.cas, note: '', mode: 'fixed',
+        id: crypto.randomUUID(), rid: crypto.randomUUID(), name: nazev, date: p.cas, note: '', mode: 'fixed',
         views: [{ view: pohled, video: true, frames: m.zaznam.n, edited: false }], rider: null, side: bok ? { [m.strana]: m.zaznam } : null,
         front: bok ? null : { elbW: m.zaznam.elbW }, back: null, mobility: null, area: null, cda: null, comfort: null, sentHash: null,
-        merit: { komfort: o.komfort, potiz: o.text, zmena: i ? stav.nalez.zmena : null, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null },
+        merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null },
       });
     });
     if (!zapis(POZICE, P)) { po.hlaseni(NEULOZENO); return; }
@@ -350,24 +343,24 @@
   };
   let minule = null;
   function klepnuti(e) {
-    const t = e.target.closest('button');
+    const b = e.target.closest('button');
     // Dvojí klepnutí: druhé by zmáčklo tlačítko dalšího kroku na stejném místě (natáčení by začalo samo, video změny by se přeskočilo)
-    if (!t || (minule && !minule.t.isConnected && performance.now() - minule.cas < 250 && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30)) return;
-    if (t.dataset.misto) {
-      stav.misto = t.dataset.misto;
+    if (!b || (minule && !minule.b.isConnected && performance.now() - minule.cas < 250 && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30)) return;
+    if (b.dataset.misto) {
+      stav.misto = b.dataset.misto;
       K.nacti().catch(() => {}); // rozpoznání těla se načte, než telefon stojí; chybu ukáže až hledáček
       vykresli();
-    } else if (t.dataset.komfort) { // bez překreslení, aby zůstal rozepsaný text
-      odpoved().komfort = Number(t.dataset.komfort);
-      for (const x of obsah.querySelectorAll('[data-komfort]')) x.setAttribute('aria-pressed', x === t);
+    } else if (b.dataset.komfort) { // bez překreslení, aby zůstal rozepsaný text
+      odpoved().komfort = Number(b.dataset.komfort);
+      for (const x of obsah.querySelectorAll('[data-komfort]')) x.setAttribute('aria-pressed', x === b);
       $('[data-akce="dal"]').disabled = false;
-    } else if (t.dataset.potiz) {
-      const { mista } = odpoved(), id = t.dataset.potiz;
+    } else if (b.dataset.potiz) {
+      const { mista } = odpoved(), id = b.dataset.potiz;
       if (!mista.delete(id)) mista.add(id);
-      t.setAttribute('aria-pressed', mista.has(id));
-    } else AKCE[t.dataset.akce]();
-    minule = { t, cas: performance.now(), x: e.clientX, y: e.clientY };
-    if (!t.isConnected && !obsah.hidden) ($('[data-akce="zrusit"]') || $('.faze'))?.focus({ preventScroll: true });
+      b.setAttribute('aria-pressed', mista.has(id));
+    } else AKCE[b.dataset.akce]();
+    minule = { b, cas: performance.now(), x: e.clientX, y: e.clientY };
+    if (!b.isConnected && !obsah.hidden) ($('[data-akce="zrusit"]') || $('.faze'))?.focus({ preventScroll: true });
   }
   // Skrytá stránka se nevykresluje a kamera patří jiné aplikaci: natáčení zrušit, po návratu obraz zapnout znovu
   document.addEventListener('visibilitychange', () => {

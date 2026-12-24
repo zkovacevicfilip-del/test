@@ -89,7 +89,7 @@ button { touch-action: manipulation; cursor: pointer; }
 .pozn { margin: 10px 0 0; color: var(--tlumeny); font-size: 13px; line-height: 1.45; }
 .text-2 { color: var(--text-2); }
 .cislo { font-family: var(--pismo-display); font-weight: 700; letter-spacing: -0.01em; }
-.hero-cislo { margin: 4px 0 4px; font-size: 44px; line-height: 1.1; }
+.hero-cislo { display: block; margin: 4px 0 4px; color: var(--text); font-size: 44px; line-height: 1.1; }
 .hero-cislo .jednotka { color: var(--tlumeny); font-size: 0.42em; letter-spacing: 0; }
 .hero-nadpis { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-2); line-height: 1.35; }
 .hero-pod { margin: 6px 0 0; color: var(--text-2); font-size: 15px; }
@@ -159,7 +159,7 @@ a.tlacitko { display: flex; align-items: center; justify-content: center; text-d
 /* ---------- A Deník: časová osa jako trasa ---------- */
 .denik-nadpis { margin: 4px 0 14px; font-size: 17px; font-weight: 700; }
 .osa { list-style: none; margin: 0; padding: 0; }
-.osa-den { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; }
+.osa-den { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 12px; }
 .osa-datum { margin: 0; padding-top: 1px; font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .osa-datum small { display: block; color: var(--tlumeny); font-size: 12px; font-weight: 500; }
 .osa-telo { position: relative; padding: 0 0 26px 22px; border-left: 2px solid var(--linka-2); min-width: 0; }

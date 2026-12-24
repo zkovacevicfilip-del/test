@@ -1,5 +1,5 @@
 /* Více nové aplikace wattCOUNTS (krok B4): vybraný návrh C Náhledy z navrhy/vice v repozitáři wattIF.
-   Karta Profil, tmavý a světlý režim (../rezim.js), jazyk (52 jazyků v jazyky.js), skutečný stav souhlasů, odhlášení a smazání
+   Karta Profil, tmavý a světlý režim (../rezim.js), jazyk celé aplikace (jazyky.js, ../jazyk.js), skutečný stav souhlasů, odhlášení a smazání
    účtu (../ucet/ucet.js) a právní stránky.
    Obrazovka žije v nova/index.html (#obsah-vice, adresa /nova/#vice). Odkazy se otevírají ve stejném okně: v aplikaci pro
    Android by nové okno byl jiný prohlížeč, který údaje z aplikace nemá (Moje data v databázi).
@@ -9,14 +9,12 @@
   const J = window.wattifJazyky;
   const P = window.wattifProfil;
   const U = window.wattifUcet;
-  const NB = '&nbsp;';
-  const VERZE = `24.${NB}12.${NB}2026`;
+  const { t, kod, datum, zmen } = window.wattifJazyk;
+  const VERZE = '2026-12-25';
   const KONTAKT = 'aeroanalysisapp@gmail.com'; // stejná adresa jako v soukromi.html
-  // Podle zvoleného jazyka se právní stránky samy otevřou česky, nebo anglicky (/legal.js čte stejný klíč)
-  const KLIC_JAZYK = 'wattif.jazyk';
+  // Podle zvoleného jazyka se právní stránky samy otevřou česky, nebo anglicky (/legal.js čte stejný klíč jako ../jazyk.js)
 
   const cti = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const jazyku = (n) => (n === 1 ? 'jazyk' : n >= 2 && n <= 4 ? 'jazyky' : 'jazyků');
 
   const ik = (cesta) => `<svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${cesta}</svg>`;
   const IK = {
@@ -36,7 +34,6 @@
 
   const obsah = document.getElementById('obsah-vice');
   let E = null; // pomůcky z ../app.js (hlaseni, dialog)
-  const zvolenyJazyk = () => J.najdi(cti(KLIC_JAZYK)) || J.najdi('cs');
 
   // ---------- Stránka ----------
   const text = (nazev, pod = '') => `<span class="radek-text"><span class="radek-nazev">${nazev}</span>${pod ? `<span class="radek-pod">${pod}</span>` : ''}</span>`;
@@ -48,7 +45,7 @@
   function profil() {
     const K = P.jezdec();
     return `<button type="button" class="profil-karta" data-cil="profil">${P.avatar(K, 'avatar-velky')}
-      <span class="radek-text"><span class="profil-jmeno"></span>${K.jmeno ? '<span class="radek-pod">Profil</span>' : ''}</span>
+      <span class="radek-text"><span class="profil-jmeno"></span>${K.jmeno ? `<span class="radek-pod">${t('profil')}</span>` : ''}</span>
       ${ik(IK.dal)}</button>`;
   }
 
@@ -60,53 +57,52 @@
     </label>`;
 
   function jazyk() {
-    const j = zvolenyJazyk();
+    const j = J.najdi(kod);
     return `<button type="button" class="c-jazyk" data-jazyky aria-haspopup="dialog">
       <span class="c-jazyk-ikona">${ik(IK.jazyk)}</span>
       <span class="radek-text"><span class="c-jazyk-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span></span>
-      ${ik(IK.dal)}</button>
-      ${j.kod === 'cs' ? '' : '<p class="pozn">Aplikace je zatím jen česky, Podmínky a Zásady anglicky.</p>'}`;
+      ${ik(IK.dal)}</button>`;
   }
 
   // Souhlas s Podmínkami ukládá Měřit a současná aplikace: { v: verze, at: čas }
   function podminky() {
-    let t = null;
-    try { t = JSON.parse(cti('aero.terms')); } catch (e) { /* poškozený záznam: jako bez souhlasu */ }
-    const kdy = t && new Date(t.at);
-    return kdy && !isNaN(kdy) ? `${kdy.getDate()}.${NB}${kdy.getMonth() + 1}.${NB}${kdy.getFullYear()}` : 'zatím ne';
+    let s = null;
+    try { s = JSON.parse(cti('aero.terms')); } catch (e) { /* poškozený záznam: jako bez souhlasu */ }
+    const kdy = s && new Date(s.at);
+    return kdy && !isNaN(kdy) ? datum(kdy.toLocaleDateString('sv'), true) : t('zatimNe');
   }
 
   // Účet (krok B5): jen když je aplikace na účty zapnutá
   const tlacitko = (cesta, data, nazev) => `<li><button type="button" class="radek" ${data}>${ikona(cesta)}${text(nazev)}${ik(IK.dal)}</button></li>`;
-  const ucet = () => (U.zapnuto ? sekce('v-ucet', 'Účet', `<ul class="radky karta-seznam">
+  const ucet = () => (U.zapnuto ? sekce('v-ucet', t('w.ucet'), `<ul class="radky karta-seznam">
       <li class="radek">${ikona(IK.ucet)}<span class="radek-text"><span class="radek-nazev ucet-email"></span></span></li>
-      ${tlacitko(IK.odhlasit, 'data-odhlasit', 'Odhlásit se')}
-      ${tlacitko(IK.kos, 'data-smazat aria-haspopup="dialog"', 'Smazat účet')}</ul>`) : '');
+      ${tlacitko(IK.odhlasit, 'data-odhlasit', t('w.odhlasit'))}
+      ${tlacitko(IK.kos, 'data-smazat aria-haspopup="dialog"', t('w.smazat'))}</ul>`) : '');
 
-  const stranka = () => `<div class="vice"><h1 class="vh">Více</h1>${profil()}
-    ${sekce('v-vzhled', 'Vzhled', `<fieldset class="nahledy"><legend class="vh">Vzhled aplikace</legend>${nahled('tmavy', 'Tmavý')}${nahled('svetly', 'Světlý')}</fieldset>`)}
-    ${sekce('v-jazyk', 'Jazyk', jazyk())}
-    ${sekce('v-soukromi', 'Soukromí a data', `<ul class="radky karta-seznam">
-      <li class="radek" id="sdileni" tabindex="-1">${ikona(IK.sdileni)}${text('Sdílení pro výzkum')}${window.aeroShare.consent()
-        ? '<button type="button" class="vypnout" data-vypnout>Vypnout</button>' : '<span class="radek-hodnota">vypnuté</span>'}</li>
-      ${odkaz(IK.databaze, '/soukromi.html?zpet=vice#moje-data', 'Moje data v databázi', 'Stáhnout nebo smazat')}
-      <li class="radek">${ikona(IK.dokument)}${text('Souhlas s podmínkami')}<span class="radek-hodnota">${podminky()}</span></li>
+  const stranka = () => `<div class="vice"><h1 class="vh">${t('vice')}</h1>${profil()}
+    ${sekce('v-vzhled', t('w.vzhled'), `<fieldset class="nahledy"><legend class="vh">${t('w.vzhled')}</legend>${nahled('tmavy', t('w.tmavy'))}${nahled('svetly', t('w.svetly'))}</fieldset>`)}
+    ${sekce('v-jazyk', t('jazyk'), jazyk())}
+    ${sekce('v-soukromi', t('w.soukromi'), `<ul class="radky karta-seznam">
+      <li class="radek" id="sdileni" tabindex="-1">${ikona(IK.sdileni)}${text(t('w.sdileni'))}${window.aeroShare.consent()
+        ? `<button type="button" class="vypnout" data-vypnout>${t('w.vypnout')}</button>` : `<span class="radek-hodnota">${t('w.vypnute')}</span>`}</li>
+      ${odkaz(IK.databaze, '/soukromi.html?zpet=vice#moje-data', t('w.mojeData'), t('w.mojeDataPod'))}
+      <li class="radek">${ikona(IK.dokument)}${text(t('w.souhlas'))}<span class="radek-hodnota">${podminky()}</span></li>
     </ul>`)}
     ${ucet()}
-    ${sekce('v-podpora', 'Podpora', `<ul class="radky karta-seznam">${odkaz(IK.zprava, `mailto:${KONTAKT}`, 'Napiš nám')}</ul>`)}
+    ${sekce('v-podpora', t('w.podpora'), `<ul class="radky karta-seznam">${odkaz(IK.zprava, `mailto:${KONTAKT}`, t('w.napis'))}</ul>`)}
     <div class="paticka">
-      <nav aria-label="Právní informace"><ul class="pravni">
-        <li><a href="/podminky.html?zpet=vice">Podmínky použití</a></li>
-        <li><a href="/soukromi.html?zpet=vice">Zásady ochrany osobních údajů</a></li>
-        <li><a href="/licence.html?zpet=vice">Licence</a></li>
-        <li><button type="button" class="odkaz-tlacitko" data-podekovani aria-haspopup="dialog">Poděkování</button></li>
+      <nav aria-label="${t('w.pravni')}"><ul class="pravni">
+        <li><a href="/podminky.html?zpet=vice">${t('podminky')}</a></li>
+        <li><a href="/soukromi.html?zpet=vice">${t('zasady')}</a></li>
+        <li><a href="/licence.html?zpet=vice">${t('w.licence')}</a></li>
+        <li><button type="button" class="odkaz-tlacitko" data-podekovani aria-haspopup="dialog">${t('w.podekovani')}</button></li>
       </ul></nav>
-      <p class="verze">Verze ${VERZE}</p>
+      <p class="verze">${t('w.verze', { v: datum(VERZE, true) })}</p>
     </div></div>`;
 
   function vykresli() {
     obsah.innerHTML = stranka();
-    obsah.querySelector('.profil-jmeno').textContent = P.jezdec().jmeno || 'Profil';
+    obsah.querySelector('.profil-jmeno').textContent = P.jezdec().jmeno || t('profil');
     if (U.zapnuto) obsah.querySelector('.ucet-email').textContent = (U.cti() || {}).email || '';
   }
 
@@ -114,27 +110,26 @@
   const jazyky = document.getElementById('jazyky');
   const telefon = () => (navigator.languages || [navigator.language]).map(J.najdi).filter(Boolean).map((j) => j.kod);
   function polozkaJazyka(j) {
-    const vybrany = j === zvolenyJazyk();
+    const vybrany = j.kod === kod;
     return `<li data-kod="${j.kod}"><button type="button" class="radek jazyk"${vybrany ? ' aria-current="true"' : ''}>
-        <span class="radek-text"><span class="radek-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span><span class="radek-pod">${j.cesky}</span></span>
-        ${vybrany ? `<span class="jazyk-vybrany">${ik(IK.fajfka)}<span class="vh">, vybraný</span></span>` : ''}</button></li>`;
+        <span class="radek-text"><span class="radek-nazev" lang="${j.kod}" dir="auto">${j.nazev}</span><span class="radek-pod">${J.jmenoV(j.kod, kod)}</span></span>
+        ${vybrany ? `<span class="jazyk-vybrany">${ik(IK.fajfka)}<span class="vh">, ${t('j.vybrany')}</span></span>` : ''}</button></li>`;
   }
   function otevriJazyky() {
-    const navrzene = [...new Set([zvolenyJazyk().kod, ...telefon(), 'cs', 'en'])].map(J.najdi);
-    jazyky.innerHTML = `<div class="s-hlava"><button type="button" class="zpet" data-zavrit>${ik(IK.zpet)}<span>Zpět</span></button></div>
+    const navrzene = [...new Set([kod, ...telefon(), 'en'])].map(J.najdi);
+    jazyky.innerHTML = `<div class="s-hlava"><button type="button" class="zpet" data-zavrit>${ik(IK.zpet)}<span>${t('zpet')}</span></button></div>
       <div class="svitek"><div class="s-obal">
-        <h2 class="s-nadpis" id="jazyky-nadpis">Jazyk aplikace</h2>
-        <p class="s-pod">Zatím je hotová čeština, ostatní připravujeme.</p>
+        <h2 class="s-nadpis" id="jazyky-nadpis">${t('jazyk')}</h2>
         <div class="hledani">${ik(IK.hledat)}
-          <label class="vh" for="hledat-jazyk">Hledat jazyk</label>
-          <input type="search" id="hledat-jazyk" class="hledani-pole" placeholder="Hledat jazyk" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <label class="vh" for="hledat-jazyk">${t('j.hledat')}</label>
+          <input type="search" id="hledat-jazyk" class="hledani-pole" placeholder="${t('j.hledat')}" autocomplete="off" spellcheck="false" enterkeyhint="search">
         </div>
         <p class="vh" id="jazyky-pocet" role="status" aria-live="polite"></p>
-        <section id="jazyky-navrzene" aria-labelledby="jazyky-navrzene-nadpis"><h3 class="sekce-nadpis" id="jazyky-navrzene-nadpis">Navržené</h3>
+        <section id="jazyky-navrzene" aria-labelledby="jazyky-navrzene-nadpis"><h3 class="sekce-nadpis" id="jazyky-navrzene-nadpis">${t('j.navrzene')}</h3>
           <ul class="radky karta-seznam">${navrzene.map(polozkaJazyka).join('')}</ul></section>
-        <section id="jazyky-vse" aria-labelledby="jazyky-vse-nadpis"><h3 class="sekce-nadpis" id="jazyky-vse-nadpis">Všechny jazyky</h3>
+        <section id="jazyky-vse" aria-labelledby="jazyky-vse-nadpis"><h3 class="sekce-nadpis" id="jazyky-vse-nadpis">${t('j.vsechny')}</h3>
           <ul class="radky karta-seznam">${J.serazene().map(polozkaJazyka).join('')}</ul></section>
-        <p class="jazyky-nic" id="jazyky-nic" hidden>Žádný takový jazyk.</p>
+        <p class="jazyky-nic" id="jazyky-nic" hidden>${t('j.nic')}</p>
       </div></div>`;
     E.dialog(jazyky);
   }
@@ -147,32 +142,26 @@
     jazyky.querySelector('#jazyky-navrzene').hidden = !!dotaz.trim();
     jazyky.querySelector('#jazyky-vse').hidden = !n;
     jazyky.querySelector('#jazyky-nic').hidden = n > 0;
-    jazyky.querySelector('#jazyky-pocet').textContent = n ? `${n} ${jazyku(n)}` : 'Žádný takový jazyk.';
-  }
-  function zmenJazyk(kod) {
-    try { localStorage.setItem(KLIC_JAZYK, kod); } catch (e) { /* bez úložiště zůstane čeština */ }
-    jazyky.close();
-    vykresli();
-    obsah.querySelector('[data-jazyky]').focus({ preventScroll: true });
+    jazyky.querySelector('#jazyky-pocet').textContent = n ? `${t('j.nalezene')}: ${n}` : t('j.nic');
   }
   jazyky.addEventListener('input', (e) => { filtrujJazyky(e.target.value); });
   jazyky.addEventListener('click', (e) => {
     const li = e.target.closest('[data-kod]');
-    if (li) zmenJazyk(li.dataset.kod); else if (e.target.closest('[data-zavrit]')) jazyky.close();
+    if (li) zmen(li.dataset.kod); else if (e.target.closest('[data-zavrit]')) jazyky.close();
   });
 
   // ---------- Poděkování ----------
   const podekovani = document.getElementById('podekovani');
   podekovani.innerHTML = `<div class="panel-obal">
       <span class="uchyt" aria-hidden="true"></span>
-      <h2 class="panel-nadpis" id="podekovani-nadpis">Poděkování</h2>
+      <h2 class="panel-nadpis" id="podekovani-nadpis">${t('w.podekovani')}</h2>
       <ul class="dik">
-        <li><b>Jezdcům</b>, kteří aplikaci zkoušejí.</li>
-        <li><b>MediaPipe</b> od Googlu, najde tělo na videu přímo v telefonu.</li>
-        <li><b>Písmu Unbounded</b>, je z něj logo a nadpisy.</li>
-        <li><b>Cloudflare</b> a <b>Supabase</b>, běží na nich aplikace a databáze.</li>
+        <li>${t('w.dikJezdci')}</li>
+        <li>${t('w.dikMediapipe', { co: '<b>MediaPipe</b>' })}</li>
+        <li>${t('w.dikPismo', { co: '<b>Unbounded</b>' })}</li>
+        <li>${t('w.dikBeh', { co: '<b>Cloudflare</b>, <b>Supabase</b>' })}</li>
       </ul>
-      <button type="button" class="tlacitko" data-zavrit>Zavřít</button>
+      <button type="button" class="tlacitko" data-zavrit>${t('zavrit')}</button>
     </div>`;
   podekovani.addEventListener('click', (e) => { if (e.target === podekovani || e.target.closest('[data-zavrit]')) podekovani.close(); });
 
@@ -180,11 +169,11 @@
   const smazani = document.getElementById('smazat-ucet');
   smazani.innerHTML = `<div class="panel-obal">
       <span class="uchyt" aria-hidden="true"></span>
-      <h2 class="panel-nadpis" id="smazat-ucet-nadpis">Smazat účet?</h2>
-      <p>Účet zmizí hned a nejde vrátit. Měření v tomhle telefonu zůstanou.</p>
+      <h2 class="panel-nadpis" id="smazat-ucet-nadpis">${t('w.smazatOtazka')}</h2>
+      <p>${t('w.smazatPod')}</p>
       <p class="chyba" role="alert"></p>
-      <button type="button" class="tlacitko" data-ano>Smazat účet</button>
-      <button type="button" class="textove" data-zavrit>Nechat účet</button>
+      <button type="button" class="tlacitko" data-ano>${t('w.smazat')}</button>
+      <button type="button" class="textove" data-zavrit>${t('w.nechat')}</button>
     </div>`;
   smazani.addEventListener('click', async (e) => {
     if (e.target === smazani || e.target.closest('[data-zavrit]')) { smazani.close(); return; }
@@ -193,7 +182,7 @@
     ano.disabled = true;
     chyba.textContent = '';
     try { await U.smazUcet(); } catch (x) {
-      chyba.textContent = x.kod === 'spojeni' ? 'Nejde se připojit. Zkontroluj internet a zkus to znovu.' : `Účet se smazat nepovedlo. Napiš na ${KONTAKT}.`;
+      chyba.textContent = x.kod === 'spojeni' ? t('spojeni') : t('w.smazatChyba', { email: KONTAKT });
     }
     ano.disabled = false;
     if (!U.cti()) U.vstup(); // smazaný, nebo mezitím odhlášený
@@ -208,7 +197,7 @@
       window.aeroShare.revoke(); // jen odvolá souhlas; odeslaná čísla smaže Moje data v databázi
       vykresli();
       obsah.querySelector('#sdileni').focus({ preventScroll: true });
-      E.hlaseni('Sdílení je vypnuté.');
+      E.hlaseni(t('w.sdileniVypnute'));
     }
   });
   obsah.addEventListener('change', (e) => { if (e.target.name === 'rezim') window.wattifRezim.nastav(e.target.value === 'svetly'); });

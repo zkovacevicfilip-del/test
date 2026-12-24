@@ -3,7 +3,7 @@
   "private": true,
   "description": "wattCOUNTS: statická webová aplikace. Tento soubor slouží jen ke spuštění testů (npm test), aplikace sama žádné balíčky nepotřebuje.",
   "scripts": {
-    "test": "node tests/run.js && node tests/merit.js && node tests/ucet.js && node tests/bezpecnost.js && node tests/video-kit.js && node tests/ride3d.js && node tests/worlds3d.js && node tests/tts-prosody.mjs && node tests/zakaznici.js && node tests/prompty.js",
-    "test:webkit": "ENGINE=webkit node tests/run.js && ENGINE=webkit node tests/merit.js && ENGINE=webkit node tests/ucet.js"
+    "test": "node tests/run.js && node tests/merit.js && node tests/ucet.js && node tests/jazyky.js && node tests/bezpecnost.js && node tests/video-kit.js && node tests/ride3d.js && node tests/worlds3d.js && node tests/tts-prosody.mjs && node tests/zakaznici.js && node tests/prompty.js",
+    "test:webkit": "ENGINE=webkit node tests/run.js && ENGINE=webkit node tests/merit.js && ENGINE=webkit node tests/ucet.js && ENGINE=webkit node tests/jazyky.js"
   }
 }

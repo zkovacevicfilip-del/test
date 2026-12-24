@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; connect-src 'self' https://shwcmsuxdhgcelainmnt.supabase.co/auth/v1/ https://shwcmsuxdhgcelainmnt.supabase.co/rest/v1/rpc/smazat_ucet; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#17191B">
 <title>wattCOUNTS</title>
-<meta name="description" content="wattCOUNTS: měřicí trasa k číslu, kolik tě stojí vzduch.">
+<meta name="description" content="wattCOUNTS: measure what the wind costs you.">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=11">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=11">
 <!-- Všechny obrazovky v jedné stránce: přepínají se bez načítání. Každá má CSS ze svého návrhu, platí jen to aktivní (media v app.js). -->
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="pisma/pisma.css?v=1">
 <link rel="stylesheet" href="styles.css?v=4" id="css-domu">
 <link rel="stylesheet" href="kalkulacka/styles.css?v=3" id="css-kalkulacka" media="not all">
-<link rel="stylesheet" href="vysledky/styles.css?v=2" id="css-vysledky" media="not all">
+<link rel="stylesheet" href="vysledky/styles.css?v=3" id="css-vysledky" media="not all">
 <link rel="stylesheet" href="merit/kresby.css?v=2">
 <link rel="stylesheet" href="merit/styles.css?v=3" id="css-merit" media="not all">
 <link rel="stylesheet" href="profil/styles.css?v=1" id="css-profil" media="not all">
@@ -24,29 +24,30 @@
 <link rel="stylesheet" href="spolecne.css?v=5">
 <script src="/boot.js?v=4"></script>
 <script src="ucet/ucet.js?v=3" data-zamek></script>
-<script src="kalkulacka/vypocet.js?v=2" defer></script>
-<script src="kalkulacka/pole.js?v=1" defer></script>
-<script src="kalkulacka/app.js?v=6" defer></script>
-<script src="vysledky/vypocty.js?v=4" defer></script>
-<script src="vysledky/app.js?v=4" defer></script>
+<script src="vice/jazyky.js?v=2"></script>
+<script src="jazyk.js?v=1"></script>
+<script src="kalkulacka/vypocet.js?v=3" defer></script>
+<script src="kalkulacka/pole.js?v=2" defer></script>
+<script src="kalkulacka/app.js?v=7" defer></script>
+<script src="vysledky/vypocty.js?v=5" defer></script>
+<script src="vysledky/app.js?v=5" defer></script>
 <script src="merit/prevod.js?v=1" defer></script>
 <script src="merit/vyber.js?v=3" defer></script>
 <script src="merit/mereni.js?v=1" defer></script>
-<script src="merit/zmeny.js?v=1" defer></script>
+<script src="merit/zmeny.js?v=2" defer></script>
 <script src="merit/kresby.js?v=2" defer></script>
 <script src="merit/nacti.js?v=1" defer></script>
 <script src="merit/kamera.js?v=1" defer></script>
-<script src="merit/app.js?v=5" defer></script>
+<script src="merit/app.js?v=6" defer></script>
 <script src="/share.js?v=18" defer></script>
-<script src="profil/app.js?v=2" defer></script>
-<script src="vice/jazyky.js?v=1" defer></script>
-<script src="vice/app.js?v=3" defer></script>
-<script src="app.js?v=9" defer></script>
+<script src="profil/app.js?v=3" defer></script>
+<script src="vice/app.js?v=4" defer></script>
+<script src="app.js?v=10" defer></script>
 </head>
 <body>
 
 <header class="hlavicka">
-  <button type="button" class="profil-tlacitko" data-cil="profil" aria-label="Profil">
+  <button type="button" class="profil-tlacitko" data-cil="profil" data-t-popis="profil">
     <span class="avatar" aria-hidden="true"></span>
   </button>
   <img class="logo logo-na-tmavem" src="/icons/wattcounts.svg?v=11" alt="wattCOUNTS" width="127" height="40">
@@ -54,13 +55,13 @@
 </header>
 
 <div class="pripnuty" id="pripnuty" aria-hidden="true" hidden>
-  <span class="pripnuty-popis">Čas na kole, <span class="pripnuty-trat"></span></span>
+  <span class="pripnuty-popis"></span>
   <span class="pripnuty-cas cislo">–</span>
 </div>
 
 <main class="obsah" id="obsah">
   <h1 class="nadpis">wattCOUNTS</h1>
-  <noscript><p>Aplikace potřebuje zapnutý JavaScript.</p></noscript>
+  <noscript><p>The app needs JavaScript.</p></noscript>
 </main>
 
 <main class="obsah" id="obsah-kalkulacka" hidden></main>
@@ -73,23 +74,23 @@
 
 <main class="obsah" id="obsah-vice" hidden></main>
 
-<nav class="lista" aria-label="Hlavní nabídka">
+<nav class="lista" data-t-popis="nabidka">
   <ul class="lista-polozky">
     <li><button type="button" class="polozka" data-cil="domu" aria-current="page">
       <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5.5h4V20"/></svg>
-      <span>Domů</span></button></li>
+      <span data-t="domu"></span></button></li>
     <li><button type="button" class="polozka" data-cil="vysledky">
       <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16"/><path d="M8.5 16v-4M12.5 16V8M16.5 16v-6"/></svg>
-      <span>Výsledky</span></button></li>
+      <span data-t="vysledky"></span></button></li>
     <li class="lista-stred"><button type="button" class="fab" id="fab" data-cil="merit">
       <span class="fab-kruh"><svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 19.5h16"/><path d="M4 19.5 15.5 5.5"/><path d="M10.2 19.5a6.3 6.3 0 0 0-2.1-4.6"/><circle cx="18" cy="4.5" r="1.6"/></svg></span>
-      <span class="fab-popis">Měřit</span></button></li>
+      <span class="fab-popis" data-t="merit"></span></button></li>
     <li><button type="button" class="polozka" data-cil="kalkulacka">
       <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>
-      <span>Kalkulačka</span></button></li>
+      <span data-t="kalkulacka"></span></button></li>
     <li><button type="button" class="polozka" data-cil="vice">
       <svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="plna" cx="5" cy="12" r="2"/><circle class="plna" cx="12" cy="12" r="2"/><circle class="plna" cx="19" cy="12" r="2"/></svg>
-      <span>Více</span></button></li>
+      <span data-t="vice"></span></button></li>
   </ul>
 </nav>
 

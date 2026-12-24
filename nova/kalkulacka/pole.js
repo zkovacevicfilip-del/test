@@ -2,24 +2,25 @@
    Hodnoty sdílí s kalkulačkou současné aplikace (localStorage aero.v1, calc.c_pwr …). */
 (function (koren) {
   'use strict';
+  const { t } = koren.wattifJazyk;
   // Výchozí hodnoty jako v aplikaci, jen trať 90 km
   const POLE = {
-    pwr: { popis: 'Výkon na kole', jednotka: 'W', slovy: 've wattech', vychozi: 250, min: 30, max: 2000, mod: 'numeric' },
-    mr: { popis: 'Hmotnost jezdce', jednotka: 'kg', slovy: 'v kilogramech', vychozi: 75, min: 20, max: 200 },
-    cda: { popis: 'CdA', jednotka: 'm²', slovy: 'v metrech čtverečních', vychozi: 0.24, min: 0.1, max: 0.8 },
-    dist: { popis: 'Délka trati', jednotka: 'km', slovy: 'v kilometrech', vychozi: 90, min: 1, max: 1000 },
-    mb: { popis: 'Kolo a výbava', jednotka: 'kg', slovy: 'v kilogramech', vychozi: 9, min: 0, max: 40 },
-    crr: { popis: 'Valivý odpor Crr', jednotka: '', slovy: '', vychozi: 0.004, min: 0, max: 0.03 },
-    eff: { popis: 'Účinnost převodů', jednotka: '%', slovy: 'v procentech', vychozi: 97.5, min: 50, max: 100 },
-    temp: { popis: 'Teplota vzduchu', jednotka: '°C', slovy: 've stupních Celsia', vychozi: 20, min: -30, max: 50 },
-    alt: { popis: 'Nadmořská výška', jednotka: 'm', slovy: 'v metrech', vychozi: 300, min: -400, max: 5000, mod: 'numeric' },
+    pwr: { popis: t('pole.pwr'), jednotka: 'W', vychozi: 250, min: 30, max: 2000, mod: 'numeric' },
+    mr: { popis: t('pole.mr'), jednotka: 'kg', vychozi: 75, min: 20, max: 200 },
+    cda: { popis: 'CdA', jednotka: 'm²', vychozi: 0.24, min: 0.1, max: 0.8 },
+    dist: { popis: t('pole.dist'), jednotka: 'km', vychozi: 90, min: 1, max: 1000 },
+    mb: { popis: t('pole.mb'), jednotka: 'kg', vychozi: 9, min: 0, max: 40 },
+    crr: { popis: t('pole.crr'), jednotka: '', vychozi: 0.004, min: 0, max: 0.03 },
+    eff: { popis: t('pole.eff'), jednotka: '%', vychozi: 97.5, min: 50, max: 100 },
+    temp: { popis: t('pole.temp'), jednotka: '°C', vychozi: 20, min: -30, max: 50 },
+    alt: { popis: t('pole.alt'), jednotka: 'm', vychozi: 300, min: -400, max: 5000, mod: 'numeric' },
   };
   const ZAVODY = [
-    { id: 'sprint', nazev: 'Sprint', km: 20 },
-    { id: 'olymp', nazev: 'Olympijský', km: 40 },
+    { id: 'sprint', nazev: t('z.sprint'), km: 20 },
+    { id: 'olymp', nazev: t('z.olymp'), km: 40 },
     { id: '703', nazev: '70.3', km: 90 },
     { id: 'ironman', nazev: 'Ironman', km: 180 },
-    { id: 'vlastni', nazev: 'Jiná trať', km: null },
+    { id: 'vlastni', nazev: t('z.vlastni'), km: null },
   ];
 
   function zkontroluj(id, text) {

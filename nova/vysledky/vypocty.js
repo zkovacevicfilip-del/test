@@ -6,6 +6,7 @@
 (function (koren) {
   'use strict';
   const V = koren.wattifVypocet;
+  const { t } = koren.wattifJazyk;
   const LIMIT = 0.85; // pozice smí využít nejvýš 85 % rozsahu (pos.js)
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
@@ -17,7 +18,7 @@
   // ---------- Statistika (jako aero.js) ----------
   const tq = (df) => {
     const T = [[1, 12.71], [2, 4.30], [3, 3.18], [4, 2.78], [5, 2.57], [6, 2.45], [7, 2.36], [8, 2.31], [9, 2.26], [10, 2.23], [12, 2.18], [15, 2.13], [20, 2.09], [30, 2.04], [60, 2.00]];
-    for (const [d, t] of T) if (df <= d) return t;
+    for (const [d, x] of T) if (df <= d) return x;
     return 1.96;
   };
   // Rozdíl CdA a − b s 95% nejistotou (t-test se společným rozptylem jako tTest v aero.js), ze souhrnu kol {n, prumer, sd}
@@ -82,7 +83,10 @@
     return Object.keys(UHLY).some((k) => cislo(u[k + 'P'])) || cislo(u.lokty) ? u : null;
   }
   function pozice(r, i) {
-    const p = { id: 'p' + i, nazev: esc(String(r.name || '').trim() || 'Pozice'), datum: den(r.date) };
+    // Název z Měřit, který jezdec nezměnil, se skládá znovu v jazyce aplikace
+    const mr = r.merit && typeof r.merit === 'object' ? r.merit : null;
+    const zMeritu = mr && mr.nazev && mr.nazev === r.name ? koren.wattifNazevPozice(mr.zmena) : '';
+    const p = { id: 'p' + i, nazev: esc(zMeritu || String(r.name || '').trim() || t('v.pozice')), datum: den(r.date) };
     const u = uhly(r);
     if (u) p.uhly = u;
     if (r.area && cislo(r.area.m2) && r.area.m2 > 0) p.plocha = { m2: r.area.m2 }; // plocha nemá vlastní datum, patří ke dni uložení pozice
@@ -91,11 +95,11 @@
       if (c.source === 'jízda') {
         p.jizda = { datum: den(c.date) || p.datum, prumer: c.value, sd: cislo(c.sd) ? c.sd : null, n: cislo(c.laps) ? c.laps : 1 };
         p.jizda.pul = pulPrumeru(p.jizda);
-      } else p.cdaJinak = { hodnota: c.value, zdroj: c.source === 'plocha' ? 'z varianty čelní plochy' : 'zadané ručně' };
+      } else p.cdaJinak = { hodnota: c.value, zdroj: t(c.source === 'plocha' ? 'v.zPlochy' : 'v.rucne') };
     }
     const m = r.mobility || {};
     // Z obrazovky Měřit (../merit/): komfort, úhly z boku { koleno, rameno, kycel, predlokti }, nebo čelní plocha proti pozici 1 téhož měření
-    if (r.merit && typeof r.merit === 'object') p.merit = { komfort: r.merit.komfort, uhly: r.merit.uhly || null, plocha: r.merit.plocha };
+    if (mr) p.merit = { komfort: mr.komfort, uhly: mr.uhly || null, plocha: mr.plocha };
     if (cislo(m.m1) || cislo(m.m2)) p.mob = { kycel: cislo(m.m1) && m.m1 < 180 ? m.m1 : null, rameno: cislo(m.m2) && m.m2 > 0 ? m.m2 : null };
     return p;
   }
@@ -138,7 +142,7 @@
     const areas = Array.isArray(aero.areas) ? aero.areas : [];
     const ref = areas[aero.refIdx] || areas[0];
     const varianty = areas.filter((a) => a && cislo(a.area) && a.area > 0).map((a) => ({
-      nazev: esc(String(a.name || '').trim() || 'Varianta'), m2: a.area, ref: a === ref,
+      nazev: esc(String(a.name || '').trim() || t('v.varianta')), m2: a.area, ref: a === ref,
       rozdil: ref && ref !== a && ref.area > 0 ? (a.area - ref.area) / ref.area : null, cda: cislo(a.mcda) && a.mcda > 0 ? a.mcda : null,
     }));
 
@@ -153,7 +157,7 @@
     const datumy = udalosti.map((u) => u.datum).concat(mobilita ? [mobilita.datum] : []);
     const dny = [...new Set(datumy)].sort().reverse().map((datum) => {
       const u = udalosti.filter((x) => x.datum === datum);
-      const typy = PORADI.filter((t) => u.some((x) => x.typ === t));
+      const typy = PORADI.filter((typ) => u.some((x) => x.typ === typ));
       return { datum, zaznamy: typy.map((typ) => ({ typ, pozice: u.filter((x) => x.typ === typ).map((x) => x.pozice) })), mobilita: !!mobilita && datum === mobilita.datum };
     });
 
@@ -180,5 +184,7 @@
     };
   }
 
+  /** „Pozice 1“, nebo „Pozice 2: Sedlo je výš“ (zmena = id z ../merit/zmeny.js). Ukládá ho i Měřit. */
+  koren.wattifNazevPozice = (zmena) => (zmena ? `${t('e.pozice', { n: 2 })}: ${t(`h.${zmena}`)}` : t('e.pozice', { n: 1 }));
   koren.wattifVysledky = { LIMIT, data, tTest };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
