@@ -10,9 +10,9 @@
   --hledi: #2A2C2E;
   --obrys-kresby: #1E2022;
   --ram: #5A5E62;
-  --kolo: #4A4D50;
   --disk: #2A2D2F;
   --komponent: #A6A8A6;
+  --trenazer: #C6C5BE;
 }
 
 .kresba { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -24,7 +24,7 @@
 .k-rafek { fill: none; stroke: var(--disk); stroke-width: 44; } .k-stred { fill: var(--komponent); }
 .k-ram { stroke: var(--ram); } .k-sedlovka { stroke: var(--komponent); } .k-sedlo { fill: var(--komponent); stroke: var(--komponent); }
 .k-klika { stroke: var(--komponent); } .k-prevodnik { fill: var(--disk); stroke: var(--komponent); stroke-width: 7; }
-.k-trenazer { fill: none; stroke: var(--kolo); stroke-width: 16; stroke-linecap: round; } .k-kolo-zepredu { fill: var(--disk); stroke: var(--komponent); stroke-width: 5; }
-.k-sedlo-cara { fill: none; stroke: var(--kolo); stroke-width: 8; stroke-linecap: round; }
+.k-trenazer { stroke: var(--trenazer); } .k-setrvacnik { fill: var(--disk); stroke: var(--trenazer); stroke-width: 8; } .k-podlozka { fill: var(--trenazer); }
+.k-kolo-zepredu { fill: var(--disk); stroke: var(--komponent); stroke-width: 5; }
 .p-kolo { fill: var(--komponent); } .p-telefon { fill: var(--text); } .p-oko { fill: var(--bg); } .p-stativ { fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
 .p-zaber { fill: var(--text); opacity: 0.1; } .je-zvolene .p-zaber { fill: var(--akcent); opacity: 0.42; } .je-skryte { opacity: 0; }
