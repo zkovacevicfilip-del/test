@@ -5,7 +5,7 @@
 'use strict';
 window.wattifUcet = (() => {
   // Veřejný klíč aplikace (Supabase → Settings → API Keys → Publishable key, začíná sb_publishable_). Prázdný = účty vypnuté.
-  const KLIC = '';
+  const KLIC = 'sb_publishable_SxzQ7MdHFTsZa4nBzCuEIA_MgCnZqet';
   const ADRESA = 'https://shwcmsuxdhgcelainmnt.supabase.co';
   const RELACE = 'wattif.ucet', GOOGLE = 'wattif.ucet.google', PODMINKY = 'aero.terms';
   // Supabase přihlášení skončil: smazaný účet, odhlášení jinde, změněné heslo. Výpadek sítě ani serveru neodhlašuje.
