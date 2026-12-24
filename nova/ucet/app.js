@@ -197,7 +197,7 @@
     return !text;
   }
   function overEmail() {
-    stav.email = hodnota('email').trim();
+    stav.email = hodnota('email').trim().toLowerCase(); // jako Supabase: Jan@ a jan@ je jedna adresa
     return ukazChybu('email', O.email(stav.email) ? '' : t('emailChyba'));
   }
   function overSouhlas() {
@@ -207,6 +207,7 @@
   function overHeslo(nove) {
     stav.heslo = hodnota('heslo');
     if (!stav.heslo) return ukazChybu('heslo', t('hesloPrazdne'));
+    if (nove && new TextEncoder().encode(stav.heslo).length > 72) return ukazChybu('heslo', t('hesloDlouhe')); // víc Supabase nevezme
     return ukazChybu('heslo', !nove || O.heslo(stav.heslo) ? '' : t('hesloChyba'));
   }
   // Pole s první chybou dostane fokus (u souhlasu zaškrtávátko)

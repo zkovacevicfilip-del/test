@@ -104,13 +104,16 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await p.fill("#email", jezdec); await p.check("#souhlas"); await dal(p);
       await p.fill("#heslo", "kratke"); await dal(p);
       ok(T + "slabé heslo neodešle", await p.locator("#heslo-chyba").innerText() !== "" && !volani.some(v => v.includes("signup")));
+      await p.fill("#heslo", "Dlouhe1" + "ž".repeat(33)); await dal(p); // 40 znaků, ale 73 bajtů: Supabase počítá bajty
+      ok(T + "heslo nad hranicí Supabase to řekne a neodešle", /72/.test(await p.locator("#heslo-chyba").innerText()) && !volani.some(v => v.includes("signup")));
       await p.fill("#heslo", H);
       await p.evaluate(() => { const f = document.querySelector("#obrazovka form"); f.requestSubmit(); f.requestSubmit(); });
       await p.locator("#kod").waitFor();
       ok(T + "dvojí odeslání založí jen jednu registraci", volani.filter(v => v.includes("/signup")).length === 1, volani.join(", "));
       ok(T + "nový kód jde poslat až za minutu", await p.locator("#znovu-kod").isDisabled());
-      await p.goBack(); await p.locator("#heslo").waitFor(); await p.fill("#heslo", H); await dal(p); await p.locator("#kod").waitFor();
-      ok(T + "krok zpět a znovu dál nepošle druhý kód", volani.filter(v => v.includes("/signup")).length === 1);
+      await p.goBack(); await p.locator("#heslo").waitFor(); await p.goBack(); await p.locator("#email").waitFor(); await p.fill("#email", ` ${jezdec.toUpperCase()} `); await dal(p);
+      await p.fill("#heslo", H); await dal(p); await p.locator("#kod").waitFor();
+      ok(T + "kroky zpět a stejný e-mail velkými písmeny nepošlou druhý kód", volani.filter(v => v.includes("/signup")).length === 1);
       await p.fill("#kod", "12ab34"); ok(T + "do kódu jdou psát jen číslice", await p.inputValue("#kod") === "1234");
       await p.fill("#kod", "00000000"); await dal(p); await p.locator("#kod-chyba:not(:empty)").waitFor();
       ok(T + "špatný kód to řekne a nechá zkusit znovu", await p.locator("#kod").isVisible());
