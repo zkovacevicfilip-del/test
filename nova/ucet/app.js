@@ -4,6 +4,7 @@
 'use strict';
 {
   const U = window.wattifUcet;
+  const P = window.wattifPole;
   const J = window.wattifJazyky;
   const TX = window.wattifTexty;
   const O = window.wattifOvereni;
@@ -14,12 +15,18 @@
   const PRAVNI = { cs: { podminky: '/podminky.html', zasady: '/soukromi.html' }, en: { podminky: '/terms.html', zasady: '/privacy.html' } };
   // Google přihlášení ve vestavěném okně aplikace pro Android zakazuje: tam je tlačítko až s nativním doplňkem (krok C2)
   const GOOGLE = !/; wv\)/.test(navigator.userAgent);
+  const JAK = ['misto', 'pozice', 'srovnani']; // jak aplikace funguje, id kroku je i název videa
   const KROKY = {
-    registrace: ['email', 'heslo', 'kod', 'zustat'],
+    registrace: [...JAK, 'email', 'heslo', 'kod', 'zustat'],
     prihlaseni: ['email', 'heslo', 'zustat'],
     obnova: ['kod', 'noveHeslo', 'zustat'],
     google: ['souhlas', 'zustat'],
   };
+  // Závod, výkon a hmotnost: po registraci vždy, po přihlášení, jen když v telefonu ještě nejsou. Zjistí se jednou, ať se
+  // seznam kroků nezmění, když je jezdec právě vyplní.
+  const UDAJE = ['zavod', 'vykon', 'vaha'];
+  const chybiUdaje = ['dist', 'pwr', 'mr'].some((id) => Number.isNaN(P.zadane(id)));
+  const kroky = () => [...KROKY[stav.tok], ...(stav.tok === 'registrace' || chybiUdaje ? UDAJE : [])];
 
   const uloz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bez úložiště platí do zavření */ } };
   const nacti = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -32,6 +39,7 @@
     oko: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     fajfka: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     kruh: '<circle cx="12" cy="12" r="7"/>',
+    prehrat: '<path d="M8 5.5v13l10.5-6.5z"/>',
     hledat: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   };
 
@@ -101,13 +109,66 @@
   const tlacitko = (text) => `<button type="submit" class="tlacitko">${text}</button>`;
   const prepnoutNa = (tok) => (tok === 'prihlaseni'
     ? `<p class="paticka"><span>${t('masUcet')}</span> <button type="button" class="odkaz-tlacitko" data-akce="prihlasit">${t('prihlasitSe')}</button></p>`
-    : `<p class="paticka"><span>${t('novy')}</span> <button type="button" class="odkaz-tlacitko" data-akce="zacit">${t('vytvoritUcet')}</button></p>`);
+    : `<p class="paticka"><span>${t('novy')}</span> <button type="button" class="odkaz-tlacitko" data-akce="na-registraci">${t('vytvoritUcet')}</button></p>`);
+
+  // ---------- Telefon s videem, jak měření vypadá ----------
+  // Hraje samo ve smyčce, klepnutí na telefon ho zastaví a pustí (WCAG 2.2.2). Slova jsou vždy pod telefonem, ve videu jen čísla.
+  // Videa kreslí a skládá repozitář wattIF (navrhy/onboarding/video), přenáší je nastroje/mereni-do-aplikace.mjs.
+  const telefonSVideem = (klip) => `<button type="button" class="telefon" data-akce="video" aria-label="${t('videoPrehrat')}"><span class="displej">
+      <video class="klip" muted loop playsinline preload="none" poster="video/${klip}.jpg" width="540" height="1174" tabindex="-1" aria-hidden="true">
+        <source src="video/${klip}.mp4" type="video/mp4"><source src="video/${klip}.webm" type="video/webm"></video>
+      <span class="ostruvek"></span><span class="prehrat">${ik(IK.prehrat)}</span></span></button>`;
+  function pustVideo(kde) {
+    const v = kde.querySelector('video');
+    window.wattifVideo(v).then(() => { if (v.isConnected && v.offsetParent && !matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {}); });
+  }
+
+  // ---------- Údaje pro výpočet: závod, výkon, hmotnost ----------
+  const cislem = (x) => (Number.isNaN(x) ? '' : String(x).replace('.', ui() === 'cs' ? ',' : '.'));
+  function poleCislo(id, { pod = '', enter = 'done' } = {}) {
+    const p = P.POLE[id];
+    return `<div class="pole"><label for="${id}">${t('pole')[id]}</label>
+      <div class="vstup-obal"><input class="vstup" id="${id}" name="${id}" type="text" inputmode="${p.mod || 'decimal'}" autocomplete="off" enterkeyhint="${enter}" value="${cislem(P.zadane(id))}" aria-describedby="${pod ? `${id}-pod ` : ''}${id}-chyba"><span class="jednotka">${p.jednotka}</span></div>
+      ${pod ? `<p class="pole-pod" id="${id}-pod">${pod}</p>` : ''}<p class="chyba" id="${id}-chyba"></p></div>`;
+  }
+  function poleZavod() {
+    const km = P.zadane('dist'), vybrany = Number.isNaN(km) ? null : P.zavodPodleKm(km).id;
+    return `<fieldset class="zavody" id="zavod" aria-describedby="zavod-chyba"><legend class="vh">${t('zavodNadpis')}</legend>
+        ${P.ZAVODY.map((z) => `<label class="zavod"><input type="radio" name="zavod" value="${z.id}"${vybrany === z.id ? ' checked' : ''}><span>${t('zavody')[z.id]}</span>${z.km ? `<span class="zavod-km">${z.km} km</span>` : ''}</label>`).join('')}</fieldset>
+      <p class="chyba" id="zavod-chyba"></p>
+      <div id="vlastni-trat"${vybrany === 'vlastni' ? '' : ' hidden'}>${poleCislo('dist')}</div>`;
+  }
+  // Prázdné kolo a výbava nevadí, ostatní pole kroku jsou povinná; kdo údaj nezná, krok přeskočí
+  function overUdaje(ids) {
+    const nove = {};
+    for (const id of ids) {
+      const text = hodnota(id), x = P.zkontroluj(id, text), prazdne = id === 'mb' && !text.trim();
+      ukazChybu(id, prazdne || Number.isFinite(x) ? '' : t('poleChyba', cislem(P.POLE[id].min), cislem(P.POLE[id].max), P.POLE[id].jednotka));
+      if (!prazdne) nove[id] = x;
+    }
+    if (Object.values(nove).some(Number.isNaN)) return false;
+    for (const [id, x] of Object.entries(nove)) P.uloz(id, x);
+    return true;
+  }
+  function overZavod() {
+    const v = najdi('input[name="zavod"]:checked');
+    ukazChybu('zavod', v ? '' : t('zavodChyba'));
+    if (!v) return false;
+    const { km } = P.ZAVODY.find((z) => z.id === v.value);
+    if (!km) return overUdaje(['dist']);
+    P.uloz('dist', km);
+    return true;
+  }
 
   // Obsah kroku: { nadpis, pod, telo }. Formuláře mají novalidate, chyby ukazuje skript u pole.
   function obsahKroku() {
     const { tok, krok } = stav;
     const form = (telo) => `<form class="formular" novalidate>${telo}</form>`;
     const tucne = `<b>${esc(stav.email)}</b>`;
+    const preskocit = `<button type="button" class="textove" data-akce="preskocit">${t('preskocit')}</button>`;
+    if (krok === 'zavod') return { nadpis: t('zavodNadpis'), pod: t('zavodPod'), telo: form(`${poleZavod()}${tlacitko(t('pokracovat'))}${preskocit}`) };
+    if (krok === 'vykon') return { nadpis: t('vykonNadpis'), pod: t('vykonPod'), telo: form(`${poleCislo('pwr')}${tlacitko(t('pokracovat'))}${preskocit}`) };
+    if (krok === 'vaha') return { nadpis: t('vahaNadpis'), pod: t('vahaPod'), telo: form(`${poleCislo('mr', { enter: 'next' })}${poleCislo('mb', { pod: t('mbPod') })}${tlacitko(t('hotovo'))}${preskocit}`) };
     if (krok === 'email' && tok === 'registrace') {
       return { nadpis: t('regNadpis'), pod: GOOGLE ? t('regPodB') : '', telo: form(`${google()}${poleEmail('next')}${souhlas()}${tlacitko(t('pokracovat'))}`) + prepnoutNa('prihlaseni') };
     }
@@ -138,18 +199,26 @@
 
   // ---------- Vykreslení ----------
   function vykresli({ fokus = true } = {}) {
-    const { krok, tok } = stav;
+    const { krok } = stav;
     clearInterval(casovacOdpoctu);
     uvod.hidden = !!krok;
     obrazovka.hidden = !krok;
-    if (!krok) { obrazovka.innerHTML = ''; return; }
+    if (!krok) { obrazovka.innerHTML = ''; pustVideo(uvod); return; }
+    uvod.querySelector('video').pause();
     // Tlačítko Zpět na telefonu vrátí o krok místo zavření aplikace
     if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
-    const o = obsahKroku();
-    const i = KROKY[tok].indexOf(krok);
-    const zpetTlacitko = krok === 'zustat' ? '<span class="zpet" aria-hidden="true"></span>' : `<button type="button" class="zpet" data-akce="zpet" aria-label="${t('zpet')}">${ik(IK.zpet)}</button>`;
-    obrazovka.innerHTML = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${KROKY[tok].length}" value="${i + 1}" aria-label="${t('krok', i + 1, KROKY[tok].length)}"></progress></div>
-      <div class="o-obal"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${o.nadpis}</h1>${o.pod ? `<p class="o-pod">${o.pod}</p>` : ''}${o.telo}</div>`;
+    const i = kroky().indexOf(krok), z = kroky().length;
+    const zpetTlacitko = krok === 'zustat' || krok === 'zavod' ? '<span class="zpet" aria-hidden="true"></span>' : `<button type="button" class="zpet" data-akce="zpet" aria-label="${t('zpet')}">${ik(IK.zpet)}</button>`;
+    const hlava = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${z}" value="${i + 1}" aria-label="${t('krok', i + 1, z)}"></progress></div>`;
+    if (JAK.includes(krok)) {
+      const [nadpis, pod] = t('jak')[krok];
+      obrazovka.innerHTML = `${hlava}<div class="jak">${telefonSVideem(krok)}<div class="uvod-spodek"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${nadpis}</h1><p class="o-pod">${pod}</p>
+          <button type="button" class="tlacitko" data-akce="dalsi">${t('pokracovat')}</button></div></div>`;
+      pustVideo(obrazovka);
+    } else {
+      const o = obsahKroku();
+      obrazovka.innerHTML = `${hlava}<div class="o-obal"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${o.nadpis}</h1>${o.pod ? `<p class="o-pod">${o.pod}</p>` : ''}${o.telo}</div>`;
+    }
     if (fokus) obrazovka.querySelector('h1').focus();
     window.scrollTo(0, 0);
     if (krok === 'kod') spustOdpocet();
@@ -159,6 +228,7 @@
   function prelozUvod() {
     html.lang = ui();
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    document.getElementById('ukazka-mereni').innerHTML = telefonSVideem('uvod');
     const j = J.najdi(stav.jazyk);
     document.getElementById('cip-kod').textContent = j.kod.split('-')[0].toUpperCase();
     // Čtečka přečte „Language: EN (English)“: viditelný kód je součástí názvu (WCAG 2.5.3)
@@ -172,6 +242,10 @@
     stav.krok = krok;
     vykresli();
   }
+  function dalsi() {
+    const s = kroky(), krok = s[s.indexOf(stav.krok) + 1];
+    if (krok) jdi(stav.tok, krok); else dovnitr();
+  }
   function domu() {
     stav.tok = null;
     stav.krok = null;
@@ -180,11 +254,11 @@
   }
   function zpet() {
     const { tok, krok } = stav;
-    if (krok === 'zustat') vykresli(); // volbu je potřeba udělat
+    if (krok === 'zustat' || krok === 'zavod') vykresli(); // volbu je potřeba udělat a pak už platí
     else if (krok === 'noveHeslo' || krok === 'souhlas') { U.odhlas(); domu(); } // bez hesla nebo souhlasu dál nejde
     else if (tok === 'obnova') jdi('prihlaseni', 'heslo');
-    else if (krok === 'email') domu();
-    else jdi(tok, KROKY[tok][KROKY[tok].indexOf(krok) - 1]);
+    else if (krok === KROKY[tok][0]) domu();
+    else jdi(tok, kroky()[kroky().indexOf(krok) - 1]);
   }
 
   // ---------- Kontroly polí ----------
@@ -213,7 +287,7 @@
   // Pole s první chybou dostane fokus (u souhlasu zaškrtávátko)
   function fokusNaChybu() {
     const prvni = najdi('[aria-invalid="true"]');
-    if (prvni) { prvni.focus(); prvni.scrollIntoView({ block: 'center' }); }
+    if (prvni) { (prvni.matches('fieldset') ? prvni.querySelector('input') : prvni).focus(); prvni.scrollIntoView({ block: 'center' }); }
   }
   function aktualizujPravidla(h) {
     for (const p of O.PRAVIDLA) {
@@ -332,6 +406,7 @@
       kod: [overKod, async () => { await U.over(stav.email, hodnota('kod'), 'recovery'); zapomenKod(); jdi('obnova', 'noveHeslo'); }],
       noveHeslo: [() => overHeslo(true), async () => { await U.nastavHeslo(stav.heslo); stav.heslo = ''; await poPrihlaseni(stav.souhlas); }],
     },
+    udaje: { zavod: [overZavod, dalsi], vykon: [() => overUdaje(['pwr']), dalsi], vaha: [() => overUdaje(['mr', 'mb']), dalsi] },
     google: { souhlas: [overSouhlas, async () => { await U.ulozSouhlas(); prihlaseno(); }] },
   };
   function overKod() { return ukazChybu('kod', O.kod(hodnota('kod')) ? '' : t('kodChyba')); }
@@ -410,6 +485,7 @@
     stav.jazyk = kod;
     uloz(KLIC_JAZYK, kod);
     prelozUvod();
+    pustVideo(uvod);
     jazykyDialog.close(); // fokus se vrátí na čip jazyka
     if (!TX[kod]) ukazHlaseni(t('jazykJiny', J.najdi(kod).nazev));
   }
@@ -420,15 +496,15 @@
     if (!cil) return;
     if (cil.dataset.jazyk) { zmenJazyk(cil.dataset.jazyk); return; }
     const akce = cil.dataset.akce;
-    if (akce === 'zacit' || akce === 'prihlasit') {
+    if (akce === 'zacit' || akce === 'prihlasit' || akce === 'na-registraci') {
       nactiRobota().catch(() => {}); // předem, ať se na ověření nečeká
-      jdi(akce === 'zacit' ? 'registrace' : 'prihlaseni');
+      if (akce === 'na-registraci') jdi('registrace', 'email'); else jdi(akce === 'zacit' ? 'registrace' : 'prihlaseni');
     } else if (akce === 'jazyk') otevriJazyky();
     else if (akce === 'zavrit-jazyky') jazykyDialog.close();
     else if (akce === 'zpet') history.back();
     else if (akce === 'google') {
       if (stav.tok === 'registrace' && !overSouhlas()) fokusNaChybu(); else pracuj(() => U.google(stav.tok === 'registrace'));
-    } else if (akce === 'jiny-email') { zapomenKod(); jdi(stav.tok === 'obnova' ? 'prihlaseni' : 'registrace'); najdi('#email').focus(); }
+    } else if (akce === 'jiny-email') { zapomenKod(); jdi(stav.tok === 'obnova' ? 'prihlaseni' : 'registrace', 'email'); najdi('#email').focus(); }
     else if (akce === 'znovu-kod') {
       pracuj(async () => {
         await (stav.tok === 'obnova' ? U.zapomenute : U.kodZnovu)(stav.email, await robot());
@@ -439,8 +515,10 @@
     } else if (akce === 'zapomenute') pracuj(() => posliKod('obnova', U.zapomenute));
     else if (akce === 'zustat-ano' || akce === 'zustat-ne') {
       try { U.zustat(akce === 'zustat-ano'); } catch (x) { /* plné úložiště: přihlášení vydrží do zavření */ }
-      dovnitr();
+      dalsi();
     }
+    else if (akce === 'dalsi' || akce === 'preskocit') dalsi();
+    else if (akce === 'video') { const v = cil.querySelector('video'); if (v.paused) v.play().catch(() => {}); else v.pause(); }
     else if (akce === 'ukaz-heslo') {
       const pole = najdi('#heslo'), ukazat = pole.type === 'password';
       pole.type = ukazat ? 'text' : 'password';
@@ -451,7 +529,7 @@
   document.addEventListener('submit', (e) => {
     e.preventDefault();
     if (pracuje) return;
-    const [kontrola, prace] = ODESLANI[stav.tok][stav.krok];
+    const [kontrola, prace] = ODESLANI[UDAJE.includes(stav.krok) ? 'udaje' : stav.tok][stav.krok];
     if (kontrola()) pracuj(prace); else fokusNaChybu();
   });
 
@@ -464,6 +542,22 @@
     if (el.getAttribute('aria-invalid')) ukazChybu(el.id, '');
   });
 
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'zavod') return;
+    ukazChybu('zavod', '');
+    const vlastni = najdi('#vlastni-trat');
+    vlastni.hidden = e.target.value !== 'vlastni';
+    if (!vlastni.hidden) vlastni.querySelector('input').focus();
+  });
+  // Telefon ukáže trojúhelník a čtečka řekne Přehrát, když video stojí
+  for (const co of ['play', 'pause']) {
+    document.addEventListener(co, (e) => {
+      const tel = e.target.closest('.telefon');
+      tel.classList.toggle('hraje', co === 'play');
+      tel.setAttribute('aria-label', t(co === 'play' ? 'videoZastavit' : 'videoPrehrat'));
+    }, true);
+  }
+
   jazykyDialog.addEventListener('close', () => { if (history.state && history.state.dialog) history.back(); });
   window.addEventListener('popstate', () => {
     if (jazykyDialog.open) jazykyDialog.close();
@@ -474,7 +568,6 @@
   // ---------- Start ----------
   async function start() {
     if (!U.zapnuto || U.prihlaseny()) { dovnitr(); return; }
-    document.getElementById('ukazka-mereni').innerHTML = window.wattifKresby.bok;
     prelozUvod();
     const dotaz = new URLSearchParams(location.search);
     if (dotaz.has('code') || dotaz.has('error')) { // návrat z Googlu

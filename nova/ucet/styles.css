@@ -1,5 +1,5 @@
 /* Úvod, registrace a přihlášení nové aplikace wattCOUNTS (krok B5): vybraný návrh B Kroky z navrhy/onboarding v repozitáři
-   wattIF. Barvy jen v :root, světlé jsou v ../spolecne.css (tady jen telefon a tlačítko Google podle Sign in with Google
+   wattIF. Barvy jen v :root, světlé jsou v ../spolecne.css (tady jen tlačítko Google podle Sign in with Google
    Branding Guidelines). */
 
 :root {
@@ -19,11 +19,12 @@
   --stin-maly: rgba(0, 0, 0, 0.28);
   --zavoj: rgba(8, 9, 10, 0.66);
 
-  /* Telefon na úvodu: rám, displej (zatím volné místo pro ukázku měření) a rohy rámečku jako na vzoru */
+  /* Telefon s videem měření, ve světlém režimu stejný; displej má pozadí videa (video/scena.css) */
   --telefon-ram: #34363A;
   --telefon-hrana: #4C4E52;
-  --displej: #0E1011;
-  --roh: #BEBEBA;
+  --displej: #17191B;
+  --zavoj-videa: rgba(8, 9, 10, 0.72);
+  --na-videu: #FFFFFF;
 
   /* Tlačítko Google: tmavé podle Sign in with Google Branding Guidelines (Fill, Stroke, Font) */
   --g-pozadi: #131314;
@@ -40,10 +41,6 @@
 
 /* Světlý režim: úvod vypadá jako vzor autora, bílé pozadí a černé tlačítko */
 :root[data-rezim="svetly"] {
-  --telefon-ram: #17191B;
-  --telefon-hrana: #17191B;
-  --displej: #F4F3EF;
-  --roh: #46474A;
   --g-pozadi: #FFFFFF;
   --g-okraj: #747775;
   --g-text: #1F1F1F;
@@ -86,9 +83,10 @@ a { color: inherit; }
 .cip-kod { letter-spacing: 0.02em; }
 
 /* Telefon: výška podle obrazovky, šířka z poměru stran telefonu, rohy a výřez se škálují s výškou */
+.ukazka-mereni { display: contents; }
 .telefon {
   --vyska: clamp(200px, calc(100dvh - var(--rezerva)), 540px);
-  position: relative; flex: none;
+  position: relative; flex: none; display: block; border: 0; color: inherit;
   height: var(--vyska); width: calc(var(--vyska) * 0.478);
   margin-top: 6px; padding: calc(var(--vyska) * 0.017);
   border-radius: calc(var(--vyska) * 0.088);
@@ -110,14 +108,14 @@ a { color: inherit; }
   width: 32%; height: calc(var(--vyska) * 0.036); transform: translateX(-50%);
   border-radius: 999px; background: var(--telefon-ram);
 }
-/* Rámeček ze čtyř rohů jako hledáček na vzoru; uvnitř bude ukázka měření */
-.roh { position: absolute; width: 22%; aspect-ratio: 1; border: 0 solid var(--roh); }
-.roh-lh { left: 18%; top: 26%; border-width: 3px 0 0 3px; border-top-left-radius: 12px; }
-.roh-ph { right: 18%; top: 26%; border-width: 3px 3px 0 0; border-top-right-radius: 12px; }
-.roh-ld { left: 18%; bottom: 26%; border-width: 0 0 3px 3px; border-bottom-left-radius: 12px; }
-.roh-pd { right: 18%; bottom: 26%; border-width: 0 3px 3px 0; border-bottom-right-radius: 12px; }
-.ukazka-mereni { width: 74%; }
-.ukazka-mereni .podlaha { display: none; }
+/* Video má poměr stran displeje; trojúhelník je vidět, jen když video stojí */
+.klip { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.prehrat {
+  position: absolute; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--zavoj-videa); color: var(--na-videu);
+}
+.prehrat .ikona { width: 32px; height: 32px; margin-left: 3px; fill: currentColor; }
+.hraje .prehrat { display: none; }
 
 .uvod-spodek { align-self: stretch; margin-top: auto; padding-top: 22px; text-align: center; }
 .titulek {
@@ -171,6 +169,11 @@ a { color: inherit; }
 .o-pod { margin: -8px 0 20px; color: var(--text-2); font-size: 16px; overflow-wrap: anywhere; }
 .o-spodek { margin-top: auto; padding-top: 20px; }
 
+/* Jak aplikace funguje: telefon s videem, pod ním jedna věta a tlačítko, všechno bez posouvání */
+.jak { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0 var(--odsazeni) calc(24px + env(safe-area-inset-bottom)); }
+.jak .o-nadpis { margin-bottom: 12px; text-wrap: balance; }
+.jak .o-pod { min-height: 3em; margin: 0 0 18px; text-wrap: balance; } /* dva řádky, ať tlačítko mezi stránkami neskáče */
+
 /* ---------- Formulář ---------- */
 .formular { display: grid; gap: 14px; }
 .pole { display: grid; gap: 6px; }
@@ -181,7 +184,20 @@ a { color: inherit; }
 }
 .vstup:focus { outline: none; border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .vstup[aria-invalid="true"] { border-color: var(--varovani); box-shadow: 0 0 0 1px var(--varovani); }
-.heslo-obal { position: relative; }
+.heslo-obal, .vstup-obal { position: relative; }
+.jednotka { position: absolute; inset: 0 16px 0 auto; display: grid; place-items: center; color: var(--tlumeny); font-size: 17px; pointer-events: none; }
+.pole-pod { margin: 0; color: var(--tlumeny); font-size: 14px; }
+/* Závody pod sebou, každý řádek je celý cíl */
+.zavody { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.zavod {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; cursor: pointer;
+  border: 1px solid var(--pole-okraj); border-radius: 14px; background: var(--plocha); font-size: 17px; font-weight: 600;
+}
+.zavod input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--text); }
+.zavod:has(input:checked) { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.zavod:has(input:focus-visible) { outline: 2px solid var(--text); outline-offset: 3px; }
+.zavod input:focus-visible { outline: none; }
+.zavod-km { margin-left: auto; color: var(--tlumeny); font-weight: 500; }
 .heslo-obal .vstup { padding-right: 56px; }
 .ukaz-heslo {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px;

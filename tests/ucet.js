@@ -5,7 +5,7 @@
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), ENGINE = process.env.ENGINE || "chromium";
 const SUPABASE = "https://shwcmsuxdhgcelainmnt.supabase.co";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".mp4": "video/mp4", ".webm": "video/webm", ".woff2": "font/woff2" };
 let passed = 0, failed = 0, VYPNUTO = false;
 function ok(label, cond, detail) { if (cond) { passed++; console.log("✓ " + label); } else { failed++; console.log("✗ " + label + (detail !== undefined ? " → " + detail : "")); } }
 
@@ -36,7 +36,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
     c.setDefaultTimeout(6000);
     await c.exposeBinding("__csp", (z, t) => problemy.push("CSP: " + t));
     await c.addInitScript(() => document.addEventListener("securitypolicyviolation", e => window.__csp(e.violatedDirective + " " + e.blockedURI)));
-    await c.route(u => !u.href.startsWith(base), async r => {
+    await c.route(u => !u.href.startsWith(base) && u.protocol !== "blob:", async r => { // blob: je video z paměti stránky
       const q = r.request(), u = new URL(q.url());
       if (u.host === "challenges.cloudflare.com") return blokator ? r.abort() : r.fulfill({ contentType: "text/javascript", body: TURNSTILE });
       if (u.origin !== SUPABASE) { cizi.push(u.href); return r.abort(); }
@@ -60,10 +60,18 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
   const dal = p => p.locator("#obrazovka .tlacitko").first().click();
   const ulozeno = (p, k) => p.evaluate(x => ({ l: localStorage.getItem(x), s: sessionStorage.getItem(x) }), k);
   const vAplikaci = p => p.waitForURL(u => u.pathname === "/nova/").then(() => p.locator("body > header.hlavicka").waitFor());
+  // Od úvodu k e-mailu: tři stránky, jak aplikace funguje
+  async function naEmail(p) { await p.locator('[data-akce="zacit"]').click(); for (let i = 0; i < 3; i++) await p.locator('#obrazovka [data-akce="dalsi"]').click(); await p.locator("#email").waitFor(); }
+  // Volba Zapamatovat nebo Odhlásit a do aplikace; závod, výkon a hmotnost přeskočí, když se na ně ptá
+  async function dovnitr(p, volba) {
+    await p.locator(`[data-akce="zustat-${volba}"]`).click();
+    for (let i = 0; i < 3 && await p.locator('[data-akce="preskocit"]').count(); i++) await p.locator('[data-akce="preskocit"]').click();
+    await vAplikaci(p);
+  }
   // Registrace až po kód
   async function doKodu(p, email, heslo) {
     await p.goto(base + "/nova/"); await p.waitForURL(/\/nova\/ucet\/$/);
-    await p.locator('[data-akce="zacit"]').click();
+    await naEmail(p);
     await p.fill("#email", email); await p.check("#souhlas"); await dal(p);
     await p.fill("#heslo", heslo); await dal(p);
     await p.locator("#kod").waitFor();
@@ -99,7 +107,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       const { c, p } = await kontext(sirka);
       await p.goto(base + "/nova/#vice"); await p.waitForURL(/\/nova\/ucet\/#vice$/);
       ok(T + "bez přihlášení se místo aplikace otevře úvod, anglicky i v českém telefonu", (await p.locator("h1.titulek").innerText()).length > 5 && await p.evaluate(() => document.documentElement.lang) === "en");
-      await p.locator('[data-akce="zacit"]').click(); await dal(p);
+      await naEmail(p); await dal(p);
       ok(T + "bez e-mailu a souhlasu registrace dál nejde a řekne proč", await p.locator("#email-chyba").innerText() !== "" && await p.locator("#souhlas-chyba").innerText() !== "");
       await p.fill("#email", jezdec); await p.check("#souhlas"); await dal(p);
       await p.fill("#heslo", "kratke"); await dal(p);
@@ -123,7 +131,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       const zkus = async heslo => (await S.odpovez({ metoda: "POST", cesta: "/auth/v1/token?grant_type=password", hlavicky: {}, telo: JSON.stringify({ email: jezdec, password: heslo, gotrue_meta_security: { captcha_token: "x" } }) })).status;
       ok(T + "heslo, které na cizí e-mail předem nastavil útočník, po registraci neplatí", await zkus(utok) === 400 && await zkus(H) === 200);
       let r = await ulozeno(p, "wattif.ucet"); ok(T + "před volbou Zapamatovat je přihlášení jen do zavření", !r.l && !!r.s);
-      await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      await dovnitr(p, "ano");
       r = await ulozeno(p, "wattif.ucet"); ok(T + "Zapamatovat přihlášení: zůstane v telefonu, heslo v něm není", !!r.l && !r.s && !r.l.includes(H));
       ok(T + "po registraci se otevře obrazovka, na kterou jezdec šel", p.url().endsWith("/nova/#vice"), p.url());
       ok(T + "Měřit se na Podmínky už neptá", JSON.parse((await ulozeno(p, "aero.terms")).l).v === "2.1");
@@ -170,7 +178,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "bez nového hesla se do aplikace nedostane ani po zavření, jinak by platilo heslo útočníka", true);
       await p2.fill("#heslo", "Nove12345"); await dal(p2); await p2.locator("#souhlas").waitFor();
       ok(T + "souhlas, který se zavřením ztratil, si řekne znovu", true);
-      await p2.check("#souhlas"); await dal(p2); await p2.locator('[data-akce="zustat-ne"]').click(); await vAplikaci(p2);
+      await p2.check("#souhlas"); await dal(p2); await dovnitr(p2, "ne");
       const r = await ulozeno(p2, "wattif.ucet"); ok(T + "Odhlásit po zavření: přihlášení není uložené natrvalo", !r.l && !!r.s);
       const stav2 = await c2.storageState(); await c2.close();
       const { c: c3, p: p3 } = await kontext(sirka, stav2);
@@ -189,14 +197,14 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       S.minutaUplynula(email);
       await p.locator('[data-akce="zapomenute"]').click(); await p.locator("#kod").waitFor();
       ok(T + "zapomenuté heslo: přijde kód", !!S.kod(email));
-      await kod(p, email); await p.fill("#heslo", "Uplne4nove"); await dal(p); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      await kod(p, email); await p.fill("#heslo", "Uplne4nove"); await dal(p); await dovnitr(p, "ano");
       ok(T + "nové heslo nastavené a jezdec je v aplikaci bez další otázky na Podmínky", true);
       // Odhlášení
       await p.goto(base + "/nova/#vice"); await p.locator("[data-odhlasit]").click(); await p.locator("h1.titulek").waitFor();
       ok(T + "odhlášení zapomene přihlášení v telefonu", !(await ulozeno(p, "wattif.ucet")).l);
       await p.goBack().catch(() => { }); await p.waitForTimeout(500);
       ok(T + "tlačítko Zpět po odhlášení aplikaci neukáže", await p.locator("body > header.hlavicka:visible").count() === 0, p.url());
-      await prihlas(p, email, "Uplne4nove"); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      await prihlas(p, email, "Uplne4nove"); await dovnitr(p, "ano");
       ok(T + "s novým heslem se přihlásí", true);
       // Dvě karty s vypršelým přihlášením ho obnovují naráz, odpověď první z nich se navíc může ztratit cestou
       const vyprsi = () => p.evaluate(() => { const x = JSON.parse(localStorage.getItem("wattif.ucet")); x.konec = 0; localStorage.setItem("wattif.ucet", JSON.stringify(x)); });
@@ -208,7 +216,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "když se odpověď s novým klíčem ztratí, jezdec zůstane přihlášený", await p.evaluate(() => window.wattifUcet.token().then(() => "ok", e => e.kod)) === "ok");
       await druha.evaluate(() => window.wattifUcet.odhlas()); await druha.close(); await p.reload(); await p.locator("h1.titulek").waitFor();
       ok(T + "odhlášení v jedné kartě platí i v druhé", true);
-      await prihlas(p, email, "Uplne4nove"); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p);
+      await prihlas(p, email, "Uplne4nove"); await dovnitr(p, "ano");
       // Přihlášení ukončené jinde (změna hesla, smazaný účet)
       S.zrusPrihlaseni(email); await vyprsi();
       await p.reload(); await p.locator("h1.titulek").waitFor(); ok(T + "přihlášení zrušené na serveru skončí i v telefonu", true);
@@ -221,7 +229,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "zablokované ověření proti robotům se nevymlouvá na internet", /robot/.test(await pb.locator("#heslo-chyba").innerText())); blokator = false; await cb.close();
       const { c: cp, p: pp } = await kontext(sirka); await pp.goto(base + "/nova/ucet/");
       await pp.evaluate(() => { let n = 1 << 20; for (let i = 0; n > 0; i++) { try { localStorage.setItem("plno" + i, "x".repeat(n)); } catch (e) { n >>= 1; } } });
-      await prihlas(pp, email, "Uplne4nove"); await pp.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(pp);
+      await prihlas(pp, email, "Uplne4nove"); await dovnitr(pp, "ano");
       ok(T + "s plným úložištěm se jezdec přihlásí aspoň do zavření", !!(await ulozeno(pp, "wattif.ucet")).s); await cp.close();
     });
 
@@ -242,7 +250,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
 
     if (!S.SKUTECNY) await krok("Google", async () => {
       const { c, p } = await kontext(sirka), email = `google${sirka}@example.com`;
-      await p.goto(base + "/nova/ucet/"); await p.locator('[data-akce="zacit"]').click();
+      await p.goto(base + "/nova/ucet/"); await naEmail(p);
       await p.locator('[data-akce="google"]').click(); ok(T + "Google při registraci chce nejdřív souhlas", await p.locator("#souhlas-chyba").innerText() !== "");
       await p.check("#souhlas"); await p.locator('[data-akce="google"]').click(); await p.waitForURL(/authorize/);
       let a = new URL(p.url()).searchParams;
@@ -250,7 +258,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       const kodG = S.googluSeLibi(email, a.get("code_challenge"));
       await p.goto(base + "/nova/ucet/?code=" + kodG); await p.locator('[data-akce="zustat-ano"]').waitFor();
       ok(T + "návrat z Googlu: přihlášeno, souhlas uložený, kód zmizel z adresy", S.ucet(email).podminky === "2.1" && !p.url().includes("code="));
-      await p.locator('[data-akce="zustat-ne"]').click(); await vAplikaci(p);
+      await dovnitr(p, "ne");
       await c.close();
       // Podstrčený odkaz s cizím kódem: útočník chce jezdce přihlásit do svého účtu
       const { c: c2, p: p2 } = await kontext(sirka);
@@ -264,9 +272,42 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "nový účet přes Google v přihlášení se bez souhlasu do aplikace nedostane", true);
       await c2.close();
       const { c: c3, p: p3 } = await kontext(sirka, null, "Mozilla/5.0 (Linux; Android 15; 2312DRA50G; wv) AppleWebKit/537.36 Version/4.0 Chrome/140.0 Mobile Safari/537.36");
-      await p3.goto(base + "/nova/ucet/"); await p3.locator('[data-akce="zacit"]').click();
+      await p3.goto(base + "/nova/ucet/"); await naEmail(p3);
       ok(T + "v aplikaci pro Android (WebView) tlačítko Google není, Google ho tam zakazuje", await p3.locator('[data-akce="google"]').count() === 0 && await p3.locator("#email").isVisible());
       await c3.close();
+    });
+
+    await krok("jak aplikace funguje a údaje jezdce", async () => {
+      const email = `udaje${sirka}@example.com`; const { c, p } = await kontext(sirka);
+      const vejde = () => p.evaluate(() => { const r = [...document.querySelectorAll("#obrazovka .tlacitko")].pop().getBoundingClientRect(); return r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#obrazovka button, #obrazovka .vstup, #obrazovka .zavod")].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44); });
+      const hraje = () => p.waitForFunction(() => { const v = [...document.querySelectorAll("video")].find(x => x.offsetParent); return !!v && !v.paused && v.currentTime > 0; });
+      await p.goto(base + "/nova/"); await p.waitForURL(/ucet/); await hraje();
+      ok(T + "na úvodu hraje v telefonu video, jak měření vypadá", true);
+      await p.locator("#uvod .telefon").click(); await p.waitForFunction(() => document.querySelector("#uvod video").paused && !document.querySelector("#uvod .telefon.hraje"));
+      ok(T + "klepnutí na telefon video zastaví a ukáže trojúhelník", await p.locator("#uvod .prehrat").isVisible());
+      await p.locator('[data-akce="zacit"]').click();
+      const videa = [], vady = [];
+      for (let i = 0; i < 3; i++) { await hraje(); videa.push(await p.locator("#obrazovka video").getAttribute("poster")); if (!await vejde()) vady.push(videa[i]); await dal(p); }
+      ok(T + "tři stránky, jak aplikace funguje, každá se svým videem a tlačítkem bez posouvání", videa.join() === "video/misto.jpg,video/pozice.jpg,video/srovnani.jpg" && !vady.length && await p.locator("#email").isVisible(), videa.join() + " " + vady.join());
+      await p.fill("#email", email); await p.check("#souhlas"); await dal(p); await p.fill("#heslo", H); await dal(p); await p.locator("#kod").waitFor(); await kod(p, email);
+      await p.locator('[data-akce="zustat-ano"]').click(); await p.locator("#zavod").waitFor();
+      ok(T + "po účtu se zeptá na závod, šipka zpět už tam není", await p.locator('#obrazovka [data-akce="zpet"]').count() === 0 && await vejde());
+      await p.goBack(); await p.waitForTimeout(100); ok(T + "tlačítko Zpět u závodu nikam neodejde", await p.locator("#zavod").isVisible());
+      await dal(p); ok(T + "bez závodu to řekne", await p.locator("#zavod-chyba").innerText() !== "" && await p.evaluate(() => document.activeElement.name) === "zavod");
+      await p.check('input[value="vlastni"]'); await p.fill("#dist", "0"); await dal(p); ok(T + "délku trati mimo meze neuloží", await p.locator("#dist-chyba").innerText() !== "" && !(await ulozeno(p, "aero.v1")).l);
+      await p.fill("#dist", "56,5"); ok(T + "závod s vlastní tratí: všechno bez posouvání, cíle aspoň 44 px", await vejde()); await dal(p);
+      await p.locator("#pwr").waitFor(); await p.fill("#pwr", "<b>1"); await dal(p); ok(T + "výkon, který není číslo, neuloží", await p.locator("#pwr-chyba").innerText() !== "");
+      await p.fill("#pwr", "245"); await dal(p); await p.locator("#mr").waitFor(); await p.goBack(); await p.locator("#pwr").waitFor();
+      ok(T + "zpět u údajů vrátí o krok a hodnota zůstane", await p.inputValue("#pwr") === "245"); await dal(p);
+      await p.fill("#mr", "71.5"); await dal(p); await vAplikaci(p);
+      const calc = JSON.parse((await ulozeno(p, "aero.v1")).l).calc;
+      ok(T + "závod, výkon a hmotnost jsou uložené, prázdné kolo a výbava ne", JSON.stringify(calc) === JSON.stringify({ c_dist: "56.5", c_pwr: "245", c_mr: "71.5" }), JSON.stringify(calc));
+      await p.goto(base + "/nova/#kalkulacka"); await p.locator("#k-pwr").waitFor();
+      ok(T + "Kalkulačka s nimi počítá", await p.inputValue("#k-pwr") === "245" && await p.inputValue("#k-mr") === "71,5" && await p.inputValue("#k-dist") === "56,5");
+      // Přihlášení s vyplněnými údaji se už neptá
+      await p.goto(base + "/nova/#vice"); await p.locator("[data-odhlasit]").click(); await p.locator("h1.titulek").waitFor();
+      await prihlas(p, email, H); await p.locator('[data-akce="zustat-ano"]').click(); await vAplikaci(p); ok(T + "při dalším přihlášení se na údaje neptá", true);
+      await c.close();
     });
 
     await krok("vzhled a ovládání", async () => {
@@ -280,9 +321,10 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       let v = await vejde(); ok(T + "úvod: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
       await p.locator("#cip").click(); await p.fill("#hledat-jazyk", "cest"); await p.locator('#jazyky-vse [data-jazyk="cs"]').click();
       ok(T + "jazyk jde přepnout na češtinu", await p.evaluate(() => document.documentElement.lang) === "cs" && /Přihlásit/.test(await p.locator(".ucet").innerText()));
-      await p.locator('[data-akce="zacit"]').click(); v = await vejde(); ok(T + "registrace: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
+      await naEmail(p); v = await vejde(); ok(T + "registrace: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
       ok(T + "právní odkazy vedou na české znění", await p.locator('#obrazovka a[href="/podminky.html"]').count() === 1);
-      await p.goBack(); ok(T + "tlačítko Zpět v telefonu vrátí na úvod", await p.locator("#uvod").isVisible());
+      for (const n of ["srovnani", "pozice", "misto"]) { await p.goBack(); await p.locator(`#obrazovka video[poster="video/${n}.jpg"]`).waitFor(); }
+      await p.goBack(); await p.locator("#uvod").waitFor(); ok(T + "tlačítko Zpět v telefonu vrací po krocích až na úvod", true);
       // E-mail s HTML se nesmí spustit
       const zly = '"<img/src=x>"@example.com';
       await p.locator('[data-akce="prihlasit"]').click(); await p.fill("#email", zly); await dal(p); await p.waitForTimeout(100);

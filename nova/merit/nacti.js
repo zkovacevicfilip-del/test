@@ -2,7 +2,7 @@
    23. 12. 2026), takže by v něm nešlo skákat po krocích a Safari takové video nepřehraje vůbec. Když stažení selže nebo je
    stránka otevřená ze souboru, zůstane přímá adresa z <source>. Přehrávač má preload="none", aby ji mezitím nestahoval taky.
    Z paměti se načítá celé (auto): s "metadata" WebKit v Playwrightu videa kolem 520 kB nenačetl (změřeno 23. 12. 2026).
-   Používá navrhy/nastaveni/ a navrhy/mereni/. */
+   Používá navrhy/nastaveni/, navrhy/mereni/ a navrhy/onboarding/. */
 (function (koren) {
   'use strict';
   const adresy = {};

@@ -711,7 +711,7 @@ async function runWidth(browser, base, width) {
     const css = f => fs.readFileSync(path.join(ROOT, "nova", f), "utf8");
     const svetle = Object.assign({}, ...["spolecne.css", "ucet/styles.css"].map(f => tokeny(css(f).split('[data-rezim="svetly"] {')[1])));
     const chybi = [...new Set(["styles.css", "kalkulacka/styles.css", "vysledky/styles.css", "merit/styles.css", "merit/kresby.css", "profil/styles.css", "vice/styles.css", "ucet/styles.css"].flatMap(f => Object.keys(tokeny(css(f)))))]
-      .filter(k => !svetle[k] && !/^--(akcent|na-akcentu|data-2|video-pozadi|n-.*)$/.test(k));
+      .filter(k => !svetle[k] && !/^--(akcent|na-akcentu|data-2|video-pozadi|zavoj-videa|na-videu|displej|telefon-.*|n-.*)$/.test(k));
     ok(T + "více: každá barva obrazovek má hodnotu i pro světlý režim", chybi.length === 0, chybi.join());
     // jazyk: 52 jazyků, hledání bez diakritiky, volba se uloží a přizná, že aplikace je zatím jen česky
     await page.locator("[data-jazyky]").click();
