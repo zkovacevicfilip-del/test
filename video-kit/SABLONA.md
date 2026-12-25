@@ -228,7 +228,8 @@ Arch ukazuje prostředek a konec každé věty. U každého políčka ověř:
 - [ ] přepis z kroku `voice` odpovídá textu (zkratky a čísla přečtené správně),
 - [ ] délka 55 až 70 s (krátká verze 25 až 33 s),
 - [ ] ve výpisu `voice` není věta nápadně delší, než odpovídá počtu slov (asi 3 slova za sekundu). Delší = pauza nebo cvaknutí, viz oddíl 8,
-- [ ] na konci videa není víc než sekunda bez děje.
+- [ ] na konci videa není víc než sekunda bez děje,
+- [ ] při zveřejnění zapnutý štítek **Add AI label**: hlas je umělý a neoznačený reel Instagram nedoporučuje novým lidem (help.instagram.com/761121959519495, 25. 12. 2026).
 
 Po renderu: `build.sh` musí vypsat `width=1080|height=1920` a `VIDEO: …`. Otevři 3 snímky
 z `video-kit/work/frames/` (začátek, střed, konec) a zkontroluj, že odpovídají archům.
