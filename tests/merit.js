@@ -165,6 +165,8 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.click('[data-komfort="7"]');
     await obrazovka("komfort");
     await page.fill("#potiz", text);
+    await page.press("#potiz", "Enter");
+    ok(T + "komfort: Hotovo na klávesnici ji zavře a do textu nepřidá řádek", await page.inputValue("#potiz") === text && await page.evaluate(() => document.activeElement.id !== "potiz"));
     await page.click('[data-akce="dal"]');
     const proc = await page.innerText("#obsah-merit .popis");
     ok(T + "z boku: nízké sedlo dá změnu Zvedni sedlo s milimetry a úhlem kolena", /^Zvedni sedlo o \d+ mm$/.test(await faze()) && stupne(proc)[0] === Math.round(nizko.koleno), await faze() + " / " + proc + " čekáno " + nizko.koleno.toFixed(1));

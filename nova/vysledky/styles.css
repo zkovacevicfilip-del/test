@@ -124,7 +124,7 @@ button { touch-action: manipulation; cursor: pointer; }
 .tlacitko:active { transform: scale(0.97); }
 /* Měření otevírá současná aplikace, proto odkaz, který vypadá jako tlačítko */
 a.tlacitko { display: flex; align-items: center; justify-content: center; text-decoration: none; }
-.zaznam-odkaz { color: var(--text); font-weight: 600; text-underline-offset: 3px; }
+.zaznam-odkaz { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; text-underline-offset: 3px; }
 
 /* ---------- Prázdný stav ---------- */
 .prazdne .karta-nadpis { font-size: 20px; margin-bottom: 8px; }

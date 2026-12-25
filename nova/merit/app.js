@@ -390,6 +390,8 @@
         obsah = el;
         obsah.addEventListener('click', klepnuti);
         obsah.addEventListener('input', (e) => { if (e.target.id === 'potiz') odpoved().text = e.target.value; });
+        // Hotovo na klávesnici telefonu ji zavře, nový řádek v popisu potíží nemá smysl
+        obsah.addEventListener('keydown', (e) => { if (e.target.id === 'potiz' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
         obsah.addEventListener('change', (e) => { if (e.target.id === 'souhlas') $('[data-akce="souhlasim"]').disabled = !e.target.checked; });
       }
       vykresli();
