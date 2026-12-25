@@ -233,7 +233,7 @@ window.wattifTexty = {
   "e.lepsi": "Pozice {n} je lepší",
   "e.nejiste": "Rozdíl není jistý",
   "e.pozice": "Pozice {n}",
-  "e.nehybej": "Telefon už nehýbej",
+  "e.nehybej": "S telefonem už nehýbej",
   "e.nasednuti": "Nasednutí",
   "e.min": "Míň času",
   "e.vic": "Víc času",

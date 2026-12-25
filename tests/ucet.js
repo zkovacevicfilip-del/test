@@ -309,9 +309,23 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await p.locator("#uvod .telefon").click(); await p.waitForFunction(() => document.querySelector("#uvod video").paused && !document.querySelector("#uvod .telefon.hraje"));
       ok(T + "klepnutí na telefon video zastaví a ukáže trojúhelník", await p.locator("#uvod .prehrat").isVisible());
       await p.locator('[data-akce="zacit"]').click();
+      // Přechod mezi stránkami nesmí bliknout (autor 25. 12. 2026): v každém snímku je telefon i tlačítko plně vidět, bez trojúhelníku,
+      // a starý obraz se prolne do nového
+      await p.evaluate(() => {
+        const vidět = (e) => { let o = 1; for (; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; }, v = window.__prechod = { min: 1, trojuhelnik: 0, prolnuti: 0 };
+        const snimek = () => {
+          const tel = [...document.querySelectorAll(".telefon")].find(x => x.offsetParent), tl = [...document.querySelectorAll(".tlacitko")].find(x => x.offsetParent);
+          if (tel) { v.min = Math.min(v.min, vidět(tel), vidět(tel.querySelector("video"))); if (getComputedStyle(tel.querySelector(".prehrat")).display !== "none") v.trojuhelnik++; if (tel.querySelector("canvas")) v.prolnuti++; }
+          if (tl) v.min = Math.min(v.min, vidět(tl));
+          requestAnimationFrame(snimek);
+        }; snimek();
+      });
       const videa = [], vady = [];
       for (let i = 0; i < 3; i++) { await hraje(); videa.push(await p.locator("#obrazovka video").getAttribute("poster")); if (!await vejde()) vady.push(videa[i]); await dal(p); }
       ok(T + "tři stránky, jak aplikace funguje, každá se svým videem a tlačítkem bez posouvání", videa.join() === "video/misto.jpg,video/pozice.jpg,video/srovnani.jpg" && !vady.length && await p.locator("#email").isVisible(), videa.join() + " " + vady.join());
+      await p.goBack(); await hraje(); await p.goBack(); await hraje(); await p.waitForFunction(() => !document.querySelector("#obrazovka canvas"));
+      const prechod = await p.evaluate(() => window.__prechod); await dal(p); await dal(p); await p.locator("#email").waitFor();
+      ok(T + "přechod mezi stránkami neblikne: telefon a tlačítko vidět v každém snímku, starý obraz se prolne a zmizí", prechod.min === 1 && prechod.trojuhelnik === 0 && prechod.prolnuti > 0, JSON.stringify(prechod));
       await p.fill("#email", email); await p.check("#souhlas"); await dal(p); await p.fill("#heslo", H); await dal(p); await p.locator("#kod").waitFor(); await kod(p, email);
       await p.locator('[data-akce="zustat-ano"]').click(); await p.locator("#zavod").waitFor();
       ok(T + "po účtu se zeptá na závod, šipka zpět už tam není", await p.locator('#obrazovka [data-akce="zpet"]').count() === 0 && await vejde());

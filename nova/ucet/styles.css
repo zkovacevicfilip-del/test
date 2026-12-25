@@ -109,7 +109,9 @@ a { color: inherit; }
   border-radius: 999px; background: var(--telefon-ram);
 }
 /* Video má poměr stran displeje; trojúhelník je vidět, jen když video stojí */
-.klip { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.klip { grid-area: 1 / 1; display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.minuly { animation: zmiz 0.32s 0.1s linear both; } /* nová scéna se pod ním zatím načte */
+@keyframes zmiz { to { opacity: 0; } }
 .prehrat {
   position: absolute; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
   background: var(--zavoj-videa); color: var(--na-videu);

@@ -113,12 +113,30 @@
   // Hraje samo ve smyčce, klepnutí na telefon ho zastaví a pustí (WCAG 2.2.2). Slova jsou vždy pod telefonem, ve videu jen čísla.
   // Videa kreslí a skládá repozitář wattIF (navrhy/onboarding/video), přenáší je nastroje/mereni-do-aplikace.mjs.
   const telefonSVideem = (klip) => `<button type="button" class="telefon" data-akce="video" aria-label="${t('videoPrehrat')}"><span class="displej">
-      <video class="klip" muted loop playsinline preload="none" poster="video/${klip}.jpg" width="540" height="1174" tabindex="-1" aria-hidden="true">
+      <video class="klip" data-klip="${klip}" muted loop playsinline preload="none" poster="video/${klip}.jpg" width="540" height="1174" tabindex="-1" aria-hidden="true">
         <source src="video/${klip}.mp4" type="video/mp4"><source src="video/${klip}.webm" type="video/webm"></video>
       <span class="ostruvek"></span><span class="prehrat">${ik(IK.prehrat)}</span></span></button>`;
-  function pustVideo(kde) {
-    const v = kde.querySelector('video');
-    window.wattifVideo(v).then(() => { if (v.isConnected && v.offsetParent && !matchMedia('(prefers-reduced-motion: reduce)').matches) v.play().catch(() => {}); });
+  // Nic nesmí bliknout (pokyn autora 25. 12. 2026): náhled je první snímek videa a přes novou scénu se prolne poslední snímek té minulé.
+  const KLID = { uvod: 3.9, misto: 4, pozice: 3.9, srovnani: 4.6 }; // s omezeným pohybem video stojí v čase, kdy je v obraze všechno
+  let obrazky; // dalších stránek, stažené předem, ale až po načtení téhle
+  window.addEventListener('load', () => { obrazky = [...Object.keys(KLID).map((klip) => `video/${klip}.jpg`), 'google-g.svg'].map((src) => Object.assign(new Image(), { src })); });
+  const bezPohybu = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function snimekTelefonu() {
+    const v = [...document.querySelectorAll('video')].find((x) => x.offsetParent);
+    if (!v || v.readyState < 2 || bezPohybu()) return null;
+    const c = Object.assign(document.createElement('canvas'), { className: 'klip minuly', width: v.videoWidth, height: v.videoHeight });
+    c.getContext('2d').drawImage(v, 0, 0);
+    return c;
+  }
+  function pustVideo(kde, minuly) {
+    const v = kde.querySelector('video'), tel = v.closest('.telefon');
+    if (minuly) { v.after(minuly); minuly.addEventListener('animationend', () => minuly.remove()); }
+    tel.classList.toggle('hraje', !bezPohybu()); // trojúhelník se neukáže jen na chvilku, než se video stáhne
+    window.wattifVideo(v).then(() => {
+      if (!v.isConnected || !v.offsetParent) return;
+      if (bezPohybu()) v.currentTime = KLID[v.dataset.klip];
+      else v.play().catch(() => tel.classList.remove('hraje'));
+    });
   }
 
   // ---------- Údaje pro výpočet: závod, výkon, hmotnost ----------
@@ -198,12 +216,12 @@
   // ---------- Vykreslení ----------
   let naposledy = 0; // kolikátý krok byl vykreslený minule, podle toho přijede další zprava, nebo zleva
   function vykresli({ fokus = true } = {}) {
-    const { krok } = stav;
+    const { krok } = stav, minuly = snimekTelefonu();
     clearInterval(casovacOdpoctu);
     uvod.hidden = !!krok;
+    document.getElementById('ukazka-mereni').innerHTML = krok ? '' : telefonSVideem('uvod'); // schovaný úvod nehraje
     obrazovka.hidden = !krok;
-    if (!krok) { obrazovka.innerHTML = ''; naposledy = 0; pustVideo(uvod); return; }
-    uvod.querySelector('video').pause();
+    if (!krok) { obrazovka.innerHTML = ''; naposledy = 0; pustVideo(uvod, minuly); return; }
     // Tlačítko Zpět na telefonu vrátí o krok místo zavření aplikace
     if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
     const i = kroky().indexOf(krok), z = kroky().length;
@@ -212,12 +230,14 @@
     if (JAK.includes(krok)) {
       obrazovka.innerHTML = `${hlava}<div class="jak">${telefonSVideem(krok)}<div class="uvod-spodek"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${t(`jak.${krok}`)}</h1><p class="o-pod">${t(`jak.${krok}.pod`)}</p>
           <button type="button" class="tlacitko" data-akce="dalsi">${t(stav.tok === 'jak' && i + 1 === z ? 'hotovo' : 'pokracovat')}</button></div></div>`;
-      pustVideo(obrazovka);
+      pustVideo(obrazovka, minuly);
     } else {
       const o = obsahKroku();
       obrazovka.innerHTML = `${hlava}<div class="o-obal"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${o.nadpis}</h1>${o.pod ? `<p class="o-pod">${o.pod}</p>` : ''}${o.telo}</div>`;
     }
-    if (i + 1 !== naposledy) obrazovka.lastElementChild.classList.add(i + 1 > naposledy ? 'smer-dal' : 'smer-zpet');
+    // Mezi stránkami s telefonem se posune jen text, telefon a tlačítko stojí
+    const jede = JAK.includes(krok) ? obrazovka.querySelectorAll('.o-nadpis, .o-pod') : [obrazovka.lastElementChild];
+    if (i + 1 !== naposledy) for (const cast of jede) cast.classList.add(i + 1 > naposledy ? 'smer-dal' : 'smer-zpet');
     naposledy = i + 1;
     if (fokus) obrazovka.querySelector('h1').focus();
     window.scrollTo(0, 0);
@@ -226,7 +246,6 @@
 
   // Video na úvodu a čip jazyka v rohu
   function ukazUvod() {
-    document.getElementById('ukazka-mereni').innerHTML = telefonSVideem('uvod');
     const j = J.najdi(kod);
     document.getElementById('cip-kod').textContent = j.kod.split('-')[0].toUpperCase();
     // Čtečka přečte „Language: EN (English)“: viditelný kód je součástí názvu (WCAG 2.5.3)

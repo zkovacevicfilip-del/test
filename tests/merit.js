@@ -154,7 +154,7 @@ async function pruchod(browser, base, sirka, vyska) {
     await otevri("bok", { snimky: nizko.snimky });
     await page.waitForFunction(() => { const t = document.querySelector('[data-akce="natocit"]'); return t && !t.disabled; });
     await obrazovka("pozice 1");
-    ok(T + "z boku: hledáček s kamerou, telefon už nehýbat, lišta schovaná", await page.locator("#obsah-merit .hledacek video").isVisible() && /Telefon už nehýbej/.test(await page.innerText("#obsah-merit")) && await page.locator(".lista").isHidden());
+    ok(T + "z boku: hledáček s kamerou, telefon už nehýbat, lišta schovaná", await page.locator("#obsah-merit .hledacek video").isVisible() && /S telefonem už nehýbej/.test(await page.innerText("#obsah-merit")) && await page.locator(".lista").isHidden());
     await page.click('[data-akce="vic"]');
     ok(T + "z boku: čas na nasednutí jde změnit a zůstane v telefonu", (await page.innerText("#nasednuti")).startsWith("15") && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.merit")).nasednuti) === 15);
     await page.click('[data-akce="min"]');
