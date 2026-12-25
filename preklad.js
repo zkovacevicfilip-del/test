@@ -4,7 +4,7 @@
 (() => {
   let jazyk = null; try { jazyk = sessionStorage.getItem("wattif.jazyk") || localStorage.getItem("wattif.jazyk"); } catch (e) { }
   if (!jazyk || jazyk === "cs") return;
-  const kod = ["de", "fr", "es", "it", "nl", "sk", "pl", "pt-BR", "pt-PT", "da", "sv", "nb", "fi", "hu"].includes(jazyk) ? jazyk : "en"; // jazyky se slovníkem
+  const kod = ["de", "fr", "es", "it", "nl", "sk", "pl", "pt-BR", "pt-PT", "da", "sv", "nb", "fi", "hu", "ro", "hr", "sl"].includes(jazyk) ? jazyk : "en"; // jazyky se slovníkem
   document.documentElement.lang = kod;
   document.write('<script src="preklad-' + kod + '.js?v=4"><\/script>');
 
@@ -42,13 +42,17 @@
     const novy = pamet.get(s);
     return cisla(novy === null ? text : /^\s*/.exec(text)[0] + novy + /\s*$/.exec(text)[0]);
   }
+  const nase = new WeakMap(); // co už je v uzlu od nás, se znovu nepřekládá: překlad může vypadat jako jiný český text a měnil by se dokola
   const uzel = n => {
-    if (n.nodeType === 3) { if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; const t = preloz(n.data); if (t !== n.data) n.data = t; return; }
+    if (n.nodeType === 3) { if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; if (nase.get(n) === n.data) return; const t = preloz(n.data); nase.set(n, t); if (t !== n.data) n.data = t; return; }
     if (n.nodeType !== 1) return;
     for (const a of ATRIBUTY) if (n.hasAttribute(a)) atribut(n, a);
     n.childNodes.forEach(uzel);
   };
-  const atribut = (n, a) => { const h = n.getAttribute(a); if (h === null) return; const t = preloz(h); if (t !== h) n.setAttribute(a, t); };
+  const atribut = (n, a) => {
+    const h = n.getAttribute(a), drive = nase.get(n); if (h === null || drive?.[a] === h) return;
+    const t = preloz(h); nase.set(n, { ...drive, [a]: t }); if (t !== h) n.setAttribute(a, t);
+  };
 
   new MutationObserver(zmeny => {
     if (!window.wattifPreklad) return; if (!vzory) { priprav(); uzel(document.documentElement); return; }
