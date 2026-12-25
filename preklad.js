@@ -6,7 +6,7 @@
   if (!jazyk || jazyk === "cs") return;
   const kod = ["de", "fr", "es", "it", "nl", "sk", "pl", "pt-BR", "pt-PT", "da", "sv", "nb", "fi", "hu", "ro", "hr", "sl"].includes(jazyk) ? jazyk : "en"; // jazyky se slovníkem
   document.documentElement.lang = kod;
-  document.write('<script src="preklad-' + kod + '.js?v=4"><\/script>');
+  document.write('<script src="preklad-' + kod + '.js?v=5"><\/script>');
 
   const ATRIBUTY = ["placeholder", "title", "aria-label", "alt"], pamet = new Map();
   let vzory = null;
