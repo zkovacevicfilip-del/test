@@ -195,12 +195,13 @@
   }
 
   // ---------- Vykreslení ----------
+  let naposledy = 0; // kolikátý krok byl vykreslený minule, podle toho přijede další zprava, nebo zleva
   function vykresli({ fokus = true } = {}) {
     const { krok } = stav;
     clearInterval(casovacOdpoctu);
     uvod.hidden = !!krok;
     obrazovka.hidden = !krok;
-    if (!krok) { obrazovka.innerHTML = ''; pustVideo(uvod); return; }
+    if (!krok) { obrazovka.innerHTML = ''; naposledy = 0; pustVideo(uvod); return; }
     uvod.querySelector('video').pause();
     // Tlačítko Zpět na telefonu vrátí o krok místo zavření aplikace
     if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
@@ -215,6 +216,8 @@
       const o = obsahKroku();
       obrazovka.innerHTML = `${hlava}<div class="o-obal"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${o.nadpis}</h1>${o.pod ? `<p class="o-pod">${o.pod}</p>` : ''}${o.telo}</div>`;
     }
+    if (i + 1 !== naposledy) obrazovka.lastElementChild.classList.add(i + 1 > naposledy ? 'smer-dal' : 'smer-zpet');
+    naposledy = i + 1;
     if (fokus) obrazovka.querySelector('h1').focus();
     window.scrollTo(0, 0);
     if (krok === 'kod') spustOdpocet();

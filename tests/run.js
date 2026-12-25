@@ -689,6 +689,7 @@ async function runWidth(browser, base, width) {
     ok(T + "více: sdílení pro výzkum vypne jedno klepnutí", await page.evaluate(() => window.aeroShare.consent() === null) && (await page.locator("#sdileni").innerText()).includes("vypnuté"));
     // světlý režim: všechny obrazovky mají bílé pozadí, logo na světlém a volba přežije nové načtení
     await page.locator(".nahled-svetly").click();
+    await page.waitForFunction(() => document.documentElement.dataset.rezim === "svetly" && !document.documentElement.classList.contains("meni-rezim")); // přechody se zase zapnou
     await page.reload({ waitUntil: "load" });
     const vady = [];
     for (const cil of ["domu", "vysledky", "merit", "kalkulacka", "vice"]) {
@@ -696,6 +697,12 @@ async function runWidth(browser, base, width) {
       const s = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color, loga: [...document.querySelectorAll(".logo")].filter(l => l.getClientRects().length && l.naturalWidth > 0).map(l => l.getAttribute("src")).join() }));
       if (s.bg !== "rgb(255, 255, 255)" || s.text !== "rgb(23, 25, 27)" || !/^\/icons\/wattcounts-na-svetlem\.svg/.test(s.loga)) vady.push(cil + " " + JSON.stringify(s));
     }
+    // rozbalení: po dojetí je obsah vidět celý, po zavření nezabírá místo
+    await page.locator('nav.lista [data-cil="kalkulacka"]').click();
+    const vyska = async () => { await page.locator(".podminky-hlava").click(); await page.waitForTimeout(400); return page.evaluate(() => { const t = document.querySelector(".podminky-telo").getBoundingClientRect(), d = document.querySelector(".podminky").getBoundingClientRect(); return [t.height > 100 && t.bottom <= d.bottom + 1, d.height]; }); };
+    const otevrene = await vyska(), zavrene = await vyska();
+    ok(T + "kalkulačka: Kolo a podmínky se rozbalí celé a zase zavřou", otevrene[0] && zavrene[1] < 90, JSON.stringify([otevrene, zavrene]));
+    await page.locator('nav.lista [data-cil="vice"]').click();
     ok(T + "více: světlý režim platí na všech obrazovkách i po novém načtení", vady.length === 0, vady.join(" | "));
     // Safari styly při změně atributu media načítalo znovu: obrazovka musí mít styly hned po klepnutí, ne až za chvíli
     const bezStylu = await page.evaluate(() => ["domu", "vysledky", "merit", "kalkulacka", "vice"].filter(c => { document.querySelector(`nav.lista [data-cil="${c}"]`).click(); return getComputedStyle(document.body).backgroundColor === "rgba(0, 0, 0, 0)"; }));

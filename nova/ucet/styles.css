@@ -129,7 +129,8 @@ a { color: inherit; }
   background: var(--text); color: var(--bg); font-size: 18px; font-weight: 600;
   transition: transform 0.15s var(--ease);
 }
-.tlacitko:active { transform: scale(0.98); }
+.tlacitko:active { transform: scale(0.97); }
+.tlacitko-2:active, .google:active, .cip:active, .zpet:active, .textove:active { scale: 0.97; }
 .tlacitko:disabled, .google:disabled, .tlacitko-2:disabled { opacity: 0.55; }
 .textove:disabled { opacity: 0.7; text-decoration: none; }
 /* Ověření Cloudflare se ukáže, jen když chce klepnutí */
@@ -144,7 +145,7 @@ a { color: inherit; }
 }
 
 /* ---------- Obrazovky registrace a přihlášení (návrhy B a C) ---------- */
-.obrazovka { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 520px; margin: 0 auto; }
+.obrazovka { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 520px; margin: 0 auto; overflow-x: clip; } /* krok přijíždí ze strany */
 .o-hlava {
   display: flex; align-items: center; gap: 8px; min-height: 56px;
   padding: max(6px, env(safe-area-inset-top)) var(--odsazeni) 0;

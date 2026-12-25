@@ -177,11 +177,14 @@
   // ---------- Vykreslení ----------
   const kamera = document.createElement('video'); // jeden prvek pro celé měření, do hledáčku se jen přesune
   kamera.setAttribute('aria-label', t('e.obraz'));
-  let nacteno = null;
+  let nacteno = null, naposledy = 0; // naposledy = předchozí krok, podle něj přijede další zprava, nebo zleva
   function vykresli() {
     const lista = document.querySelector('.lista');
     lista.hidden = !!stav.misto; // v krocích vede jen jedno tlačítko a Zpět
     obsah.innerHTML = navrh();
+    const kde = stav.misto ? FAZE.indexOf(stav.faze) + 1 : 0;
+    if (kde !== naposledy) $('.krok').classList.add(kde > naposledy ? 'smer-dal' : 'smer-zpet');
+    naposledy = kde;
     const tlacitko = $('[data-akce="souhlasim"], [data-akce="dal"], [data-akce="natocit"]');
     if (tlacitko) tlacitko.disabled = tlacitko.dataset.akce !== 'dal' || odpoved().komfort === null;
     if (!souhlasi()) return;

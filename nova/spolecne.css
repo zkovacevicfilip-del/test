@@ -68,3 +68,20 @@ html.bez-uctu body { display: none !important; }
   .tab thead th { font-size: 12px; }
 }
 .podrobnosti-telo { overflow-x: auto; }
+
+/* Pohyb (znalosti/animace.md v repozitáři wattIF, kapitola 3): krok přijede ve směru, chybné pole zatřese, rozbalení má
+   plynulou výšku (kde to prohlížeč neumí, otevře se skokem). S omezeným pohybem nic z toho. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height 0.25s var(--ease), content-visibility 0.25s allow-discrete; }
+  details[open]::details-content { height: auto; }
+  [aria-invalid="true"] { animation: zatres 0.36s linear; }
+  .smer-dal { animation: krok-dal 0.32s var(--ease); }
+  .smer-zpet { animation: krok-zpet 0.32s var(--ease); }
+}
+@keyframes zatres { 17% { translate: -10px; } 33% { translate: 10px; } 50% { translate: -6px; } 67% { translate: 6px; } 83% { translate: -3px; } }
+/* 16 px: krok se při příjezdu vejde do okrajů stránky, ta se nesmí ani na chvíli roztáhnout do šířky */
+@keyframes krok-dal { from { opacity: 0; translate: 16px; } }
+@keyframes krok-zpet { from { opacity: 0; translate: -16px; } }
+/* Přepnutí režimu bez přechodů, jinak by se každá barva měnila jinak rychle (rezim.js) */
+.meni-rezim * { transition: none !important; }

@@ -327,7 +327,13 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       ok(T + "jazyk jde přepnout na češtinu", await p.evaluate(() => document.documentElement.lang) === "cs" && /Přihlásit/.test(await p.locator(".ucet").innerText()));
       await naEmail(p); v = await vejde(); ok(T + "registrace: hlavní tlačítko bez posouvání, nic nepřetéká, cíle aspoň 44 px", v.bezPosunu && v.sirka && !v.male.length, JSON.stringify(v));
       ok(T + "právní odkazy vedou na české znění", await p.locator('#obrazovka a[href="/podminky.html"]').count() === 1);
-      for (const n of ["srovnani", "pozice", "misto"]) { await p.goBack(); await p.locator(`#obrazovka video[poster="video/${n}.jpg"]`).waitFor(); }
+      // Pohyb (znalosti/animace.md ve wattIF): chybné pole zatřese, krok zpět přijede zleva; s omezeným pohybem se nehne nic
+      const pohyb = () => p.evaluate(() => [...new Set(document.getAnimations().map((x) => x.animationName).filter(Boolean))].join());
+      await p.fill("#email", "x"); await dal(p); const chyba = await pohyb();
+      await p.goBack(); await p.locator('#obrazovka video[poster="video/srovnani.jpg"]').waitFor(); const zpet = await pohyb(), presah = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      await p.emulateMedia({ reducedMotion: "reduce" }); await p.goBack(); await p.locator('#obrazovka video[poster="video/pozice.jpg"]').waitFor(); const klid = await pohyb(); await p.emulateMedia({ reducedMotion: null });
+      ok(T + "chyba zatřese, krok zpět přijede zleva a s omezeným pohybem se nic nehýbe", /zatres/.test(chyba) && zpet === "krok-zpet" && presah <= 0 && klid === "", JSON.stringify([chyba, zpet, presah, klid]));
+      await p.goBack(); await p.locator('#obrazovka video[poster="video/misto.jpg"]').waitFor();
       await p.goBack(); await p.locator("#uvod").waitFor(); ok(T + "tlačítko Zpět v telefonu vrací po krocích až na úvod", true);
       // E-mail s HTML se nesmí spustit
       const zly = '"<img/src=x>"@example.com';
