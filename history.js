@@ -84,7 +84,7 @@
     merit: v => obj(v) ? pickK(v, MERIT) : null,
     sentHash: v => tok(v, 16)
   };
-  const MERIT = { komfort: v => isNum(v) && v >= 1 && v <= 10 ? Math.round(v) : null, potiz: v => txt(v, 200), zmena: v => tok(v, 40), plocha: v => isNum(v) && v > 0 ? v : null, uhly: v => nums(v, 1) };
+  const MERIT = { nazev: v => txt(v, 80), komfort: v => isNum(v) && v >= 1 && v <= 10 ? Math.round(v) : null, potiz: v => txt(v, 200), zmena: v => tok(v, 40), plocha: v => isNum(v) && v > 0 ? v : null, uhly: v => nums(v, 1), priste: v => obj(v) && tok(v.zmena, 40) ? { zmena: v.zmena, mm: isNum(v.mm) ? v.mm : null } : null };
   function clean(r) {
     if (!obj(r) || !tok(r.id, 64) || !tok(r.rid, 64)) return null;
     const out = pickK(r, REC);

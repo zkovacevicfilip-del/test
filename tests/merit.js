@@ -184,8 +184,10 @@ async function pruchod(browser, base, sirka, vyska) {
     await obrazovka("výsledek");
     const v = await page.innerText("#obsah-merit .srovnani");
     ok(T + "z boku: výsledek řekne Pozice 2 je lepší, obě kolena (do 1°) a obrázky s úhly", await faze() === "Pozice 2 je lepší" && blizko(stupne(v)[0], nizko.koleno, 1) && blizko(stupne(v)[1], vys.koleno, 1) && await page.locator("#obsah-merit .snimek canvas").count() === 2, await faze() + " " + v.replace(/\s+/g, " "));
+    const naPriste = (await page.innerText("#obsah-merit")).match(/Příště: .*/) || [""];
     await page.click('[data-akce="ulozit"]');
     await page.waitForURL(/#vysledky$/);
+    ok(T + "z boku: rada na příště z výsledku zůstane v deníku u pozice 2", naPriste[0].length > 12 && (await page.innerText("#obsah-vysledky")).split(naPriste[0]).length === 2, JSON.stringify(naPriste[0]));
     const P = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")));
     ok(T + "z boku: uloží se 2 pozice s komfortem a otevře deník se stejnými čísly", P.length === 2 && P[0].merit.komfort === 7 && P[1].merit.komfort === 8 && P[1].merit.zmena === "sedlo-nahoru" && P[0].side.right.knee.mean > 100
       && /Pozice 2: Sedlo je výš/.test(await page.innerText("#obsah-vysledky")) && (await page.innerText("#obsah-vysledky")).includes("8/10") && await page.locator(".lista").isVisible(), JSON.stringify(P.map(p => p.merit)));
@@ -228,8 +230,13 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.click('nav.lista [data-cil="domu"]');
     const hotovo = await page.locator(".zastavka.je-hotovo:not(.je-start)").count();
     ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je výkon ve 2 pozicích s tlačítkem Začít", hotovo === 2 && /Výkon ve 2 pozicích/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="/#aero-pow"]:visible').count() === 1, "hotovo " + hotovo);
-    await page.click('.zastavka-odkaz[href="#merit"]');
-    ok(T + "Domů: zastávka pozice vede do nového měření", await faze() === "Kam dáš telefon?" && await page.isHidden("#obsah"));
+    await page.click('.zastavka-odkaz[href="#merit/bok"]');
+    const zastavky = [await faze() + " " + await page.innerText("#obsah-merit .popis")];
+    await page.goBack();
+    await page.click('.zastavka-odkaz[href="#merit/predek"]');
+    zastavky.push(await faze() + " " + await page.innerText("#obsah-merit .popis"));
+    await page.click('[data-akce="zpet"]');
+    ok(T + "Domů: zastávka vede rovnou na svoje místo telefonu a šipka zpět na výběr", /^Postav telefon 3/.test(zastavky[0].replace(/\u00a0/g, " ")) && /^Postav telefon 5/.test(zastavky[1].replace(/\u00a0/g, " ")) && await faze() === "Kam dáš telefon?" && await page.isHidden("#obsah"), JSON.stringify(zastavky));
   });
 
   await krok("chyby", async () => {

@@ -102,7 +102,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .doba { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; color: var(--text-2); font-size: 15px; }
 .cislo { font-family: var(--pismo-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .jednotka { color: var(--tlumeny); font-size: 0.5em; margin-left: 3px; font-weight: 600; }
-.k-fab { margin: 12px 0 0; text-align: center; color: var(--text-2); font-size: 15px; }
+.k-fab { margin: 12px 0 0; color: var(--text-2); font-size: 15px; }
 .k-fab b { color: var(--text); }
 
 /* ---------- Trasa (vybraný návrh B) ---------- */

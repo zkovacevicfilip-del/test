@@ -27,6 +27,7 @@ function validBackup(n) {
       area: { m2: between(0.32, 0.38, 3), bike: true, scale: "a4" },
       cda: { value: between(0.2, 0.25, 3), sd: 0.004, laps: 5, source: "jízda", wind: false },
       comfort: 7,
+      merit: { nazev: "Testovací pozice " + (i + 1), komfort: 8, potiz: "", zmena: "sedlo-nahoru", plocha: null, uhly: { koleno: 146 }, priste: { zmena: "sedlo-dopredu", mm: null } },
       sentHash: null
     });
   }
@@ -80,7 +81,7 @@ module.exports = {
     // pokus propašovat do stránky cizí kód přes název a neznámé pole
     hostile: () => file("zaloha-skodliva.json", json([{
       id: "zly-1", rid: "zly-rid-1", name: '<img src=x id="vetrelec" onerror="window.__napadeno=1">',
-      note: "<script>window.__napadeno=1</script>", cizi: "neznámé pole", side: { torso: "<b>text místo čísla</b>" }
+      note: "<script>window.__napadeno=1</script>", cizi: "neznámé pole", side: { torso: "<b>text místo čísla</b>" }, merit: { priste: { zmena: "<img src=x onerror=window.__napadeno=1>", mm: "x" } }
     }])),
     tooBig: () => file("zaloha-moc-velka.json", Buffer.alloc(5e6 + 10, 0x20))
   }

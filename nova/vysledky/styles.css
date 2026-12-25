@@ -164,7 +164,7 @@ a.tlacitko { display: flex; align-items: center; justify-content: center; text-d
 .osa-datum small { display: block; color: var(--tlumeny); font-size: 12px; font-weight: 500; }
 .osa-telo { position: relative; padding: 0 0 26px 22px; border-left: 2px solid var(--linka-2); min-width: 0; }
 .osa-den:last-child .osa-telo { border-left-color: transparent; padding-bottom: 0; }
-.osa-den:last-child .osa-telo::after { content: ""; position: absolute; left: -2px; top: 0; height: 14px; border-left: 2px solid var(--linka-2); }
+.osa-den:last-child:not(:first-child) .osa-telo::before { content: ""; position: absolute; left: -2px; top: 0; height: 14px; border-left: 2px solid var(--linka-2); }
 .zaznamy { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .zaznam { position: relative; }
 .zaznam::before {

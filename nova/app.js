@@ -17,9 +17,9 @@
   };
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
-  // Kam vede měření. Co nová aplikace zatím nemá, otevře současná (odkaz.js tam najde část).
+  // Kam vede měření, za lomítkem místo telefonu. Co nová aplikace zatím nemá, otevře současná (odkaz.js tam najde část).
   const CIL = {
-    pozice: '#merit', plocha: '#merit', vykon: '/#aero-pow', jizda: '/#aero-cda',
+    pozice: '#merit/bok', plocha: '#merit/predek', vykon: '/#aero-pow', jizda: '/#aero-cda',
     mojePozice: '/#hist',
   };
 
@@ -84,7 +84,7 @@
 
   // ---------- Trasa ----------
   // Uvnitř seznamu zastávek je „Připrav si“ nadpis 2. úrovně, v kartě vedle trasy (od 900 px) 3. úrovně
-  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">${t('d.pripravSi')}</h${uroven}>${potrebaSeznam(k)}${CIL[k] === '#merit' ? '' : `<a class="tlacitko-hlavni" href="${CIL[k]}">${t('d.zacit')}</a>`}`;
+  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">${t('d.pripravSi')}</h${uroven}>${potrebaSeznam(k)}${CIL[k][0] === '#' ? `<p class="k-fab">${t('d.klepni', { merit: `<b>${t('merit')}</b>` })}</p>` : `<a class="tlacitko-hlavni" href="${CIL[k]}">${t('d.zacit')}</a>`}`;
   function trasa(s) {
     const zastavky = PORADI.map((k, i) => {
       const stavZ = k in s.hotovo ? 'hotovo' : (k === s.dalsi ? 'ted' : 'ceka');
@@ -117,8 +117,7 @@
       ${s.dalsi ? `<section class="karta detail-karta" aria-labelledby="b-zastavka">
         <h2 class="karta-nadpis" id="b-zastavka">${MERENI[s.dalsi].nazev}</h2>
         ${pripravSi(s.dalsi, 3)}
-      </section>` : ''}
-      ${CIL[s.dalsi] === '#merit' ? `<p class="k-fab">${t('d.klepni', { merit: `<b>${t('merit')}</b>` })}</p>` : ''}`;
+      </section>` : ''}`;
   }
 
   // ---------- Řízení ----------
@@ -180,7 +179,7 @@
     const el = OBRAZOVKY[jmeno].main;
     // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
     if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, cil: CIL, dalsi: stav.dalsi });
-    if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni(t('ulozeno')); } });
+    if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni(t('ulozeno')); } }, location.hash.split('/')[1]);
     if (jmeno === 'profil') window.wattifProfil.zobraz({ mereni: MERENI, dalsi: stav.dalsi, procent: postup(stav).procent, hlaseni: ukazHlaseni, dialog: otevriDialog, zpet: zpetZProfilu });
     if (jmeno === 'vice') window.wattifVice.zobraz({ hlaseni: ukazHlaseni, dialog: otevriDialog });
     window.wattifProfil.krouzek();
@@ -192,7 +191,7 @@
     void el.offsetWidth; // nový začátek animace příchodu
     el.classList.add('vstup');
   }
-  const zAdresy = () => { const h = location.hash.slice(1); return h !== 'domu' && Object.prototype.hasOwnProperty.call(OBRAZOVKY, h) ? h : 'domu'; };
+  const zAdresy = () => { const h = location.hash.slice(1).split('/')[0]; return h !== 'domu' && Object.prototype.hasOwnProperty.call(OBRAZOVKY, h) ? h : 'domu'; };
   function prejdi(jmeno) {
     if (jmeno !== zAdresy()) history.pushState({ zAplikace: true }, '', jmeno === 'domu' ? location.pathname : `#${jmeno}`);
     ukaz(jmeno);

@@ -82,6 +82,11 @@
     u.ramenoMax = krajni(r, 'arm', 'max', Math.max);
     return Object.keys(UHLY).some((k) => cislo(u[k + 'P'])) || cislo(u.lokty) ? u : null;
   }
+  /** Rada na příště z Měřit { zmena: id z ../merit/zmeny.js, mm } slovy, neznámá změna nic. */
+  function priste(x) {
+    const klic = `n.${x && x.zmena}`, co = t(klic, { mm: `${x && cislo(x.mm) ? x.mm : ''}\u00a0mm` });
+    return co === klic ? '' : esc(t('e.priste', { co }));
+  }
   function pozice(r, i) {
     // Název z Měřit, který jezdec nezměnil, se skládá znovu v jazyce aplikace
     const mr = r.merit && typeof r.merit === 'object' ? r.merit : null;
@@ -99,7 +104,7 @@
     }
     const m = r.mobility || {};
     // Z obrazovky Měřit (../merit/): komfort, úhly z boku { koleno, rameno, kycel, predlokti }, nebo čelní plocha proti pozici 1 téhož měření
-    if (mr) p.merit = { komfort: mr.komfort, uhly: mr.uhly || null, plocha: mr.plocha };
+    if (mr) p.merit = { komfort: mr.komfort, uhly: mr.uhly || null, plocha: mr.plocha, priste: priste(mr.priste) };
     if (cislo(m.m1) || cislo(m.m2)) p.mob = { kycel: cislo(m.m1) && m.m1 < 180 ? m.m1 : null, rameno: cislo(m.m2) && m.m2 > 0 ? m.m2 : null };
     return p;
   }

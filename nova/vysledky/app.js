@@ -145,8 +145,9 @@
   }
 
   /** Pozice z obrazovky Měřit: stejná čísla, jaká ukázal výsledek měření. */
-  function zaznamMerit(p) {
-    const { komfort, uhly, plocha } = p.merit;
+  function zaznamMerit(D, p) {
+    const { komfort, uhly, plocha, priste } = p.merit;
+    const nejnovejsi = D.pozice.filter((x) => x.merit && !x.merit.uhly === !uhly).pop() === p; // radu starším měřením už nahradilo nové
     return `<li class="zaznam">
       <h4 class="zaznam-nadpis"><span class="zaznam-typ">${t(uhly ? 'm.pozice' : 'm.plocha')}</span>${p.nazev}</h4>
       <ul class="hodnoty">
@@ -154,6 +155,7 @@
         ${cislo(plocha) ? hodnota(t('v.plocha'), procent(fmt(plocha * 100, 0))) : ''}
         ${cislo(komfort) ? hodnota(t('v.komfort'), `${fmt(komfort, 0)}/10`) : ''}
       </ul>
+      ${priste && nejnovejsi ? `<p class="zaznam-veta"><b>${priste}</b></p>` : ''}
     </li>`;
   }
 
@@ -224,7 +226,7 @@
     const dny = D.dny.map((den) => {
       const z = [];
       for (const zaz of den.zaznamy) {
-        if (zaz.typ === 'pozice') for (const p of zaz.pozice) z.push(p.merit && !p.cdaJinak ? zaznamMerit(p) : zaznamPozice(D, p));
+        if (zaz.typ === 'pozice') for (const p of zaz.pozice) z.push(p.merit && !p.cdaJinak ? zaznamMerit(D, p) : zaznamPozice(D, p));
         if (zaz.typ === 'plocha') z.push(zaznamPlocha(D, zaz.pozice));
         if (zaz.typ === 'vykon') z.push(zaznamVykon());
         if (zaz.typ === 'jizda') z.push(zaznamJizda(D, zaz.pozice));

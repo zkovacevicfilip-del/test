@@ -323,13 +323,15 @@ async function runWidth(browser, base, width) {
     const text = await page.locator("#histRoot").innerText();
     ok(L + "načtené pozice mají správné názvy", data.validBackup(3).every(p => names.includes(p.name) || text.includes(p.name)), names.join(", "));
     ok(L + "načtené pozice se uloží do zařízení", await stored() === 3, "uloženo: " + await stored());
+    const zMerit = await page.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("aero.pos.v1")).map(p => p.merit)));
+    ok(L + "údaje z Měřit (komfort, úhly, rada na příště) záloha vrátí beze ztráty", zMerit === JSON.stringify(data.validBackup(3).map(p => p.merit)), zMerit);
     r = await load(data.files.valid(3), /^Načteno 0 nových pozic\.$/);
     ok(L + "stejný soubor podruhé pozice nezdvojí", r.ok && await cards() === 3 && await stored() === 3, r.t);
 
     r = await load(data.files.hostile(), /^Načteno 1 nových pozic\.$/);
     const hostile = await page.evaluate(() => {
       const rec = (JSON.parse(localStorage.getItem("aero.pos.v1")) || []).find(x => x.id === "zly-1") || {};
-      return { el: !!document.getElementById("vetrelec"), ran: !!window.__napadeno, extra: "cizi" in rec, torso: rec.side ? rec.side.torso : "chybí" };
+      return { el: !!document.getElementById("vetrelec"), ran: !!window.__napadeno, extra: "cizi" in rec || !rec.merit || rec.merit.priste !== null, torso: rec.side ? rec.side.torso : "chybí" };
     });
     ok(L + "cizí kód v názvu pozice se nespustí ani nevloží do stránky", r.ok && !hostile.el && !hostile.ran, r.t + " " + JSON.stringify(hostile));
     ok(L + "neznámá pole a texty místo čísel se ze souboru nepřevezmou", !hostile.extra && hostile.torso === null, JSON.stringify(hostile));
@@ -421,6 +423,8 @@ async function runWidth(browser, base, width) {
     ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů", z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista);
     const prazdna = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent }));
     ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z videa", prazdna.n === "20" && /^Pozice z videa/.test(prazdna.ted), JSON.stringify(prazdna));
+    const pokyn = await page.evaluate(() => { const b = [...document.querySelectorAll("#obsah .k-fab")].map(x => x.getBoundingClientRect()).filter(r => r.height); return { n: b.length, dole: b[0] && b[0].bottom, lista: document.querySelector(".lista").getBoundingClientRect().top }; });
+    ok(T + "nová aplikace: nový jezdec bez posouvání vidí, kam klepnout (Klepni na Měřit)", pokyn.n === 1 && pokyn.dole < pokyn.lista, JSON.stringify(pokyn));
     // Pokyn autora 22. 12. 2026: v aplikaci jen nezbytný text (před zkrácením měla Domů pro nového jezdce 110 slov, na šířku 115)
     const slov = () => page.evaluate(() => [...document.querySelectorAll("main:not([hidden])")].map(m => m.innerText).join(" ").split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length);
     const slovDomu = await slov();
@@ -617,7 +621,7 @@ async function runWidth(browser, base, width) {
     await page.locator('nav.lista [data-cil="domu"]').click();
     await page.locator('nav.lista [data-cil="vysledky"]').click();
     ok(T + "výsledky: nový jezdec vidí jen, že nic nezměřil, a tlačítko do Měřit",
-      await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "#merit");
+      await page.locator("#obsah-vysledky .prazdne").isVisible() && await page.locator("#obsah-vysledky .prazdne a.tlacitko").getAttribute("href") === "#merit/bok");
   });
 
   await step("nová aplikace: profil", async () => {

@@ -53,10 +53,16 @@
   const najdi = (i) => { const m = stav.pozice[i].mereni; return stav.misto === 'bok' ? V.zBoku(m.uhly, potize(i)) : V.zepredu(m, potize(i)); };
   /** Změna s textem videa. U výšky sedla je {mm} posun spočítaný z úhlu v koleni. */
   function zmenaS(n, m) {
-    const z = ZMENY.find((x) => x.id === n.zmena), mm = { mm: `${/^sedlo-(nahoru|dolu)$/.test(z.id) ? M.sedloMm(m) : ''}${NB}mm` };
-    return { ...z, nadpis: t(`n.${z.id}`, mm), hotovo: t(`h.${z.id}`), kroky: z.kroky.map((k) => ({ ...k, text: t(k.text, mm) })) };
+    const z = ZMENY.find((x) => x.id === n.zmena), posun = /^sedlo-(nahoru|dolu)$/.test(z.id) ? M.sedloMm(m) : null, mm = { mm: `${posun ?? ''}${NB}mm` };
+    return { ...z, posun, nadpis: t(`n.${z.id}`, mm), hotovo: t(`h.${z.id}`), kroky: z.kroky.map((k) => ({ ...k, text: t(k.text, mm) })) };
   }
   const Z = () => zmenaS(stav.nalez, stav.pozice[0].mereni);
+  const zaver = () => M.porovnej(stav.nalez, stav.pozice.map((p) => p.mereni), stav.odpoved.map((o) => o.komfort));
+  /** Co zkusit příště, když pozice 2 není horší. Stejnou změnu znovu jen tehdy, když pomohla. */
+  function priste() {
+    const lepsi = stav.nalez ? ZAVERY[zaver()][1] : 0, dal = lepsi === 0 ? null : najdi(1);
+    return dal && (lepsi === 1 || dal.zmena !== stav.nalez.zmena) ? zmenaS(dal, stav.pozice[1].mereni) : null;
+  }
   const podil = () => stav.pozice[1].mereni.plocha / stav.pozice[0].mereni.plocha;
 
   // ---------- Stavební kameny ----------
@@ -106,13 +112,12 @@
     const n = stav.nalez, k = stav.odpoved.map((o) => o.komfort), bok = stav.misto === 'bok';
     const lekar = rozpoznej(stav.odpoved[n ? 1 : 0].text).brneni ? popis(t('e.lekar')) : '';
     if (!n) return `${faze(t(bok ? 'e.uhlySedi' : 'e.loktySedi'))}<div class="hledacek" data-snimek="0"></div>${popis(`${t('v.komfort')} ${k[0]}/10`)}${lekar}${svetle('ulozit', t('ulozit'))}`;
-    const zaver = M.porovnej(n, stav.pozice.map((p) => p.mereni), k), [nadpis, lepsi] = ZAVERY[zaver];
+    const z = zaver(), [nadpis, lepsi] = ZAVERY[z], dal = priste();
     const cislo = (i) => (bok ? (n.co ? stupne(stav.pozice[i].mereni.uhly[n.co]) : '') : procent(i ? Math.round(podil() * 100) : 100));
     const d = bok ? 0 : Math.round(Math.abs(1 - podil()) * 100);
     const plocha = bok ? '' : d ? t(podil() < 1 ? 'e.mensi' : 'e.vetsi', { n: procent(d) }) : t('e.stejnaPlocha');
-    const dal = lepsi === 0 ? null : najdi(1); // stejnou změnu znovu jen tehdy, když pomohla
-    const rada = zaver === 'horsi' || (zaver === 'nepohodlna' && n.potiz) ? t('e.vrat')
-      : dal && (lepsi === 1 || dal.zmena !== n.zmena) ? t('e.priste', { co: zmenaS(dal, stav.pozice[1].mereni).nadpis })
+    const rada = z === 'horsi' || (z === 'nepohodlna' && n.potiz) ? t('e.vrat')
+      : dal ? t('e.priste', { co: dal.nadpis })
         : bok && n.co ? (n.co === 'predlokti' ? t('e.nemaDolu') : t('e.maByt', { co: t(`u.${n.co}`), r: `${V.PASMA[n.co].join('–')}°` })) : '';
     return `${faze(nadpis)}<div class="srovnani">${[0, 1].map((i) => `<figure class="snimek${i === lepsi ? ' je-lepsi' : ''}"><div class="snimek-obraz" data-snimek="${i}"></div>
       <figcaption><span>${t('e.pozice', { n: i + 1 })}</span>${cislo(i) ? `<b class="cislo">${cislo(i)}</b>` : ''}<span${cislo(i) ? '' : ' class="cislo"'}>${t('v.komfort')} ${k[i]}</span></figcaption></figure>`).join('')}</div>
@@ -309,7 +314,7 @@
     prekresli();
   }
   function uloz() {
-    const ulozene = cti(POZICE), P = Array.isArray(ulozene) ? ulozene : [], bok = stav.misto === 'bok';
+    const ulozene = cti(POZICE), P = Array.isArray(ulozene) ? ulozene : [], bok = stav.misto === 'bok', dal = priste();
     stav.pozice.forEach((p, i) => {
       if (!p) return;
       const m = p.mereni, o = stav.odpoved[i], pohled = bok ? m.strana : 'front', zmena = i ? stav.nalez.zmena : null, nazev = window.wattifNazevPozice(zmena);
@@ -317,12 +322,17 @@
         id: crypto.randomUUID(), rid: crypto.randomUUID(), name: nazev, date: p.cas, note: '', mode: 'fixed',
         views: [{ view: pohled, video: true, frames: m.zaznam.n, edited: false }], rider: null, side: bok ? { [m.strana]: m.zaznam } : null,
         front: bok ? null : { elbW: m.zaznam.elbW }, back: null, mobility: null, area: null, cda: null, comfort: null, sentHash: null,
-        merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null },
+        merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null, priste: i && dal ? { zmena: dal.id, mm: dal.posun } : null },
       });
     });
     if (!zapis(POZICE, P)) { po.hlaseni(NEULOZENO); return; }
     navigator.storage?.persist?.().catch(() => {}); // ať prohlížeč uložené pozice sám nesmaže (málo místa, Safari po 7 dnech)
     zacni(); po.ulozeno();
+  }
+
+  function vyberMisto(misto) {
+    stav.misto = misto;
+    K.nacti().catch(() => {}); // rozpoznání těla se načte, než telefon stojí; chybu ukáže až hledáček
   }
 
   const AKCE = {
@@ -350,8 +360,7 @@
     // Dvojí klepnutí: druhé by zmáčklo tlačítko dalšího kroku na stejném místě (natáčení by začalo samo, video změny by se přeskočilo)
     if (!b || (minule && !minule.b.isConnected && performance.now() - minule.cas < 250 && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30)) return;
     if (b.dataset.misto) {
-      stav.misto = b.dataset.misto;
-      K.nacti().catch(() => {}); // rozpoznání těla se načte, než telefon stojí; chybu ukáže až hledáček
+      vyberMisto(b.dataset.misto);
       vykresli();
     } else if (b.dataset.komfort) { // bez překreslení, aby zůstal rozepsaný text
       odpoved().komfort = Number(b.dataset.komfort);
@@ -373,9 +382,10 @@
   });
 
   window.wattifMerit = {
-    /** Ukáže Měřit v el. ulozeno() po uložení, hlaseni(text) nad lištou. */
-    zobraz(el, volani) {
+    /** Ukáže Měřit v el. ulozeno() po uložení, hlaseni(text) nad lištou. misto (bok, predek) vybere rovnou, dokud není nic natočené. */
+    zobraz(el, volani, misto) {
       po = volani;
+      if (Object.hasOwn(MISTA, misto || '') && !stav.pozice[0] && stav.misto !== misto) { zacni(); vyberMisto(misto); }
       if (!obsah) {
         obsah = el;
         obsah.addEventListener('click', klepnuti);

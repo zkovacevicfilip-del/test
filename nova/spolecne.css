@@ -85,3 +85,6 @@ html.bez-uctu body { display: none !important; }
 @keyframes krok-zpet { from { opacity: 0; translate: -16px; } }
 /* Přepnutí režimu bez přechodů, jinak by se každá barva měnila jinak rychle (rezim.js) */
 .meni-rezim * { transition: none !important; }
+
+/* Dvojí klepnutí na odkaz, řádek nebo pole nepřibližuje stránku (tlačítka to mají ve svých stylech) */
+a, summary, label, input, textarea { touch-action: manipulation; }
