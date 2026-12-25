@@ -696,5 +696,7 @@ window.wattifPreklad = {
   "interval": "interval",
   "intervaly": "intervals",
   "bod": "point",
-  "body": "points"
+  "body": "points",
+  "reference": "reference",
+  "Licence": "Licence"
 };
