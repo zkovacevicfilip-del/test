@@ -381,7 +381,7 @@ window.wattifPreklad = {
   "z jízdy": "ajosta",
   "z varianty plochy": "ala-versiosta",
   "zadáno ručně": "syötetty käsin",
-  "{0} kol": "kierroksia {0}",
+  "{0} kol": "{0} kierrosta",
   "s korekcí větru": "tuulikorjauksella",
   "Odhad CdA podle osobního modelu ({0}):": "CdA arvioitu oman mallisi mukaan ({0}):",
   "mimo změřený rozsah, spíš orientačně": "mitatun alueen ulkopuolella, vain suuntaa antava",

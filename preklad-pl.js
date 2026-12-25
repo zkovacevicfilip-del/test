@@ -381,7 +381,7 @@ window.wattifPreklad = {
   "z jízdy": "z jazdy",
   "z varianty plochy": "z wariantu powierzchni",
   "zadáno ručně": "wpisane ręcznie",
-  "{0} kol": "okrążenia: {0}",
+  "{0} kol": "{0} okrążeń",
   "s korekcí větru": "z korektą wiatru",
   "Odhad CdA podle osobního modelu ({0}):": "CdA szacowane według twojego osobistego modelu ({0}):",
   "mimo změřený rozsah, spíš orientačně": "poza zmierzonym zakresem, tylko orientacyjnie",

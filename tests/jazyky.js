@@ -271,6 +271,10 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
     const klice = Object.keys(staryText("en")).join("\n"), vKodu = /\[(.*?)\]\.includes\(jazyk\)/.exec(fs.readFileSync(path.join(ROOT, "preklad.js"), "utf8"))[1].replace(/"/g, "").split(", ");
     const jine = SLOVNIKY.filter(k => Object.keys(staryText(k)).join("\n") !== klice || (k !== "en" && !vKodu.includes(k)));
     ok("slovníky současné aplikace mají stejné texty a jsou zapnuté v preklad.js", !jine.length && vKodu.length === SLOVNIKY.length - 1, jine.join());
+    // „{0} kol“ nebo „Pozice {0}“ chytí i kus delšího textu: hodnota na druhé straně by ho rozházela („krogov: iz vožnje, 1. dec. 2026, 6“)
+    const strana = s => [s.startsWith("{"), s.endsWith("}")].join(), kratke = klice.split("\n").filter(k => /^(\p{L}{3,8} \{0\}|\{0\} \p{L}{3,10})$/u.test(k));
+    const prehozene = SLOVNIKY.flatMap(kod => { const s = staryText(kod); return kratke.filter(k => strana(k) !== strana(s[k])).map(k => kod + " " + s[k]); });
+    ok("krátké texty s hodnotou mají hodnotu na stejné straně jako čeština", kratke.length > 5 && !prehozene.length, prehozene.join("\n    "));
   }
   const t0 = Date.now(), fronta = [...JAZYKY.map(j => () => pruchod(j)), ...SLOVNIKY.filter(k => !JEN || JEN.includes(k)).map(k => () => soucasna(k)), soucasnaCesky, volba];
   await Promise.all(Array.from({ length: +process.env.NARAZ || 6 }, async () => { while (fronta.length) await fronta.shift()().catch(e => ok("průchod", false, String(e.message || e).split("\n")[0])); }));
