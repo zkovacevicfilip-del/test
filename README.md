@@ -171,9 +171,9 @@ Spouští se jedním příkazem `npm test` v Claude Code (soubory `tests/run.js`
 
 Jednoduchá anglická stránka na sběr e-mailů zájemců o předběžný přístup (ověření zájmu, zatím žádný produkt ani platba). Adresa: https://wattcounts.app/early-access (dříve https://zkovacevicfilip-del.github.io/test/early-access.html; odkaz do bia na Instagramu a Facebooku).
 
-- **Soubory:** `early-access.html`, `early-access.css`, `early-access.js`. Vzhled jako aplikace, logo je ikona wattIF (`icons/icon.svg`).
-- **Nabídka na stránce:** 50 % sleva na první 3 nastavení pozice a úspora aspoň 5 W, jinak vrácení peněz. Pod formulářem je věta, že se nic neplatí a jde o čekací listinu.
-- **Formulář** posílá e-mail přímo do služby Kit (HTML formulář bez cizího skriptu, CSP povoluje jen `form-action https://app.kit.com`). V adrese formuláře je `KIT_FORM_ID`: **nahradit číslem formuláře z Kitu**. Do té doby stránka e-mail neodešle a návštěvníkovi napíše, že registrace se otevře brzy.
+- **Soubory:** `early-access.html`, `early-access.css`. Vzhled jako aplikace, logo je ikona wattIF (`icons/icon.svg`).
+- **Nabídka na stránce:** 50 % sleva na první 3 nastavení pozice a úspora aspoň 5 W, jinak vrácení peněz. Pod ní je věta, že se nic neplatí, placené nastavení se teprve staví a čekací listina se otevře brzy.
+- **Formulář** posílá e-mail přímo do služby Kit (HTML formulář bez cizího skriptu, CSP povoluje jen `form-action https://app.kit.com`). V adrese formuláře je `KIT_FORM_ID`: **nahradit číslem formuláře z Kitu**. Do té doby je formulář schovaný (`hidden`) a hlavní tlačítko vede do aplikace na https://wattcounts.app/nova/ (od 25. 12. 2026).
 - **V Kitu musí být zapnuté dvojité potvrzení** (ochrana proti falešným adresám a doklad souhlasu). Text potvrzovacího e-mailu je v chatu ze 16. 11. 2026.
 - **Soukromí:** stránka má vlastní anglický odstavec Privacy (správce, účel, Kit v USA, odhlášení). České zásady (`soukromi.html`) ho popisují od verze 3.0 v oddílu 7 (15. 12. 2026).
 - **Testy:** `tests/run.js`, část „landing page“ (texty, formulář, CSP, šířky 412 a 1000 px).

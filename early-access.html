@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>wattCOUNTS – early access</title>
-<meta name="description" content="Save 5 watts with your riding position, or pay nothing. Join the wattCOUNTS early-access list.">
+<meta name="description" content="Save 5 watts with your riding position, or pay nothing. Measure your position from photos in the wattCOUNTS app.">
 <meta property="og:title" content="Save 5 watts with your position. Or pay nothing.">
-<meta property="og:description" content="Join the wattCOUNTS early-access list: 50% off your first 3 position setups.">
+<meta property="og:description" content="Measure your riding position from photos in the wattCOUNTS app. No wind tunnel needed.">
 <meta property="og:image" content="https://wattcounts.app/icons/icon-512.png">
 <meta name="theme-color" content="#17191B">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action https://app.kit.com">
@@ -14,7 +14,7 @@
 <script src="legal.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=11">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=11">
-<link rel="stylesheet" href="early-access.css?v=2">
+<link rel="stylesheet" href="early-access.css?v=3">
 </head>
 <body>
 <main class="ea">
@@ -24,12 +24,15 @@
   <h1>Save 5 watts with your position. Or pay nothing.</h1>
   <p class="ea-lead">We measure your riding position from photos and tune it to cut drag. No wind tunnel needed.</p>
 
-  <!-- Formulář odesílá e-mail přímo do Kitu (HTML embed, bez skriptu). KIT_FORM_ID nahraď číslem formuláře z Kitu. -->
-  <form class="ea-form" id="eaForm" action="https://app.kit.com/forms/KIT_FORM_ID/subscriptions" method="post">
+  <a class="ea-btn ea-app" href="https://wattcounts.app/nova/">Open the app</a>
+  <p class="ea-fine">Free account, 19 languages, nothing to install.</p>
+
+  <!-- Čekací listina: formulář odesílá e-mail přímo do Kitu (HTML embed, bez skriptu). Schovaný, dokud KIT_FORM_ID není číslo
+       formuláře z Kitu, pak smaž hidden a uprav větu o čekací listině pod nabídkou a budoucí čas v oddílu Privacy. -->
+  <form class="ea-form" id="eaForm" hidden action="https://app.kit.com/forms/KIT_FORM_ID/subscriptions" method="post">
     <label class="sr" for="eaEmail">Your email</label>
     <input class="ea-in" id="eaEmail" type="email" name="email_address" placeholder="Your email" autocomplete="email" inputmode="email" maxlength="254" required>
     <button class="ea-btn" type="submit">Get early access</button>
-    <p class="ea-msg" id="eaMsg" role="status" aria-live="polite"></p>
   </form>
 
   <ul class="ea-list">
@@ -37,7 +40,7 @@
     <li><span class="ea-dot" aria-hidden="true">2</span><span><b>5 watts saved, or a full refund</b><span class="muted">If our calculation at 40 km/h can't find you at least 5 W, you get your money back. <a href="#guarantee">How we count the 5 W</a></span></span></li>
   </ul>
 
-  <p class="ea-fine">No payment now. This is a waitlist for a product that is still being built. We'll only email you about early access. Unsubscribe anytime. <a href="#guarantee">5 W guarantee</a> · <a href="#privacy">Privacy</a></p>
+  <p class="ea-fine">No payment now. The paid setup is still being built and its early-access list opens soon. <a href="#guarantee">5 W guarantee</a> · <a href="#privacy">Privacy</a></p>
 
   <!-- Podmínky záruky 5 W (/pravo A, 20. 12. 2026): watty jen výpočtem z čelní plochy při 40 km/h, minus ztráta výkonu
        z testu výkonu v pozici. Fyzika jako kalkulačka v aero.js (wheelPower, rhoOf 20 °C a 300 m, účinnost 97,5 %). -->
@@ -54,11 +57,10 @@
 
   <section class="ea-privacy" id="privacy">
     <h2>Privacy</h2>
-    <p>Your email address is collected by Filip Kovačević, the maker of wattCOUNTS (contact: <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>), only to tell you about early access.</p>
-    <p>It is stored with our email provider Kit (Kit, Inc., USA). We process it based on your consent, which you give by confirming your subscription in the email we send you. Without that confirmation you will not receive anything else. Details are in our <a href="privacy.html#cekaci-listina">Privacy Policy</a>.</p>
+    <p>When the early-access list opens, your email address will be collected by Filip Kovačević, the maker of wattCOUNTS (contact: <a href="mailto:aeroanalysisapp@gmail.com">aeroanalysisapp@gmail.com</a>), only to tell you about early access.</p>
+    <p>It will be stored with our email provider Kit (Kit, Inc., USA). We will process it based on your consent, which you give by confirming your subscription in the email we send you. Without that confirmation you will not receive anything else. Details are in our <a href="privacy.html#cekaci-listina">Privacy Policy</a>.</p>
     <p>You can unsubscribe with one click in any email, or write to us and we will delete your address. We don't sell or share it, and we use no cookies or tracking on this page.</p>
   </section>
 </main>
-<script src="early-access.js?v=1"></script>
 </body>
 </html>

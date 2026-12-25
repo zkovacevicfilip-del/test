@@ -355,7 +355,7 @@ async function runWidth(browser, base, width) {
     });
     ok(L + "je anglicky a má hlavní slib v nadpisu", info.lang === "en" && /5 watts/.test(info.h1), info.lang + " / " + info.h1);
     ok(L + "logo je ikona wattCOUNTS a načte se, starý název na stránce není", /icons\/icon\.svg/.test(info.logo) && info.logoOk && !/aero pos|aero poz/i.test(info.text), info.logo);
-    ok(L + "říká, že se nic neplatí a jde o čekací listinu", /No payment now/.test(info.text) && /waitlist/.test(info.text) && /Unsubscribe anytime/.test(info.text));
+    ok(L + "říká, že se nic neplatí a placené nastavení ještě není", /No payment now/.test(info.text) && /still being built/.test(info.text));
     ok(L + "uvádí nabídku (50 % na první 3 nastavení, 5 W nebo vrácení peněz)", /50% off your first 3 position setups/.test(info.text) && /5 watts saved, or a full refund/.test(info.text));
     // Záruka 5 W (/pravo A, 20. 12. 2026): slib odkazuje na podmínky s měřicím postupem a příklad sedí se vzorcem
     const zaruka = await page.evaluate(() => ({ odkaz: !!document.querySelector('.ea-list a[href="#guarantee"]'), text: (document.getElementById("guarantee") || {}).innerText || "" }));
@@ -369,16 +369,9 @@ async function runWidth(browser, base, width) {
     ok(L + "žádný kód ani styl přímo v HTML", info.inline === 0, "nalezeno: " + info.inline);
     ok(L + "nic nepřetéká do šířky", info.overflow <= 0, "o " + info.overflow + " px");
 
-    // špatně zadaný e-mail prohlížeč neodešle
-    await page.fill("#eaEmail", "tohle-neni-email");
-    ok(L + "neplatný e-mail formulář nepustí", await page.evaluate(() => !document.getElementById("eaForm").checkValidity()));
-    // dokud chybí číslo formuláře z Kitu, e-mail se nikam neodešle a stránka to řekne
-    if (/KIT_FORM_ID/.test(info.action)) {
-      await page.fill("#eaEmail", "jezdec@example.com");
-      await page.click(".ea-btn");
-      await page.waitForFunction(() => document.getElementById("eaMsg").textContent.length > 0);
-      ok(L + "bez čísla formuláře se nic neodešle a stránka to oznámí", /early-access\.html/.test(page.url()) && /Sign-ups open very soon/.test(await page.locator("#eaMsg").innerText()));
-    }
+    // Odkaz v biu vede sem: hlavní tlačítko otevře aplikaci a formulář bez čísla z Kitu není vidět
+    const app = page.locator("a.ea-btn"), b = await app.boundingBox();
+    ok(L + "tlačítko do aplikace je vidět bez posouvání a nefunkční formulář ne", await app.getAttribute("href") === "https://wattcounts.app/nova/" && b.y + b.height <= page.viewportSize().height && b.height >= 44 && await page.locator("#eaForm").isVisible() === !/KIT_FORM_ID/.test(info.action), JSON.stringify(b));
   });
 
   // ----- 6. stránka pro převod textu na řeč (video-kit/tts) -----
