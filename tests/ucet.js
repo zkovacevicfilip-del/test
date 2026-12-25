@@ -339,6 +339,8 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await p.fill("#mr", "71.5"); await dal(p); await vAplikaci(p);
       const calc = JSON.parse((await ulozeno(p, "aero.v1")).l).calc;
       ok(T + "závod, výkon a hmotnost jsou uložené, prázdné kolo a výbava ne", JSON.stringify(calc) === JSON.stringify({ c_dist: "56.5", c_pwr: "245", c_mr: "71.5" }), JSON.stringify(calc));
+      const kudy = []; p.on("framenavigated", f => kudy.push(f.url())); await p.goBack(); await p.waitForTimeout(300);
+      ok(T + "z aplikace Zpět nevede zpátky do registrace", !kudy.some(u => u.includes("/ucet/")), kudy.join());
       await p.goto(base + "/nova/#kalkulacka"); await p.locator("#k-pwr").waitFor();
       ok(T + "Kalkulačka s nimi počítá, v angličtině s desetinnou tečkou", await p.inputValue("#k-pwr") === "245" && await p.inputValue("#k-mr") === "71.5" && await p.inputValue("#k-dist") === "56.5");
       // Přihlášení s vyplněnými údaji se už neptá
@@ -363,11 +365,18 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       // Pohyb (znalosti/animace.md ve wattIF): chybné pole zatřese, krok zpět přijede zleva; s omezeným pohybem se nehne nic
       const pohyb = () => p.evaluate(() => [...new Set(document.getAnimations().map((x) => x.animationName).filter(Boolean))].join());
       await p.fill("#email", "x"); await dal(p); const chyba = await pohyb();
+      await p.evaluate(() => { const pridej = history.pushState; window.__pridano = 0; history.pushState = function (...a) { window.__pridano++; return pridej.apply(this, a); }; });
       await p.goBack(); await p.locator('#obrazovka video[poster="video/srovnani.jpg"]').waitFor(); const zpet = await pohyb(), presah = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       await p.emulateMedia({ reducedMotion: "reduce" }); await p.goBack(); await p.locator('#obrazovka video[poster="video/pozice.jpg"]').waitFor(); const klid = await pohyb(); await p.emulateMedia({ reducedMotion: null });
       ok(T + "chyba zatřese, krok zpět přijede zleva a s omezeným pohybem se nic nehýbe", /zatres/.test(chyba) && zpet === "krok-zpet" && presah <= 0 && klid === "", JSON.stringify([chyba, zpet, presah, klid]));
       await p.goBack(); await p.locator('#obrazovka video[poster="video/misto.jpg"]').waitFor();
-      await p.goBack(); await p.locator("#uvod").waitFor(); ok(T + "tlačítko Zpět v telefonu vrací po krocích až na úvod", true);
+      await p.goBack(); await p.locator("#uvod").waitFor();
+      // Záznam, který do historie přidá samo Zpět, Chrome v telefonu při dalším Zpět přeskočí a tlačítko přestane fungovat (autor
+      // 25. 12. 2026). Playwright nepřeskakuje, proto se hlídá, že žádný nepřibyl.
+      ok(T + "tlačítko Zpět v telefonu vrací po krocích až na úvod a do historie nic nepřidá", await p.evaluate(() => window.__pridano) === 0);
+      await p.locator('[data-akce="zacit"]').click(); await dal(p); await p.locator('#obrazovka progress[value="2"]').waitFor(); await p.reload(); await p.locator("#uvod").waitFor();
+      await p.locator('[data-akce="zacit"]').click(); await dal(p); await p.goBack(); await p.locator('#obrazovka progress[value="1"]').waitFor(); await p.goBack(); await p.locator("#uvod").waitFor();
+      ok(T + "po načtení znovu uprostřed kroků začne od úvodu a Zpět funguje", true);
       // E-mail s HTML se nesmí spustit
       const zly = '"<img/src=x>"@example.com';
       await p.locator('[data-akce="prihlasit"]').click(); await p.fill("#email", zly); await dal(p); await p.waitForTimeout(100);

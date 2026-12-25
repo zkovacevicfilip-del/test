@@ -59,7 +59,13 @@
   const obrazovka = document.getElementById('obrazovka');
   const jazykyDialog = document.getElementById('jazyky');
   const hlaseni = document.getElementById('hlaseni');
-  const dovnitr = () => location.replace(`../${location.hash}`);
+  function dovnitr() {
+    const vymen = () => location.replace(`../${location.hash}`);
+    if (cesta.length === 1) { vymen(); return; }
+    window.addEventListener('popstate', vymen, { once: true }); // z první stránky, ať Zpět z aplikace nevede do registrace
+    history.go(1 - cesta.length);
+    cesta.length = 1;
+  }
 
   let casovacHlaseni = 0;
   function ukazHlaseni(text) {
@@ -222,8 +228,6 @@
     document.getElementById('ukazka-mereni').innerHTML = krok ? '' : telefonSVideem('uvod'); // schovaný úvod nehraje
     obrazovka.hidden = !krok;
     if (!krok) { obrazovka.innerHTML = ''; naposledy = 0; pustVideo(uvod, minuly); return; }
-    // Tlačítko Zpět na telefonu vrátí o krok místo zavření aplikace
-    if (!(history.state && history.state.krok)) history.pushState({ krok: true }, '');
     const i = kroky().indexOf(krok), z = kroky().length;
     const zpetTlacitko = krok === 'zustat' || krok === 'zavod' ? '<span class="zpet" aria-hidden="true"></span>' : `<button type="button" class="zpet" data-akce="zpet" aria-label="${t('zpet')}">${ik(IK.zpet)}</button>`;
     const hlava = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${z}" value="${i + 1}" aria-label="${t('krok', { n: i + 1, m: z })}"></progress></div>`;
@@ -254,29 +258,35 @@
   }
 
   // ---------- Průchod ----------
-  function jdi(tok, krok = KROKY[tok][0]) {
+  // Navštívené kroky [tok, krok], každý má svůj záznam v historii a history.state.krok je jeho pořadí (0 = úvod).
+  // Záznam přibude jen při cestě dopředu, tedy po klepnutí: ten, který by přidalo Zpět, Chrome při dalším Zpět přeskočí.
+  const cesta = [null];
+  function jdi(tok, krok = KROKY[tok][0], misto = cesta.findIndex((c) => c && c[0] === tok && c[1] === krok)) {
+    const ted = cesta.length - 1, cil = misto < 0 ? ted + 1 : misto;
+    if (cil > ted) history.pushState({ krok: cil }, ''); else if (cil < ted) history.go(cil - ted); // tenhle krok už v historii je
+    cesta.splice(cil, Infinity, [tok, krok]);
     stav.tok = tok;
     stav.krok = krok;
     vykresli();
   }
   function dalsi() {
     const s = kroky(), krok = s[s.indexOf(stav.krok) + 1];
-    if (krok) jdi(stav.tok, krok); else if (stav.tok === 'jak') history.go(-2); else dovnitr(); // nápověda: zpátky do Více
+    if (krok) jdi(stav.tok, krok); else if (stav.tok === 'jak') history.go(-cesta.length); else dovnitr(); // nápověda: zpátky do Více
   }
-  function domu() {
-    stav.tok = null;
-    stav.krok = null;
+  /** Prohlížeč je na jiném kroku (Zpět v telefonu nebo šipka): cil je jeho pořadí v cestě. */
+  function zpet(cil) {
+    const ted = cesta.length - 1, { krok } = stav;
+    // Volbu je potřeba udělat a pak už platí, rozdělaná práce se dokončí a dopředu vede jen tlačítko
+    if (cil > ted || pracuje || krok === 'zustat' || krok === 'zavod') { history.go(ted - cil); return; }
+    if (krok === 'noveHeslo' || krok === 'souhlas') { // bez hesla nebo souhlasu dál nejde
+      U.odhlas();
+      if (cil) history.go(-cil);
+      cil = 0;
+    }
+    cesta.length = cil + 1;
+    [stav.tok, stav.krok] = cesta[cil] || [null, null];
     vykresli();
-    uvod.querySelector('[data-akce="zacit"]').focus();
-  }
-  function zpet() {
-    const { tok, krok } = stav;
-    if (krok === 'zustat' || krok === 'zavod') vykresli(); // volbu je potřeba udělat a pak už platí
-    else if (krok === 'noveHeslo' || krok === 'souhlas') { U.odhlas(); domu(); } // bez hesla nebo souhlasu dál nejde
-    else if (tok === 'obnova') jdi('prihlaseni', 'heslo');
-    else if (tok === 'jak' && krok === JAK[0]) history.back();
-    else if (krok === KROKY[tok][0]) domu();
-    else jdi(tok, kroky()[kroky().indexOf(krok) - 1]);
+    if (!stav.krok) uvod.querySelector('[data-akce="zacit"]').focus();
   }
 
   // ---------- Kontroly polí ----------
@@ -366,7 +376,7 @@
     for (const b of vypnuta) b.disabled = false;
     if (stav.krok === 'kod') popisOdpoctu();
     if (!chyba) return;
-    if ((stav.krok === 'noveHeslo' || stav.krok === 'souhlas') && !U.cti()) { jdi('prihlaseni'); ukazHlaseni(textChyby(chyba)); return; } // přihlášení mezitím skončilo
+    if ((stav.krok === 'noveHeslo' || stav.krok === 'souhlas') && !U.cti()) { jdi('prihlaseni', 'email', 1); ukazHlaseni(textChyby(chyba)); return; } // přihlášení mezitím skončilo
     const pole = ['heslo', 'kod', 'email', 'souhlas'].find((id) => najdi(`#${id}`));
     if (pole && stav.krok === krok) { ukazChybu(pole, textChyby(chyba)); fokusNaChybu(); } else ukazHlaseni(textChyby(chyba));
   }
@@ -560,18 +570,21 @@
 
   jazykyDialog.addEventListener('close', () => { if (history.state && history.state.dialog) history.back(); });
   window.addEventListener('popstate', () => {
-    if (jazykyDialog.open) jazykyDialog.close();
-    else if (stav.krok && !(history.state && history.state.krok)) { if (pracuje) history.pushState({ krok: true }, ''); else zpet(); }
+    if (jazykyDialog.open) { jazykyDialog.close(); return; }
+    const cil = (history.state && history.state.krok) || 0;
+    if (cil !== cesta.length - 1) zpet(cil);
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // návrat z okna Googlu tlačítkem Zpět
 
   // ---------- Start ----------
   async function start() {
+    const zbyle = history.state && history.state.krok; // stránka načtená znovu uprostřed kroků začíná zase od první
+    if (zbyle) await new Promise((hotovo) => { window.addEventListener('popstate', hotovo, { once: true }); history.go(-zbyle); });
     const dotaz = new URLSearchParams(location.search);
     const uvnitr = !U.zapnuto || U.prihlaseny();
     if (uvnitr && !dotaz.has('jak')) { dovnitr(); return; }
     ukazUvod();
-    if (uvnitr) { jdi('jak'); return; }
+    if (uvnitr) { jdi('jak', JAK[0], 0); return; } // Zpět z první stránky vede do Více
     if (dotaz.has('code') || dotaz.has('error')) { // návrat z Googlu
       history.replaceState(null, '', location.pathname);
       obrazovka.hidden = false;
@@ -592,6 +605,7 @@
     else if (k) {
       stav.email = k.email;
       stav.souhlas = k.souhlas === true;
+      if (k.tok === 'registrace') jdi('registrace', 'email'); else jdi('prihlaseni', 'heslo'); // kam vede Zpět
       jdi(k.tok, k.tok === 'registrace' ? 'heslo' : 'kod'); // heslo se neukládá, zadá se před kódem, ať se nastaví hned po něm
     }
     else vykresli();
