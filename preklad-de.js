@@ -697,5 +697,7 @@ window.wattifPreklad = {
   "bod": "Punkt",
   "body": "Punkte",
   "reference": "Referenz",
-  "Licence": "Lizenz"
+  "Licence": "Lizenz",
+  "Aero": "Aero",
+  "{0} m n. m.": "{0} m ü. d. M."
 };

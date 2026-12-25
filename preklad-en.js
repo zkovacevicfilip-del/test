@@ -698,5 +698,7 @@ window.wattifPreklad = {
   "bod": "point",
   "body": "points",
   "reference": "reference",
-  "Licence": "Licence"
+  "Licence": "Licence",
+  "Aero": "Aero",
+  "{0} m n. m.": "{0} m above sea level"
 };

@@ -241,7 +241,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
     await p.click("#cd_run"); await cesky("chybí teplota");
     await p.fill("#cd_temp", "20"); await p.fill("#cd_alt", "200"); for (const [i, l] of [...await p.locator("[data-cl]").all()].entries()) await l.fill(i % 2 ? "B" : "A");
     await p.click("#cd_run"); await p.locator("#cd_out").waitFor(); await cesky("CdA z jízdy");
-    ok(jmeno + "výsledek CdA z jízdy sedí", /B\P{N}{1,25}A: \+0[.,]0[34]/u.test(await p.innerText("#cd_res")), await p.innerText("#cd_res"));
+    ok(jmeno + "výsledek CdA z jízdy sedí", /B\P{N}{1,25}A ?: \+0[.,]0[34]/u.test(await p.innerText("#cd_res")), await p.innerText("#cd_res"));
     for (const [sel, akce] of [["#cd_crrm", "fix"], ["#cd_wdir", "90"]]) await p.selectOption(sel, akce); await p.click("#cd_run"); await cesky("vítr"); await p.locator("[data-ci]").first().uncheck(); for (const b of await p.locator("#cd_res button").all()) if (await b.isVisible() && await b.isEnabled()) { await b.click(); await cesky("tlačítko CdA"); }
     await p.goto(base + "/#hist"); await p.reload(); await cesky("moje pozice");
     for (const d of await p.locator("#s-hist details, #s-hist summary").all()) await d.evaluate(e => { (e.closest("details") || e).open = true; });
@@ -257,7 +257,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       const v = [...bez.filter(([, a], i) => cz[i].textContent !== a).map(([k], i) => "cs " + k), ...cekane.filter((t, i) => en[i].textContent !== t).map((t, i) => "en " + t)]; box.remove(); return v;
     });
     ok(jmeno + "každý text ze slovníku se přeloží právě jednou", !dokola.length, dokola.slice(0, 12).join("\n    "));
-    ok(jmeno + "test výkonu, CdA z jízdy, čelní plocha, Moje pozice a mobilita bez češtiny", nabidka.includes("Aero") && !vady.size && !chyby.length, [...vady, ...chyby].slice(0, 25).join("\n    "));
+    ok(jmeno + "test výkonu, CdA z jízdy, čelní plocha, Moje pozice a mobilita bez češtiny", nabidka.includes(S.Aero) && !vady.size && !chyby.length, [...vady, ...chyby].slice(0, 25).join("\n    "));
     await c.close();
   }
   async function soucasnaCesky() {
