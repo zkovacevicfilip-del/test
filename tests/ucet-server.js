@@ -83,7 +83,7 @@ module.exports = async () => {
         for (const [k, x] of relace) if (x.u === r[1].u) relace.delete(k);
         return { status: 204, json: null };
       }
-      const c = cesta.replace("/auth/v1", "");
+      const c = cesta.replace("/auth/v1", "").replace(/\?redirect_to=.*/, "");
       if (!cesty[c]) return chyba(404, "not_found");
       if (!/^\/(verify|user|logout)|refresh_token|pkce/.test(c) && !(d.gotrue_meta_security || {}).captcha_token) return chyba(400, "captcha_failed");
       return cesty[c](d, r, metoda);

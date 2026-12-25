@@ -44,6 +44,8 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
       if (u.pathname === "/auth/v1/authorize") { volani.push(u.href); return r.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" }); }
       volani.push(q.method() + " " + u.pathname + u.search);
+      // Jazyk e-mailu s kódem poznají šablony v Supabase jen z téhle adresy (wattIF/databaze/emaily/)
+      if (/\/(signup|resend|recover)$/.test(u.pathname)) { const j = await q.frame().evaluate(() => document.documentElement.lang); if (u.searchParams.get("redirect_to") !== "https://wattcounts.app/?jazyk=" + j) problemy.push("e-mail s kódem bez jazyka: " + u.href); }
       if (vypadek === "sit" || (vypadekHesla && /password/.test(q.postData()) && q.method() === "PUT")) return r.abort("internetdisconnected");
       if (vypadek === "html") return r.fulfill({ status: 200, headers: cors, body: "<h1>Přihlas se k Wi-Fi</h1>" });
       if (vypadek) return r.fulfill({ status: vypadek, headers: cors, body: "{}" });
@@ -334,7 +336,7 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await c.close();
     });
   }
-  for (const s of [412, 1000]) await sada(s);
+  for (const s of process.env.SIRKA ? [+process.env.SIRKA] : [412, 1000]) await sada(s);
   ok("žádná chyba skriptu ani porušení CSP", !problemy.length, [...new Set(problemy)].join("; "));
   ok("nic nešlo jinam než do Supabase a Cloudflare", !cizi.length, cizi.join(", "));
   S.stop(); await browser.close(); server.close();

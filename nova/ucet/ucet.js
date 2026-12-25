@@ -76,6 +76,8 @@ window.wattifUcet = (() => {
   }
   // S plným úložištěm se jezdec přihlásí taky, jen se Měřit zeptá znovu
   const ulozPodminky = (v, at) => { try { localStorage.setItem(PODMINKY, JSON.stringify({ v, at })); } catch (e) { /* plné úložiště */ } };
+  // Jazyk e-mailu s kódem: šablony v Supabase (repozitář wattIF, databaze/emaily/) ho poznají z návratové adresy, k účtu se neukládá
+  const sJazykem = (cesta) => `${cesta}?redirect_to=${encodeURIComponent(`https://wattcounts.app/?jazyk=${document.documentElement.lang}`)}`;
   const robot = (captcha) => ({ gotrue_meta_security: { captcha_token: captcha } });
 
   return {
@@ -88,9 +90,9 @@ window.wattifUcet = (() => {
       window.addEventListener('pageshow', (e) => { if (e.persisted && document.documentElement.classList.contains('bez-uctu')) location.reload(); });
       if (prihlaseny()) token().catch(() => { if (!cti()) vstup(); }); else vstup();
     },
-    registruj: (email, password, captcha) => volej('/auth/v1/signup', { email, password, ...robot(captcha) }),
-    kodZnovu: (email, captcha) => volej('/auth/v1/resend', { type: 'signup', email, ...robot(captcha) }),
-    zapomenute: (email, captcha) => volej('/auth/v1/recover', { email, ...robot(captcha) }),
+    registruj: (email, password, captcha) => volej(sJazykem('/auth/v1/signup'), { email, password, ...robot(captcha) }),
+    kodZnovu: (email, captcha) => volej(sJazykem('/auth/v1/resend'), { type: 'signup', email, ...robot(captcha) }),
+    zapomenute: (email, captcha) => volej(sJazykem('/auth/v1/recover'), { email, ...robot(captcha) }),
     // Po kódu vždy zbývá heslo: při registraci ho mohl na cizí e-mail předem nastavit někdo jiný (ZADANI.md, útok 1)
     over: async (email, kod, type) => prihlas(await volej('/auth/v1/verify', { type, email, token: kod }), 'heslo'),
     prihlasHeslem: async (email, password, captcha) => prihlas(await volej('/auth/v1/token?grant_type=password', { email, password, ...robot(captcha) }), 'souhlas'),
