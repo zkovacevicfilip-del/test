@@ -281,6 +281,25 @@ const TURNSTILE = `window.turnstile = { n: 0, render(kde, o) { this.n++; const i
       await c3.close();
     });
 
+    await krok("nápověda z Více", async () => {
+      VYPNUTO = true; // bez účtů se do aplikace dostane bez přihlášení, nápověda je stejná
+      const { c, p } = await kontext(sirka);
+      const nadpis = () => p.locator("#o-nadpis").innerText(), naVice = u => u.pathname === "/nova/" && u.hash === "#vice";
+      await p.goto(base + "/nova/#vice"); await p.locator('[href="ucet/?jak"]').click();
+      const stranky = [];
+      for (let i = 0; i < 3; i++) { await p.locator(`#obrazovka progress[value="${i + 1}"]`).waitFor(); stranky.push(await nadpis()); if (i < 2) await p.locator('[data-akce="dalsi"]').click(); }
+      const posledni = await p.locator('[data-akce="dalsi"]').innerText();
+      await p.locator('[data-akce="zpet"]').click(); await p.locator('#obrazovka progress[value="2"]').waitFor();
+      ok(T + "Jak měřit ve Více ukáže znovu tři stránky z úvodu a šipka vrací po jedné", new Set(stranky).size === 3 && await nadpis() === stranky[1] && posledni === "Done", stranky.join(" | ") + " " + posledni);
+      await p.locator('[data-akce="dalsi"]').click(); await p.locator('#obrazovka progress[value="3"]').waitFor(); await p.locator('[data-akce="dalsi"]').click();
+      await p.waitForURL(naVice); await p.locator("#v-podpora").waitFor();
+      await p.locator('[href="ucet/?jak"]').click(); await p.locator('#obrazovka progress[value="1"]').waitFor(); await p.goBack();
+      await p.waitForURL(naVice); await p.locator("#v-podpora").waitFor();
+      ok(T + "z nápovědy se Hotovo i Zpět na telefonu vrátí do Více", true);
+      VYPNUTO = false; await c.close();
+    });
+    VYPNUTO = false;
+
     await krok("jak aplikace funguje a údaje jezdce", async () => {
       const email = `udaje${sirka}@example.com`; const { c, p } = await kontext(sirka);
       const vejde = () => p.evaluate(() => { const r = [...document.querySelectorAll("#obrazovka .tlacitko")].pop().getBoundingClientRect(); return r.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("#obrazovka button, #obrazovka .vstup, #obrazovka .zavod")].filter(e => e.offsetParent).every(e => e.getBoundingClientRect().height >= 44); });

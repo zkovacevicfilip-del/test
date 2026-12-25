@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Radera konto",
   // vice2
   "w.podpora": "Hjälp",
+  "w.jak": "Så mäter du",
   "w.napis": "Skriv till oss",
   "w.pravni": "Juridiskt",
   "w.licence": "Licens",

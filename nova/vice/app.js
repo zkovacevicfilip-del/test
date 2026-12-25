@@ -26,6 +26,7 @@
     sdileni: '<path d="M4 4v16h16"/><path d="M8.5 16v-4M12.5 16V8M16.5 16v-6"/>',
     databaze: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
     dokument: '<path d="M6.5 3h7l4 4v14h-11z"/><path d="M13.5 3v4h4"/><path d="M9 12.5h6M9 16h4"/>',
+    prehrat: '<path d="M8 5.5v13l10.5-6.5z"/>',
     zprava: '<path d="M4 5.5h16v11H9l-5 4z"/>',
     ucet: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>',
     odhlasit: '<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9.5"/>',
@@ -89,7 +90,7 @@
       <li class="radek">${ikona(IK.dokument)}${text(t('w.souhlas'))}<span class="radek-hodnota">${podminky()}</span></li>
     </ul>`)}
     ${ucet()}
-    ${sekce('v-podpora', t('w.podpora'), `<ul class="radky karta-seznam">${odkaz(IK.zprava, `mailto:${KONTAKT}`, t('w.napis'))}</ul>`)}
+    ${sekce('v-podpora', t('w.podpora'), `<ul class="radky karta-seznam">${odkaz(IK.prehrat, 'ucet/?jak', t('w.jak'))}${odkaz(IK.zprava, `mailto:${KONTAKT}`, t('w.napis'))}</ul>`)}
     <div class="paticka">
       <nav aria-label="${t('w.pravni')}"><ul class="pravni">
         <li><a href="/podminky.html?zpet=vice">${t('podminky')}</a></li>

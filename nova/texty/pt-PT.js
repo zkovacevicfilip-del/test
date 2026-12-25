@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Eliminar conta",
   // vice2
   "w.podpora": "Ajuda",
+  "w.jak": "Como medir",
   "w.napis": "Escreve-nos",
   "w.pravni": "Informação legal",
   "w.licence": "Licença",

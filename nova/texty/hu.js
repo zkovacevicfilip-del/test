@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Fiók törlése",
   // vice2
   "w.podpora": "Segítség",
+  "w.jak": "Így mérj",
   "w.napis": "Írj nekünk",
   "w.pravni": "Jogi információk",
   "w.licence": "Licenc",

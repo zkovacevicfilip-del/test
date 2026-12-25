@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Poista tili",
   // vice2
   "w.podpora": "Tuki",
+  "w.jak": "Näin mittaat",
   "w.napis": "Kirjoita meille",
   "w.pravni": "Oikeudelliset tiedot",
   "w.licence": "Lisenssi",

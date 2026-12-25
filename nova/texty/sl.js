@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Izbriši račun",
   // vice2
   "w.podpora": "Podpora",
+  "w.jak": "Kako meriti",
   "w.napis": "Piši nam",
   "w.pravni": "Pravne informacije",
   "w.licence": "Licenca",

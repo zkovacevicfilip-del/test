@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Șterge contul",
   // vice2
   "w.podpora": "Ajutor",
+  "w.jak": "Cum măsori",
   "w.napis": "Scrie-ne",
   "w.pravni": "Informații juridice",
   "w.licence": "Licență",

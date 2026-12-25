@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Slet konto",
   // vice2
   "w.podpora": "Hjælp",
+  "w.jak": "Sådan måler du",
   "w.napis": "Skriv til os",
   "w.pravni": "Juridisk",
   "w.licence": "Licens",

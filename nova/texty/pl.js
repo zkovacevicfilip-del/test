@@ -196,6 +196,7 @@ window.wattifTexty = {
   "w.smazat": "Usuń konto",
   // vice2
   "w.podpora": "Pomoc",
+  "w.jak": "Jak mierzyć",
   "w.napis": "Napisz do nas",
   "w.pravni": "Informacje prawne",
   "w.licence": "Licencja",

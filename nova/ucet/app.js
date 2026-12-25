@@ -21,12 +21,13 @@
     prihlaseni: ['email', 'heslo', 'zustat'],
     obnova: ['kod', 'noveHeslo', 'zustat'],
     google: ['souhlas', 'zustat'],
+    jak: JAK, // nápověda z Více: totéž znovu, bez registrace
   };
   // Závod, výkon a hmotnost: po registraci vždy, po přihlášení, jen když v telefonu ještě nejsou. Zjistí se jednou, ať se
   // seznam kroků nezmění, když je jezdec právě vyplní.
   const UDAJE = ['zavod', 'vykon', 'vaha'];
   const chybiUdaje = ['dist', 'pwr', 'mr'].some((id) => Number.isNaN(P.zadane(id)));
-  const kroky = () => [...KROKY[stav.tok], ...(stav.tok === 'registrace' || chybiUdaje ? UDAJE : [])];
+  const kroky = () => [...KROKY[stav.tok], ...(stav.tok === 'registrace' || (chybiUdaje && stav.tok !== 'jak') ? UDAJE : [])];
 
   const uloz = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bez úložiště platí do zavření */ } };
   const nacti = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -210,7 +211,7 @@
     const hlava = `<div class="o-hlava">${zpetTlacitko}<progress class="postup" max="${z}" value="${i + 1}" aria-label="${t('krok', { n: i + 1, m: z })}"></progress></div>`;
     if (JAK.includes(krok)) {
       obrazovka.innerHTML = `${hlava}<div class="jak">${telefonSVideem(krok)}<div class="uvod-spodek"><h1 class="o-nadpis" id="o-nadpis" tabindex="-1">${t(`jak.${krok}`)}</h1><p class="o-pod">${t(`jak.${krok}.pod`)}</p>
-          <button type="button" class="tlacitko" data-akce="dalsi">${t('pokracovat')}</button></div></div>`;
+          <button type="button" class="tlacitko" data-akce="dalsi">${t(stav.tok === 'jak' && i + 1 === z ? 'hotovo' : 'pokracovat')}</button></div></div>`;
       pustVideo(obrazovka);
     } else {
       const o = obsahKroku();
@@ -241,7 +242,7 @@
   }
   function dalsi() {
     const s = kroky(), krok = s[s.indexOf(stav.krok) + 1];
-    if (krok) jdi(stav.tok, krok); else dovnitr();
+    if (krok) jdi(stav.tok, krok); else if (stav.tok === 'jak') history.go(-2); else dovnitr(); // nápověda: zpátky do Více
   }
   function domu() {
     stav.tok = null;
@@ -254,6 +255,7 @@
     if (krok === 'zustat' || krok === 'zavod') vykresli(); // volbu je potřeba udělat a pak už platí
     else if (krok === 'noveHeslo' || krok === 'souhlas') { U.odhlas(); domu(); } // bez hesla nebo souhlasu dál nejde
     else if (tok === 'obnova') jdi('prihlaseni', 'heslo');
+    else if (tok === 'jak' && krok === JAK[0]) history.back();
     else if (krok === KROKY[tok][0]) domu();
     else jdi(tok, kroky()[kroky().indexOf(krok) - 1]);
   }
@@ -546,9 +548,11 @@
 
   // ---------- Start ----------
   async function start() {
-    if (!U.zapnuto || U.prihlaseny()) { dovnitr(); return; }
-    ukazUvod();
     const dotaz = new URLSearchParams(location.search);
+    const uvnitr = !U.zapnuto || U.prihlaseny();
+    if (uvnitr && !dotaz.has('jak')) { dovnitr(); return; }
+    ukazUvod();
+    if (uvnitr) { jdi('jak'); return; }
     if (dotaz.has('code') || dotaz.has('error')) { // návrat z Googlu
       history.replaceState(null, '', location.pathname);
       obrazovka.hidden = false;
