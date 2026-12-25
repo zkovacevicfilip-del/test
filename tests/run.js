@@ -424,7 +424,7 @@ async function runWidth(browser, base, width) {
     ok(T + "nová aplikace: záhlaví s Profilem v kroužku vlevo (aspoň 44 px) a logem vpravo", z.ok, JSON.stringify(z));
     ok(T + "nová aplikace: spodní lišta Domů · Výsledky · Měřit · Kalkulačka · Více, zvolené Domů", z.lista === "Domů|Výsledky|Měřit|Kalkulačka|Více" && z.aktualni === "Domů", z.lista);
     const prazdna = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent }));
-    ok(T + "nová aplikace: bez měření je trasa na 20 % a další je pozice z videa", prazdna.n === "20" && /^Pozice z videa/.test(prazdna.ted), JSON.stringify(prazdna));
+    ok(T + "nová aplikace: bez měření je trasa na 25 % a další je pozice z videa", prazdna.n === "25" && /^Pozice z videa/.test(prazdna.ted), JSON.stringify(prazdna));
     const pokyn = await page.evaluate(() => { const b = [...document.querySelectorAll("#obsah .k-fab")].map(x => x.getBoundingClientRect()).filter(r => r.height); return { n: b.length, dole: b[0] && b[0].bottom, lista: document.querySelector(".lista").getBoundingClientRect().top }; });
     ok(T + "nová aplikace: nový jezdec bez posouvání vidí, kam klepnout (Klepni na Měřit)", pokyn.n === 1 && pokyn.dole < pokyn.lista, JSON.stringify(pokyn));
     // Pokyn autora 22. 12. 2026: v aplikaci jen nezbytný text (před zkrácením měla Domů pro nového jezdce 110 slov, na šířku 115)
@@ -439,9 +439,9 @@ async function runWidth(browser, base, width) {
     await page.reload({ waitUntil: "load" });
     const po = await page.evaluate(() => ({ n: document.querySelector(".postup-draha").getAttribute("aria-valuenow"), ted: document.querySelector('[aria-current="step"] .zastavka-nazev').textContent,
       pod: [...document.querySelectorAll(".zastavka.je-hotovo:not(.je-start) .zastavka-pod")].map(e => e.textContent) }));
-    ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 60 %, u pozice datum měření a další je test výkonu",
-      po.n === "60" && /^Výkon ve 2 pozicích/.test(po.ted) && po.pod[0].replace(/\u00a0/g, " ") === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
-    ok(T + "nová aplikace: test výkonu otevře jedno tlačítko Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "#vykon");
+    ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 75 %, u pozice datum měření a další je test doma, nebo venku",
+      po.n === "75" && /^Test doma, nebo venku/.test(po.ted) && po.pod[0].replace(/\u00a0/g, " ") === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
+    ok(T + "nová aplikace: volbu testu otevře jedno tlačítko Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "#cda");
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
     // Měření a úpravu pozic zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
@@ -595,16 +595,16 @@ async function runWidth(browser, base, width) {
     const v = await page.evaluate(() => { const h = document.querySelector("#obsah-vysledky .hero"); return { cislo: h.querySelector(".hero-cislo").textContent.replace(/\s+/g, " ").trim(), text: h.textContent, dny: [...document.querySelectorAll("#obsah-vysledky .osa-datum time")].map(t => t.getAttribute("datetime")), italika: document.querySelectorAll("#obsah-vysledky i").length, dalsi: (document.querySelector("#obsah-vysledky .dalsi-krok a.tlacitko") || {}).href }; });
     ok(T + "výsledky: souhrn o kolik rychleji na 70.3 souhlasí s nezávislým výpočtem a rozdíl je průkazný",
       v.cislo === clock(usetri) + " min" && v.text.includes("Průkazné") && v.text.includes("70.3 (90"), v.cislo + " čekáno " + clock(usetri));
-    ok(T + "výsledky: deník po dnech od nejnovějšího, další měření vede na test výkonu", v.dny.join() === "2026-12-04,2026-12-01,2026-11-30,2026-11-28" && /\/nova\/#vykon$/.test(v.dalsi), v.dny.join() + " " + v.dalsi);
+    ok(T + "výsledky: deník po dnech od nejnovějšího, po jízdě venku je trasa hotová a další měření nenabízí", v.dny.join() === "2026-12-04,2026-12-01,2026-11-30,2026-11-28" && !v.dalsi, v.dny.join() + " " + v.dalsi);
     ok(T + "výsledky: název pozice se ukáže jako text, ne jako HTML", v.italika === 0 && v.text.includes("<i>užší</i>"));
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "výsledky: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
-    // Profil ze stejných měření: 4 dny, 80 % trasy, nejlepší CdA a stejný ušetřený čas jako Výsledky
+    // Profil ze stejných měření: 4 dny, celá trasa, nejlepší CdA a stejný ušetřený čas jako Výsledky
     await page.evaluate(() => localStorage.setItem("aero.v1", JSON.stringify({ areas: [], calc: { c_pwr: "250", c_mr: "75", c_mb: "9", c_dist: "90" } })));
     await page.reload({ waitUntil: "load" });
     await page.locator('.profil-tlacitko').click();
     const pf = await page.evaluate(() => ({ cisla: [...document.querySelectorAll("#obsah-profil .dlazdice .cislo")].map(b => b.textContent.replace(/\s+/g, " ")).join("|"), text: document.querySelector("#obsah-profil").textContent, italika: document.querySelectorAll("#obsah-profil i").length }));
-    ok(T + "profil: statistiky ze skutečných měření, ušetřený čas souhlasí s nezávislým výpočtem", pf.cisla === "4|80 %|0,241|" + clock(usetri) + " min" && pf.text.includes("Kyčel 64°, Rameno 172°") && pf.text.includes("Měří od"), pf.cisla);
+    ok(T + "profil: statistiky ze skutečných měření, ušetřený čas souhlasí s nezávislým výpočtem", pf.cisla === "4|100 %|0,241|" + clock(usetri) + " min" && pf.text.includes("Kyčel 64°, Rameno 172°") && pf.text.includes("Měří od"), pf.cisla);
     ok(T + "profil: název pozice se ukáže jako text, ne jako HTML", pf.italika === 0 && pf.text.includes("<i>užší</i>"));
     await page.goBack();
     await page.evaluate(() => localStorage.removeItem("aero.v1"));

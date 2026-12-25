@@ -75,6 +75,8 @@ function zepredu(o, pozadi = obraz(), loktySirka = 60) {
   ok("výpočet: lepší, horší a nejistá pozice", [P(kol, m(139), m(146)), P(kol, m(150), m(160)), P(kol, m(139), m(140)), P(kol, m(139, 8), m(146, 8)), P(kol, m(146), m(150)), P(lok, l(1000), l(950)), P(lok, l(1000), l(1050)), P(lok, l(1000), l(990))].join() === "lepsi,horsi,nejiste,nejiste,nejiste,lepsi,horsi,nejiste",
     [P(kol, m(139), m(146)), P(kol, m(150), m(160)), P(kol, m(139), m(140)), P(kol, m(139, 8), m(146, 8)), P(kol, m(146), m(150)), P(lok, l(1000), l(950)), P(lok, l(1000), l(1050)), P(lok, l(1000), l(990))].join());
   ok("výpočet: nižší komfort rozhodne vždy, u změny kvůli potíži rozhoduje jen komfort", P(kol, m(139), m(146), [7, 5]) === "nepohodlna" && P({ potiz: "krk" }, m(139), m(146), [5, 7]) === "pohodlna" && P({ potiz: "krk" }, m(139), m(146), [5, 5]) === "stejna");
+  const vz = (u, k = [7, 7]) => M.porovnej({ aero: true, co: "kycel" }, [m(150), { uhly: { koleno: 150, rameno: 89, kycel: 98, ...u } }], k);
+  ok("výpočet: po změně kvůli vzduchu pozice sedí, dokud úhly zůstaly v pásmu (do 2° za ním je chyba měření) a komfort neklesl", [vz({}), vz({ kycel: 93.5 }), vz({ kycel: 92 }), vz({ rameno: 93 }), vz({}, [7, 6])].join() === "sedi,sedi,horsi,horsi,nepohodlna", [vz({}), vz({ kycel: 93.5 }), vz({ kycel: 92 }), vz({ rameno: 93 }), vz({}, [7, 6])].join());
 }
 
 // ---------- 2) a 3) prohlížeč ----------
@@ -146,6 +148,7 @@ async function pruchod(browser, base, sirka, vyska) {
 
   const nizko = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }), vys = jezdec({ sedlo: 722, sum: 2, y0: 560, px: 0.42 });
   const vPasmu = jezdec({ sedlo: 742, trup: 24, paze: 85, sum: 2, y0: 560, px: 0.42 }); // všechny úhly sedí
+  const natazeny = jezdec({ sedlo: 742, trup: 24, paze: 86.5, sum: 2, y0: 560, px: 0.42 }); // opěrky o díru dopředu
   const text = "Nic <i>zvláštního</i>";
   await krok("z boku", async () => {
     await otevri("bok", { snimky: nizko.snimky });
@@ -202,6 +205,25 @@ async function pruchod(browser, base, sirka, vyska) {
     ok(T + "komfort a text o potížích nejsou v datech ke sdílení", !!sdileni && sdileni.includes('"side"') && !/komfort|potiz|zvl|"merit"/.test(sdileni), (sdileni || "").slice(0, 200));
   });
 
+  await krok("změna kvůli vzduchu", async () => {
+    const odpovez = async k => { await cekej("Jak pohodlné to bylo?"); await page.click(`[data-komfort="${k}"]`); await page.click('[data-akce="dal"]'); }, pole = async () => (await page.innerText("#obsah-merit")).replace(/\s+/g, " ");
+    const zaklad = await page.evaluate(() => { const p = localStorage.getItem("aero.pos.v1"); localStorage.removeItem("aero.pos.v1"); return p; });
+    await otevri("bok", { snimky: vPasmu.snimky }); await natoc(); await odpovez(8);
+    ok(T + "vzduch: když úhly sedí a nic nevadí, poradí natáhnout a řekne proč", /^Posuň opěrky/.test(await faze()) && await page.innerText("#obsah-merit .popis") === "Úhly sedí. Teď zkusíme menší odpor vzduchu.", await pole()); await obrazovka("vzduch změna");
+    await page.click('[data-akce="zmeneno"]'); await kamera({ snimky: natazeny.snimky }); await natoc(); await odpovez(8);
+    ok(T + "vzduch: pozice 2 sedí, jestli je rychlejší, řekne až test", await faze() === "Pozice 2 sedí" && /Teď změř, jestli je rychlejší\./.test(await pole()) && !/Příště/.test(await pole()) && await page.locator(".je-lepsi").count() === 0, await pole()); await obrazovka("vzduch výsledek");
+    await page.click('[data-akce="ulozit"]'); await page.waitForURL(/#vysledky$/);
+    // Co dřív nepomohlo, se znovu nenabízí: klesl komfort, stoupl odpor venku, doma ubyly watty
+    const P = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1"))), kola = v => ({ value: v, sd: 0.002, laps: 4, source: "jízda" }), test = (w2, id = P[1].id) => ({ testy: [{ datum: "2021-09-02T09:00:00.000Z", w: 150, mereni: id, intervaly: [{ poz: 1, w: 150, tep: 130 }, { poz: 2, w: w2, tep: 130 }] }] });
+    const pripady = { "nic nezměřeno": [{}, {}, null, "opěrky"], "klesl komfort": [{}, { merit: { ...P[1].merit, komfort: 6 } }, null, ""], "stoupl odpor": [{ cda: kola(0.25) }, { cda: kola(0.262) }, null, ""], "odpor je menší": [{ cda: kola(0.262) }, { cda: kola(0.25) }, null, "opěrky"], "ubyly watty": [{}, {}, test(140), ""], "watty v šumu": [{}, {}, test(149), "opěrky"], "test jiné pozice": [{}, {}, test(140, "x"), "opěrky"] }, vady = [];
+    for (const [n, [a, b, pwr, ceka]] of sirka < 600 ? Object.entries(pripady) : []) { // na šířce nezáleží
+      await page.evaluate(([P, pwr]) => { localStorage.setItem("aero.pos.v1", JSON.stringify([null, ...P])); localStorage.setItem("aero.v1", JSON.stringify({ pwr })); }, [[{ ...P[0], ...a }, { ...P[1], ...b }], pwr]);
+      await otevri("bok", { snimky: vPasmu.snimky }); await natoc(); await odpovez(8); const f = await faze(); if (/^Posuň opěrky/.test(f) !== !!ceka) vady.push(n + ": " + f);
+    }
+    if (sirka < 600) ok(T + "vzduch: změnu, která dřív nepomohla, už nenabídne", !vady.length, vady.join(" | "));
+    await page.evaluate(z => { localStorage.setItem("aero.pos.v1", z); localStorage.removeItem("aero.v1"); }, zaklad);
+  });
+
   await krok("zepředu", async () => {
     await otevri("predek", { front: true });
     await natoc();
@@ -231,7 +253,7 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.waitForURL(/#vysledky$/);
     await page.click('nav.lista [data-cil="domu"]');
     const hotovo = await page.locator(".zastavka.je-hotovo:not(.je-start)").count();
-    ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je výkon ve 2 pozicích s tlačítkem Začít", hotovo === 2 && /Výkon ve 2 pozicích/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="#vykon"]:visible').count() === 1, "hotovo " + hotovo);
+    ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je test doma, nebo venku s tlačítkem Začít", hotovo === 2 && /Test doma, nebo venku/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="#cda"]:visible').count() === 1, "hotovo " + hotovo);
     await page.click('.zastavka-odkaz[href="#merit/bok"]');
     const zastavky = [await faze() + " " + await page.innerText("#obsah-merit .popis")];
     await page.goBack();
@@ -300,13 +322,13 @@ async function pruchod(browser, base, sirka, vyska) {
     ok(T + "rozbíjení: plné úložiště měření nezahodí a po uvolnění místa se uloží", /není místo/.test(plno) && zustal === "Pozice 2 je lepší", plno + " / " + zustal);
     // Návrat od výsledku až k otázce a jiná odpověď: pozice 2 natočená po zrušené změně se nesmí uložit ani uložení shodit
     await otevri("bok", { snimky: vPasmu.snimky });
-    const odpovez = async text => { await cekej("Jak pohodlné to bylo?"); await page.click('[data-komfort="6"]'); await page.fill("#potiz", text); await page.click('[data-akce="dal"]'); };
+    const odpovez = async (text, k = 6) => { await cekej("Jak pohodlné to bylo?"); await page.click(`[data-komfort="${k}"]`); await page.fill("#potiz", text); await page.click('[data-akce="dal"]'); };
     await natoc(); await odpovez("super, jen mě bolí krk");
     const kvuli = await faze();
     await page.click('[data-akce="zmeneno"]'); await natoc(); await odpovez("");
     const po2 = await faze();
     for (let i = 0; i < 4; i++) { await page.click('[data-akce="zpet"]'); await page.waitForTimeout(50); }
-    await odpovez("");
+    await odpovez("", 5);
     const bez = await faze(), pred = await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")).length);
     await page.click('[data-akce="ulozit"]'); await page.waitForURL(/#vysledky$/);
     ok(T + "rozbíjení: jiná odpověď po návratu zruší změnu i pozici 2 a uložení nespadne", /^Zvedni opěrky/.test(kvuli) && po2 === "Komfort je stejný" && bez === "Úhly sedí" && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.pos.v1")).length) === pred + 1, [kvuli, po2, bez, pred].join(" | "));

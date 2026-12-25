@@ -12,17 +12,11 @@
   const NB = '\u00a0', DELKA = V.DELKA * 1000, OPUSTENY = 3 * 3600e3; // ms
   const AERO = 'aero.v1', BEH = 'aero.vykon';
   const MEZE = { w: [50, 600], tep: [60, 220], nastaveni: [50, 500] };
-  // Změny z ../merit/zmeny.js, které jdou proti sobě: zpátky do pozice 1 vede ta opačná
-  const OPAK = Object.fromEntries([['sedlo-nahoru', 'sedlo-dolu'], ['sedlo-dopredu', 'sedlo-dozadu'], ['operky-nahoru', 'operky-dolu'], ['operky-dozadu', 'operky-dopredu'],
-    ['nastavce-nahoru', 'nastavce-dolu'], ['operky-k-sobe', 'operky-od-sebe'], ['spicka-dolu', 'spicka-nahoru'], ['kufry-dozadu', 'kufry-dopredu']].flatMap(([a, b]) => [[a, b], [b, a]]));
 
   const cti = (klic) => { try { return JSON.parse(localStorage.getItem(klic)); } catch { return null; } };
   const uloz = (klic, x) => { try { localStorage.setItem(klic, JSON.stringify(x)); return true; } catch { return false; } };
   const v = (x, [od, po]) => Number.isFinite(x) && x >= od && x <= po;
   const watty = (w) => `${Math.round(w)}${NB}W`;
-
-  /** Pozice z Měřit, mezi kterými se něco změnilo (pozice 2 nese merit.zmena). */
-  const zMerit = () => { const p = cti('aero.pos.v1'); return (Array.isArray(p) ? p : []).filter((r) => typeof r?.id === 'string' && Object.hasOwn(OPAK, String(r.merit?.zmena))); };
 
   // ---------- Rozjetý test: { prvni: pozice, w, mereni: id pozice 2 z Měřit nebo null, od: [začátky intervalů v ms] } ----------
   function nactiBeh() {
@@ -35,7 +29,7 @@
 
   /** Co je nastavené před testem: pozice, která je teď na kole, a lehké watty. */
   function vychozi() {
-    const posledni = V.testy(cti(AERO)?.pwr).pop(), mereni = zMerit().pop()?.id ?? null, stejne = posledni && (posledni.mereni ?? null) === mereni;
+    const posledni = V.testy(cti(AERO)?.pwr).pop(), mereni = N.zMerit().pop()?.id ?? null, stejne = posledni && (posledni.mereni ?? null) === mereni;
     return { mereni, prvni: stejne ? posledni.intervaly[1].poz : mereni ? 2 : 1, w: v(posledni?.w, MEZE.nastaveni) ? posledni.w : V.lehce(P.zadane('pwr')) };
   }
   const test = () => beh || nastaveni;
@@ -51,14 +45,6 @@
   /** Prvních 5 min první pozice se watty ladí, nepočítají se. */
   const ladi = () => interval() === 0 && uplynulo() < V.USTALENI;
   const obraz = () => { const f = faze(); return f + (f === 'jizda' ? `${interval()}${ladi()}` : ''); };
-
-  /** Změna na kole do pozice poz, nebo null, když ji aplikace nezná. */
-  function zmena(poz) {
-    const m = zMerit().find((r) => r.id === beh.mereni)?.merit;
-    if (!m) return null;
-    const id = poz === 2 ? m.zmena : OPAK[m.zmena], vyska = /^sedlo-(nahoru|dolu)$/.test(id);
-    return vyska && !v(m.mm, [1, 99]) ? null : N.zmena(id, vyska ? m.mm : null);
-  }
 
   // ---------- Obrazovky ----------
   const hlavni = (akce, text) => `<button type="button" class="tlacitko-hlavni" data-akce="${akce}">${text}</button>`;
@@ -98,7 +84,7 @@
       ${profil((poz) => poz)}${konec()}`,
 
     zmena: () => {
-      const poz = poradi()[1], z = zmena(poz);
+      const poz = poradi()[1], z = N.doPozice(beh.mereni, poz);
       return `<h1 class="co" tabindex="-1">${z ? z.nadpis : t('x.prejdi', { n: poz })}</h1>${z ? N.html(z) : profil((p) => p)}${konec()}${hlavni('druha', t('x.druha', { n: poz }))}`;
     },
 
@@ -146,7 +132,7 @@
     if (f === 'souhlas') $('[data-akce="souhlasim"]').disabled = true;
     else ukazWatty();
     if (f === 'jizda') ukazCas();
-    if ($('#video')) N.spust(obsah, zmena(poradi()[1]));
+    if ($('#video')) N.spust(obsah, N.doPozice(beh.mereni, poradi()[1]));
     if (novy) { $('h1').focus({ preventScroll: true }); window.scrollTo(0, 0); }
   }
   /** Běží, dokud běží interval, i když je zrovna otevřená jiná obrazovka: konec intervalu se ozve vždy. */
@@ -217,7 +203,7 @@
   }
 
   window.wattifTestVykonu = {
-    verdikt,
+    verdikt, vychozi,
     /** Jede se právě test? Po novém spuštění se aplikace otevře rovnou na něm. */
     bezi: () => /jizda|zmena/.test(faze()),
     /** Ukáže test v el. ulozeno() po uložení, hlaseni(text) nad lištou. */

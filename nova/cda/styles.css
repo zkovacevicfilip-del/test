@@ -1,0 +1,85 @@
+/* CdA z jízdy ve 2 pozicích, vybraný návrh A Kroky (25. 12. 2026): společné kusy bere ze stylů Měřit, tady je jen příprava, okruh,
+   počet kol a výsledek. Barvy jen jako proměnné v :root. Do aplikace (nova/cda/) ho kopíruje nastroje/mereni-do-aplikace.mjs. */
+:root {
+  --poz-1: #E4E3DE;
+  --na-poz-1: #17191B;
+  --poz-2: #8B3DFF;
+  --na-poz-2: #FFFFFF;
+}
+.je-1 { --barva: var(--poz-1); --na-barve: var(--na-poz-1); }
+.je-2 { --barva: var(--poz-2); --na-barve: var(--na-poz-2); }
+
+h1:focus { outline: none; }
+.krok { gap: 14px; }
+.nadpis { margin-bottom: 0; }
+.stred { text-align: center; }
+.useky { grid-template-columns: repeat(10, 1fr); }
+.tiche { width: 100%; min-height: 48px; border: 0; background: none; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Kde: doma, nebo venku */
+.volba { text-decoration: none; color: var(--text); }
+.volba-obraz svg { width: 100%; height: 100%; padding: 12px; }
+.volba-obraz .draha { fill: none; }
+.volba-obraz .kresba { padding: 0; }
+
+/* Příprava */
+.dulezite { margin: 0; color: var(--text-2); font-size: 17px; line-height: 1.4; }
+.dulezite strong { display: block; color: var(--text); font-family: var(--pismo-display); font-size: 24px; line-height: 1.3; }
+.veci { list-style: none; flex: 1; display: flex; flex-direction: column; max-height: 380px; margin: 0; padding: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.veci li { flex: 1; display: flex; align-items: center; gap: 18px; min-height: 56px; border-bottom: 1px solid var(--linka-2); }
+.veci .ikona { width: 34px; height: 34px; stroke-width: 1.5; }
+.na-kole { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.na-kole > span { flex: 1 1 auto; font-weight: 600; }
+
+/* Pořadí kol, šířka = počet kol */
+.poradi { list-style: none; flex: 1 1 140px; display: flex; align-items: stretch; min-height: 140px; max-height: 260px; margin: 0; padding: 0; }
+.poradi li { flex: 2 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 2px 16px; border-radius: 16px; background: var(--barva); color: var(--na-barve); font-size: 15px; font-weight: 600; text-align: center; }
+.poradi li[data-n="4"] { flex-grow: 3; }
+.poradi b { font-family: var(--pismo-display); font-size: 40px; line-height: 1.2; }
+.poradi b + span { margin-bottom: 6px; } /* slovo pod číslem: „okrążenia“ i „Runden“ se vejdou i na 360 px */
+.poradi .mezi { flex: 0 0 28px; justify-content: center; padding: 0; background: none; color: var(--text-2); }
+
+/* Okruh shora, jedna dráha = jedno kolo */
+.okruh { position: relative; flex: 1 1 190px; min-height: 190px; max-height: 420px; }
+.okruh svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.okruh-stred { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; text-align: center; }
+.okruh-stred b { font-size: 26px; white-space: nowrap; }
+.okruh path { fill: none; }
+.draha { stroke: var(--barva); stroke-width: 7; }
+.cara { stroke: var(--bg); stroke-width: 4; }
+.silnice { stroke: var(--draha); stroke-width: 18; }
+.silnice ~ .cara { stroke: var(--text); }
+
+/* Venku */
+[data-faze="jizda"] .obsah, [data-faze="zmena"] .obsah { padding-top: 12px; }
+.co { margin: 0; font-size: clamp(34px, 10vw, 56px); font-weight: 700; line-height: 1.1; }
+[data-faze="jizda"] .co { text-align: center; }
+.kolik-kol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; font-size: clamp(34px, 10vw, 56px); font-weight: 700; line-height: 1.1; }
+.kolik-kol b { font-size: clamp(150px, 48vw, 260px); line-height: 1; }
+
+/* Výsledek */
+[data-faze="vysledek"] .nadpis { font-size: clamp(28px, 7.4vw, 36px); }
+.dvojice { flex: 1; display: grid; gap: 12px; max-height: 320px; margin: 0; }
+.dvojice > div { display: flex; flex-direction: column; justify-content: center; padding: 14px 20px; border-radius: 24px; background: var(--barva); color: var(--na-barve); }
+@media (min-width: 700px) { .dvojice { grid-template-columns: 1fr 1fr; max-height: 160px; } }
+.dvojice dt { font-weight: 600; }
+.dvojice dd { margin: 0; font-size: 40px; line-height: 1.2; }
+.dvojice small { font: 600 16px var(--pismo); }
+summary { min-height: 48px; display: flex; align-items: center; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.upresnit { display: grid; gap: 8px; }
+/* V aplikaci je verdikt ve vlastním bloku, aby ho čtečka po změně v Upřesnit přečetla. Otevřené Upřesnit: čísla vedle sebe, ať je Uložit vidět */
+#verdikt { display: grid; gap: 14px; }
+#verdikt:has(+ details[open]) .dvojice { grid-template-columns: 1fr 1fr; }
+#verdikt:has(+ details[open]) .dvojice dd { font-size: 28px; }
+.upresnit label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.upresnit input, .upresnit select { width: 50%; min-height: 48px; padding: 0 12px; border: 1px solid var(--linka-2); border-radius: 14px; background: var(--plocha); color: var(--text); font: inherit; font-size: 17px; }
+
+/* Telefon na šířku: počet kol vlevo, co dělat vpravo */
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-faze="jizda"] .pruh { min-height: 12px; margin-bottom: 4px; }
+  .kolik-kol b { font-size: 44vh; }
+  [data-faze="jizda"] .krok { display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 6px 24px; }
+  [data-faze="jizda"] .krok > * { grid-column: 2; }
+  [data-faze="jizda"] .krok > .kolik-kol { grid-area: 1 / 1 / span 5; }
+}
+@media (forced-colors: active) { .poradi li { border: 1px solid CanvasText; } }

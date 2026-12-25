@@ -117,7 +117,7 @@ async function pruchod(browser, base, sirka, vyska) {
     ok(T + "test se uloží vedle Kalkulačky a rozjetý test zmizí", u.t.length === 1 && u.t[0].mereni === "p2" && u.t[0].intervaly.map(i => [i.poz, i.w, i.tep].join()).join(" ") === "2,150,125 1,150,130" && u.pwr === "220" && u.beh === null, JSON.stringify(u));
     ok(T + "Výsledky ukážou verdikt testu", /Test výkonu\s*Pozice 2 přidává 6 W/.test(await text("#obsah-vysledky")), (await text("#obsah-vysledky")).slice(0, 300));
     await page.click('nav.lista [data-cil="domu"]');
-    ok(T + "Domů má výkon hotový", await page.locator('.zastavka.je-hotovo a[href="#vykon"]').count() === 1);
+    ok(T + "Domů: stačí jeden test, po výkonu doma už ven nemusí", await page.locator('.zastavka.je-hotovo a[href="#cda"]').count() === 1);
   });
 
   await krok("druhý den", async () => {

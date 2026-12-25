@@ -8,6 +8,7 @@
    - lokty nejvýš na šířku boků: Cyclingnews.
    Pořadí je podle Slowtwitch: výška sedla, délka kokpitu, kyčel. Kyčel i rameno mimo najednou spraví sedlo dopředu.
    Potíž → změna je jen tam, kde ji říká zdroj (tabulka v ZADANI.md). Text jezdce se čte v zařízení podle slov.
+   Když úhly sedí a nic nebolí, přijde jedna změna kvůli odporu vzduchu (AERO, zdroje v databaze/aero/pravidla.json).
    Čistý modul bez stránky: používá ho app.js a test (tests/mereni.test.mjs). */
 (function (koren) {
   'use strict';
@@ -77,8 +78,25 @@
     return p ? { zmena: p.zmena, potiz: p.id } : kamera;
   }
 
-  /** Z boku: { zmena: id ze zmeny.js, co: který úhel ji vyvolal, nebo potiz: co jezdci nesedí }, nebo null, když není co měnit. */
-  const zBoku = (u, potize = []) => dohromady(kameraZBoku(u), potize, Object.fromEntries(Object.entries(u).map(([k, v]) => [k, Math.round(v)])));
+  // Změny kvůli odporu vzduchu v pořadí z databaze/aero/README.md: natáhnout, otevřít kyčel, teprve potom níž.
+  // Rameno jen do 87°: díra v opěrce přidá 1,5°, opěrky o 20 mm níž další 1° a nad 90° je jezdec natažený.
+  // Sedlo dopředu samo odpor nezmenší, jen dovolí jít níž.
+  // shortcut: hranice 87° a 100° a komfort aspoň 6 jsou náš návrh, upřesnit podle měření testerů
+  const AERO = [
+    { zmena: 'operky-dopredu', co: 'rameno', kdyz: (u) => u.rameno <= 87 },
+    { zmena: 'sedlo-dopredu', co: 'kycel', kdyz: (u) => u.kycel < 100 },
+    { zmena: 'operky-dolu', co: 'kycel', kdyz: (u) => u.kycel >= 100 },
+  ];
+  const POHODLNE = 6;
+
+  /** Z boku: { zmena: id ze zmeny.js, co: který úhel ji vyvolal, nebo potiz: co jezdci nesedí }, nebo null, když není co měnit.
+      Když všechno sedí a komfort je dobrý, je to změna kvůli vzduchu (aero: true). vynech = změny, které už dřív nepomohly. */
+  function zBoku(u, potize = [], komfort = 0, vynech = []) {
+    const z = Object.fromEntries(Object.entries(u).map(([k, v]) => [k, Math.round(v)])), nalez = dohromady(kameraZBoku(u), potize, z);
+    if (nalez || potize.length || komfort < POHODLNE) return nalez;
+    const a = AERO.find((x) => x.kdyz(z) && !vynech.includes(x.zmena));
+    return a ? { zmena: a.zmena, co: a.co, aero: true } : null;
+  }
   function kameraZBoku(u) {
     const strana = (co) => { const x = Math.round(u[co]), [od, po] = PASMA[co]; return x < od ? -1 : x > po ? 1 : 0; };
     const koleno = strana('koleno'), rameno = strana('rameno'), kycel = strana('kycel');

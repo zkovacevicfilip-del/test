@@ -14,7 +14,7 @@
   const NB = '\u00a0';
   const SLAPANI = 10; // s
   const NASEDNUTI = { od: 5, po: 60, krok: 5 };
-  const POZICE = 'aero.pos.v1', NASTAVENI = 'aero.merit', PODMINKY = 'aero.terms';
+  const POZICE = 'aero.pos.v1', AERO = 'aero.v1', NASTAVENI = 'aero.merit', PODMINKY = 'aero.terms';
   const NEULOZENO = t('e.neulozeno');
   const stupne = (x) => `${String(Math.round(x)).replace('-', '−')}°`;
 
@@ -25,7 +25,7 @@
   const CHYBY = { zakazana: 'e.znovu', kamera: 'e.znovu', model: 'e.znovu', nevidim: 'e.natocitZnovu', kolo: 'e.natocitZnovu', pohnul: 'e.natocitZnovu' }; // chyba → tlačítko
   const ZAVERY = { // nadpis výsledku a která pozice je orámovaná
     nepohodlna: [t('e.pohodlnejsi', { n: 1 }), 0], stejna: [t('e.stejny'), -1], pohodlna: [t('e.pohodlnejsi', { n: 2 }), 1],
-    lepsi: [t('e.lepsi', { n: 2 }), 1], horsi: [t('e.lepsi', { n: 1 }), 0], nejiste: [t('e.nejiste'), -1],
+    lepsi: [t('e.lepsi', { n: 2 }), 1], horsi: [t('e.lepsi', { n: 1 }), 0], nejiste: [t('e.nejiste'), -1], sedi: [t('e.aeroSedi', { n: 2 }), -1],
   };
 
   const cti = (klic) => { try { return JSON.parse(localStorage.getItem(klic)); } catch { return null; } };
@@ -51,15 +51,27 @@
   const rozpoznej = (text) => (kod === 'cs' ? V.rozpoznej(text)
     : { mista: [], nejasne: /\p{L}/u.test(text) ? V.POTIZE.map((p) => p.id) : [], brneni: new RegExp(t('e.brneni'), 'iu').test(text) });
   const potize = (i) => { const o = stav.odpoved[i]; return [...rozpoznej(o.text).mista, ...o.mista]; };
-  const najdi = (i) => { const m = stav.pozice[i].mereni; return stav.misto === 'bok' ? V.zBoku(m.uhly, potize(i)) : V.zepredu(m, potize(i)); };
+  /** Změny, které dřív nepomohly: po nich klesl komfort, stoupl odpor, nebo vzaly watty. Kvůli vzduchu se znovu nenabízejí. */
+  function nepomohlo() {
+    const P = cti(POZICE), testy = window.wattifVykon.testy(cti(AERO)?.pwr), kola = (r) => r.cda && { n: r.cda.laps, prumer: r.cda.value, sd: r.cda.sd };
+    return (Array.isArray(P) ? P : []).filter((r, i) => {
+      const pred = P[i - 1];
+      if (!r?.merit?.zmena || !pred?.merit || pred.merit.zmena) return false; // dvojice z jednoho měření
+      const jizda = window.wattifVysledky.tTest(kola(r), kola(pred)), poslednim = testy.findLastIndex((x) => x.mereni === r.id), vykon = poslednim < 0 ? null : window.wattifVykon.porovnej(testy.slice(0, poslednim + 1));
+      return r.merit.komfort < pred.merit.komfort || (jizda?.prukazne && jizda.d > 0) || (vykon?.plati && vykon.bere < 0);
+    }).map((r) => r.merit.zmena);
+  }
+  // Kvůli vzduchu se mění jen pozice, ve které nic nevadí: nejasný text je taky potíž
+  const najdi = (i) => { const m = stav.pozice[i].mereni, o = stav.odpoved[i]; return stav.misto === 'bok' ? V.zBoku(m.uhly, potize(i), rozpoznej(o.text).nejasne.length ? 0 : o.komfort, nepomohlo()) : V.zepredu(m, potize(i)); };
   /** Změna s textem videa. U výšky sedla je {mm} posun spočítaný z úhlu v koleni. */
   const zmenaS = (n, m) => N.zmena(n.zmena, /^sedlo-(nahoru|dolu)$/.test(n.zmena) ? M.sedloMm(m) : null);
   const Z = () => zmenaS(stav.nalez, stav.pozice[0].mereni);
   const zaver = () => M.porovnej(stav.nalez, stav.pozice.map((p) => p.mereni), stav.odpoved.map((o) => o.komfort));
-  /** Co zkusit příště, když pozice 2 není horší. Stejnou změnu znovu jen tehdy, když pomohla. */
+  /** Co zkusit příště, když pozice 2 není horší. Stejnou změnu znovu jen tehdy, když pomohla. Po změně kvůli vzduchu se
+      nejdřív změří, jestli je rychlejší, jen sedlo dopředu pouze otevře kyčel a pokračuje se. */
   function priste() {
-    const lepsi = stav.nalez ? ZAVERY[zaver()][1] : 0, dal = lepsi === 0 ? null : najdi(1);
-    return dal && (lepsi === 1 || dal.zmena !== stav.nalez.zmena) ? zmenaS(dal, stav.pozice[1].mereni) : null;
+    const { aero, zmena: byla } = stav.nalez || {}, lepsi = stav.nalez ? ZAVERY[zaver()][1] : 0, dal = lepsi === 0 || (aero && byla !== 'sedlo-dopredu') ? null : najdi(1);
+    return dal && (lepsi === 1 || aero || dal.zmena !== stav.nalez.zmena) ? zmenaS(dal, stav.pozice[1].mereni) : null;
   }
   const podil = () => stav.pozice[1].mereni.plocha / stav.pozice[0].mereni.plocha;
 
@@ -96,8 +108,8 @@
       <label class="pole"><span>${t('e.coNesedi')}</span><textarea id="potiz" rows="2" maxlength="200" enterkeyhint="done" placeholder="${t('e.treba')}"></textarea></label>${svetle('dal', t('pokracovat'))}`;
   }
   function zmena() {
-    const z = Z(), { co, potiz: p } = stav.nalez, u = stav.pozice[0].mereni.uhly;
-    const proc = p ? t('e.duvod', { co: t(`i.${p}`) }) : /^(lokty|predlokti)$/.test(co) ? t(`e.${co}`) : t('e.maMit', { co: t(`u.${co}`), u: stupne(u[co]), r: `${V.PASMA[co].join('–')}°` });
+    const z = Z(), { co, potiz: p, aero } = stav.nalez, u = stav.pozice[0].mereni.uhly;
+    const proc = aero ? t(z.id === 'sedlo-dopredu' ? 'e.aeroSedlo' : 'e.aero') : p ? t('e.duvod', { co: t(`i.${p}`) }) : /^(lokty|predlokti)$/.test(co) ? t(`e.${co}`) : t('e.maMit', { co: t(`u.${co}`), u: stupne(u[co]), r: `${V.PASMA[co].join('–')}°` });
     return `<div>${faze(z.nadpis)}${popis(proc + (!p && potize(0).length ? `. ${t('e.potom')}` : ''))}</div>
       ${N.html(z)}
       ${svetle('zmeneno', z.hotovo)}`;
@@ -110,8 +122,8 @@
     const cislo = (i) => (bok ? (n.co ? stupne(stav.pozice[i].mereni.uhly[n.co]) : '') : procent(i ? Math.round(podil() * 100) : 100));
     const d = bok ? 0 : Math.round(Math.abs(1 - podil()) * 100);
     const plocha = bok ? '' : d ? t(podil() < 1 ? 'e.mensi' : 'e.vetsi', { n: procent(d) }) : t('e.stejnaPlocha');
-    const rada = z === 'horsi' || (z === 'nepohodlna' && n.potiz) ? t('e.vrat')
-      : dal ? t('e.priste', { co: dal.nadpis })
+    const rada = z === 'horsi' || (z === 'nepohodlna' && (n.potiz || n.aero)) ? t('e.vrat')
+      : dal ? t('e.priste', { co: dal.nadpis }) : n.aero ? t('e.aeroZmer')
         : bok && n.co ? (n.co === 'predlokti' ? t('e.nemaDolu') : t('e.maByt', { co: t(`u.${n.co}`), r: `${V.PASMA[n.co].join('–')}°` })) : '';
     return `${faze(nadpis)}<div class="srovnani">${[0, 1].map((i) => `<figure class="snimek${i === lepsi ? ' je-lepsi' : ''}"><div class="snimek-obraz" data-snimek="${i}"></div>
       <figcaption><span>${t('e.pozice', { n: i + 1 })}</span>${cislo(i) ? `<b class="cislo">${cislo(i)}</b>` : ''}<span${cislo(i) ? '' : ' class="cislo"'}>${t('v.komfort')} ${k[i]}</span></figcaption></figure>`).join('')}</div>
@@ -291,15 +303,16 @@
     }
     prekresli();
   }
+  /** Prázdná pozice ve tvaru, jaký čte history.js. */
+  const novaPozice = (name, date) => ({ id: crypto.randomUUID(), rid: crypto.randomUUID(), name, date, note: '', mode: null, views: [], rider: null, side: null, front: null, back: null, mobility: null, area: null, cda: null, comfort: null, sentHash: null });
   function uloz() {
     const ulozene = cti(POZICE), P = Array.isArray(ulozene) ? ulozene : [], bok = stav.misto === 'bok', dal = priste();
     stav.pozice.forEach((p, i) => {
       if (!p) return;
       const m = p.mereni, o = stav.odpoved[i], pohled = bok ? m.strana : 'front', zmena = i ? stav.nalez.zmena : null, nazev = window.wattifNazevPozice(zmena);
-      P.push({ // tvar pozice jako history.js, navíc merit
-        id: crypto.randomUUID(), rid: crypto.randomUUID(), name: nazev, date: p.cas, note: '', mode: 'fixed',
-        views: [{ view: pohled, video: true, frames: m.zaznam.n, edited: false }], rider: null, side: bok ? { [m.strana]: m.zaznam } : null,
-        front: bok ? null : { elbW: m.zaznam.elbW }, back: null, mobility: null, area: null, cda: null, comfort: null, sentHash: null,
+      P.push({
+        ...novaPozice(nazev, p.cas), mode: 'fixed',
+        views: [{ view: pohled, video: true, frames: m.zaznam.n, edited: false }], side: bok ? { [m.strana]: m.zaznam } : null, front: bok ? null : { elbW: m.zaznam.elbW },
         merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, mm: i ? Z().posun : null, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null, priste: i && dal ? { zmena: dal.id, mm: dal.posun } : null },
       });
     });
@@ -360,7 +373,8 @@
   });
 
   window.wattifMerit = {
-    souhlas: { dan: souhlasi, html: souhlas, uloz: ulozSouhlas }, // před prvním měřením ho chce i ../vykon/app.js
+    souhlas: { dan: souhlasi, html: souhlas, uloz: ulozSouhlas }, // před prvním měřením ho chce i ../vykon/app.js a ../cda/app.js
+    novaPozice,
     /** Ukáže Měřit v el. ulozeno() po uložení, hlaseni(text) nad lištou. misto (bok, predek) vybere rovnou, dokud není nic natočené. */
     zobraz(el, volani, misto) {
       po = volani;

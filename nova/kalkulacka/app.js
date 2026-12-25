@@ -244,7 +244,7 @@
   });
   obsah.addEventListener('toggle', () => nastavEnter(), true);
   obsah.addEventListener('click', (e) => {
-    if (e.target.closest('[data-zjistit]')) location.href = '/#aero-cda'; // CdA z jízdy, zastávka 4 trasy
+    if (e.target.closest('[data-zjistit]')) location.href = '#cda/venku'; // CdA dá jen test venku
   });
 
   // Na telefonu: když velký čas zmizí z obrazovky (posouvání, otevřená klávesnice), drží se nahoře proužek s časem.

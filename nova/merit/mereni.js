@@ -166,10 +166,12 @@
   }
 
   /** Jak dopadla pozice 2 proti 1. n = nález (vyber.js), m = [měření 1, 2], k = [komfort 1, 2].
-      nepohodlna | stejna (komfort po změně kvůli potíži) | pohodlna | lepsi | horsi | nejiste (rozdíl je v chybě měření) */
+      nepohodlna | stejna (komfort po změně kvůli potíži) | pohodlna | lepsi | horsi | nejiste (rozdíl je v chybě měření) |
+      sedi (změna kvůli vzduchu: úhly zůstaly v pásmu, jestli je rychlejší, ukáže až test doma, nebo venku) */
   function porovnej(n, m, k) {
     if (k[1] < k[0]) return 'nepohodlna';
     if (n.potiz) return k[1] === k[0] ? 'stejna' : 'pohodlna';
+    if (n.aero) return Object.entries(V.PASMA).some(([u, [od, po]]) => Math.max(od - m[1].uhly[u], m[1].uhly[u] - po) > NEJMENSI.uhel) ? 'horsi' : 'sedi';
     const [a, b] = m.map((x) => x.vzorky[n.co]).map((v) => ({ n: v.length, prumer: prumer(v), sd: Math.sqrt(v.reduce((s, x) => s + (x - prumer(v)) ** 2, 0) / Math.max(1, v.length - 1)) }));
     const pul = tTest(b, a)?.pul ?? Infinity;
     const [od, po] = V.PASMA[n.co] || [0, Infinity]; // předloktí nemá mířit dolů, horní mez není
