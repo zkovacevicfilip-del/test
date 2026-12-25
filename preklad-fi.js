@@ -437,7 +437,6 @@ window.wattifPreklad = {
   "soubor není záloha ve formátu JSON.": "tiedosto ei ole JSON-muotoinen varmuuskopio.",
   "Načtení se nepovedlo: {0}": "Tuonti ei onnistunut: {0}",
   "Smazat pozici „{0}“? Nejde to vrátit.": "Poistetaanko asento ”{0}”? Sitä ei voi perua.",
-  "Záloha stažená.": "Varmuuskopio ladattu.",
   "vznikne po udělení souhlasu": "luodaan, kun olet antanut suostumuksen",
   "Pomoz výzkumu (dobrovolné)": "Auta tutkimusta (vapaaehtoinen)",
   "Výslovně souhlasím, aby provozovatel aplikace (Filip Kovačević) zpracovával čísla z mých výsledků pro statistický výzkum a zlepšování aplikace, včetně údajů, které se mohou týkat zdraví (mobilita, tělesné míry, tepová frekvence). Je mi alespoň 15 let. Fotky, poznámky ani názvy se neodesílají. Souhlas můžu kdykoli odvolat.": "Annan nimenomaisen suostumuksen siihen, että sovelluksen vastuuhenkilö (Filip Kovačević) käsittelee tulosteni lukuja tilastolliseen tutkimukseen ja sovelluksen parantamiseen, myös tietoja, jotka voivat koskea terveyttä (liikkuvuus, kehon mitat, syke). Olen vähintään 15-vuotias. Kuvia, muistiinpanoja ja nimiä ei lähetetä. Voin perua suostumuksen milloin tahansa.",

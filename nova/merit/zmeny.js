@@ -369,5 +369,55 @@ globalThis.wattifZmeny = [
     "text": "s.42"
    }
   ]
+ },
+ {
+  "id": "nastavce-dolu",
+  "kroky": [
+   {
+    "od": 0,
+    "text": "s.30"
+   },
+   {
+    "od": 5.5,
+    "text": "s.43"
+   },
+   {
+    "od": 9,
+    "text": "s.20"
+   },
+   {
+    "od": 14.5,
+    "text": "s.21"
+   }
+  ]
+ },
+ {
+  "id": "kufry-dopredu",
+  "kroky": [
+   {
+    "od": 0,
+    "text": "s.37"
+   },
+   {
+    "od": 3.5,
+    "text": "s.38"
+   },
+   {
+    "od": 9.5,
+    "text": "s.44"
+   },
+   {
+    "od": 13,
+    "text": "s.40"
+   },
+   {
+    "od": 17,
+    "text": "s.41"
+   },
+   {
+    "od": 23,
+    "text": "s.42"
+   }
+  ]
  }
 ];

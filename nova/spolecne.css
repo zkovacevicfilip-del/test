@@ -36,6 +36,10 @@
   --trenazer: #7A7D80;
   --disk: #CFCEC8;
   --komponent: #55585B;
+
+  /* Výkon ve 2 pozicích: pozice 1 by jako světle šedá na bílé nebyla vidět */
+  --poz-1: #17191B;
+  --na-poz-1: #FFFFFF;
 }
 
 /* Logo má na světlém pozadí černé „watt“ (druhý obrázek v záhlaví) */

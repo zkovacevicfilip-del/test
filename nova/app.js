@@ -1,8 +1,8 @@
 // Nová aplikace wattCOUNTS (wattcounts.app/nova/), krok B1 plánu vydání: kostra a domovská obrazovka
 // podle návrhu B Trasa s ukazatelem postupu A (navrhy/domovska v repozitáři wattIF).
 // Postup se počítá ze skutečných měření v zařízení (localStorage společné se současnou aplikací). Pozici a čelní plochu
-// měří Měřit (merit/), test výkonu a CdA z jízdy zatím otevírá současná aplikace na wattcounts.app (odkazy CIL).
-// Převedené obrazovky (Domů, Kalkulačka, Výsledky, Měřit, Profil, Více) jsou v jedné stránce a přepínají se bez načítání.
+// měří Měřit (merit/), výkon ve 2 pozicích vykon/, CdA z jízdy zatím otevírá současná aplikace na wattcounts.app (odkazy CIL).
+// Převedené obrazovky (Domů, Kalkulačka, Výsledky, Měřit, Výkon, Profil, Více) jsou v jedné stránce a přepínají se bez načítání.
 'use strict';
 {
   // ---------- Naše měření (doby označené „asi“ jsou odhad) ----------
@@ -12,15 +12,15 @@
   const MERENI = {
     pozice: mereni('pozice', t('m.doba', { n: 15 }), ['trenazer', 'stativ', 'naradi']),
     plocha: mereni('plocha', t('m.doba', { n: 15 }), ['trenazer', 'stativ', 'misto']),
-    vykon: mereni('vykon', t('m.doba', { n: 45 }), ['wattmetr', 'tep']),
+    vykon: mereni('vykon', t('m.doba', { n: 50 }), ['wattmetr', 'tep', 'naradi']),
     jizda: mereni('jizda', t('m.dobaKol'), ['rychlost', 'okruh', 'bezvetri']),
   };
   const PORADI = ['pozice', 'plocha', 'vykon', 'jizda'];
 
   // Kam vede měření, za lomítkem místo telefonu. Co nová aplikace zatím nemá, otevře současná (odkaz.js tam najde část).
   const CIL = {
-    pozice: '#merit/bok', plocha: '#merit/predek', vykon: '/#aero-pow', jizda: '/#aero-cda',
-    mojePozice: '/#hist',
+    pozice: '#merit/bok', plocha: '#merit/predek', vykon: '#vykon', jizda: '/#aero-cda',
+    vykonDrive: '/#aero-pow', mojePozice: '/#hist',
   };
 
   // ---------- Co je změřené (jen čtení, zapisuje Měřit a současná aplikace) ----------
@@ -84,7 +84,7 @@
 
   // ---------- Trasa ----------
   // Uvnitř seznamu zastávek je „Připrav si“ nadpis 2. úrovně, v kartě vedle trasy (od 900 px) 3. úrovně
-  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">${t('d.pripravSi')}</h${uroven}>${potrebaSeznam(k)}${CIL[k][0] === '#' ? `<p class="k-fab">${t('d.klepni', { merit: `<b>${t('merit')}</b>` })}</p>` : `<a class="tlacitko-hlavni" href="${CIL[k]}">${t('d.zacit')}</a>`}`;
+  const pripravSi = (k, uroven) => `<h${uroven} class="detail-nadpis">${t('d.pripravSi')}</h${uroven}>${potrebaSeznam(k)}${CIL[k].startsWith('#merit') ? `<p class="k-fab">${t('d.klepni', { merit: `<b>${t('merit')}</b>` })}</p>` : `<a class="tlacitko-hlavni" href="${CIL[k]}">${t('d.zacit')}</a>`}`;
   function trasa(s) {
     const zastavky = PORADI.map((k, i) => {
       const stavZ = k in s.hotovo ? 'hotovo' : (k === s.dalsi ? 'ted' : 'ceka');
@@ -151,11 +151,13 @@
 
   // ---------- Přepínání obrazovek bez načítání: /nova/ je Domů, ostatní mají v adrese # a jméno z OBRAZOVKY ----------
   // Každá obrazovka má CSS ze svého návrhu; platí jen to její (media), aby se návrhy nepřepisovaly navzájem.
+  // Výkon ve 2 pozicích bere společné kusy z Měřit a přidává svoje.
   const OBRAZOVKY = {
     domu: { main: obsah, css: document.getElementById('css-domu'), titulek: 'wattCOUNTS' },
     kalkulacka: { main: document.getElementById('obsah-kalkulacka'), css: document.getElementById('css-kalkulacka'), titulek: `${t('kalkulacka')} wattCOUNTS` },
     vysledky: { main: document.getElementById('obsah-vysledky'), css: document.getElementById('css-vysledky'), titulek: `${t('vysledky')} wattCOUNTS` },
     merit: { main: document.getElementById('obsah-merit'), css: document.getElementById('css-merit'), titulek: `${t('merit')} wattCOUNTS` },
+    vykon: { main: document.getElementById('obsah-vykon'), css: [document.getElementById('css-merit'), document.getElementById('css-vykon')], titulek: `${t('m.vykon')} wattCOUNTS` },
     profil: { main: document.getElementById('obsah-profil'), css: document.getElementById('css-profil'), titulek: `${t('profil')} wattCOUNTS` },
     vice: { main: document.getElementById('obsah-vice'), css: document.getElementById('css-vice'), titulek: `${t('vice')} wattCOUNTS` },
   };
@@ -163,23 +165,27 @@
   function ukaz(jmeno) {
     if (jmeno === aktualni) return;
     if (aktualni === 'merit') window.wattifMerit.odejdi(); // vypne kameru
+    if (aktualni === 'vykon') window.wattifTestVykonu.odejdi(); // test běží dál
     const drive = aktualni;
     aktualni = jmeno;
-    for (const [k, o] of Object.entries(OBRAZOVKY)) {
-      o.main.hidden = k !== jmeno;
+    for (const [k, o] of Object.entries(OBRAZOVKY)) o.main.hidden = k !== jmeno;
+    const styly = [OBRAZOVKY[jmeno].css].flat();
+    for (const css of document.querySelectorAll('link[id^="css-"]')) {
       // Safari při změně atributu media styl načítá znovu a obrazovka problikne bez stylů, načtený list se přepne hned
-      const media = k === jmeno ? 'all' : 'not all';
-      if (o.css.sheet) o.css.sheet.media.mediaText = media; else o.css.media = media;
+      const media = styly.includes(css) ? 'all' : 'not all';
+      if (css.sheet) css.sheet.media.mediaText = media; else css.media = media;
     }
     pripnuty.hidden = jmeno !== 'kalkulacka';
     for (const b of document.querySelectorAll('nav.lista [data-cil]')) {
-      if (b.dataset.cil === jmeno) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (b.dataset.cil === (jmeno === 'vykon' ? 'merit' : jmeno)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     document.title = OBRAZOVKY[jmeno].titulek;
     const el = OBRAZOVKY[jmeno].main;
     // Výsledky se skládají při každém zobrazení: mohly přibýt hodnoty z Kalkulačky
     if (jmeno === 'vysledky') window.wattifVysledkyVykresli(el, { mereni: MERENI, cil: CIL, dalsi: stav.dalsi });
-    if (jmeno === 'merit') window.wattifMerit.zobraz(el, { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni(t('ulozeno')); } }, location.hash.split('/')[1]);
+    const volani = { hlaseni: ukazHlaseni, ulozeno: () => { vykresli(); prejdi('vysledky'); ukazHlaseni(t('ulozeno')); } };
+    if (jmeno === 'merit') window.wattifMerit.zobraz(el, volani, location.hash.split('/')[1]);
+    if (jmeno === 'vykon') window.wattifTestVykonu.zobraz(el, volani);
     if (jmeno === 'profil') window.wattifProfil.zobraz({ mereni: MERENI, dalsi: stav.dalsi, procent: postup(stav).procent, hlaseni: ukazHlaseni, dialog: otevriDialog, zpet: zpetZProfilu });
     if (jmeno === 'vice') window.wattifVice.zobraz({ hlaseni: ukazHlaseni, dialog: otevriDialog });
     window.wattifProfil.krouzek();
@@ -216,4 +222,5 @@
 
   vykresli();
   ukaz(zAdresy());
+  if (aktualni === 'domu' && window.wattifTestVykonu.bezi()) prejdi('vykon'); // telefon aplikaci při testu výkonu zavřel
 }

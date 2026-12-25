@@ -437,7 +437,6 @@ window.wattifPreklad = {
   "soubor není záloha ve formátu JSON.": "die Datei ist keine Sicherung im JSON-Format.",
   "Načtení se nepovedlo: {0}": "Laden fehlgeschlagen: {0}",
   "Smazat pozici „{0}“? Nejde to vrátit.": "Position „{0}“ löschen? Das lässt sich nicht rückgängig machen.",
-  "Záloha stažená.": "Sicherung heruntergeladen.",
   "vznikne po udělení souhlasu": "entsteht nach deiner Einwilligung",
   "Pomoz výzkumu (dobrovolné)": "Hilf der Forschung (freiwillig)",
   "Výslovně souhlasím, aby provozovatel aplikace (Filip Kovačević) zpracovával čísla z mých výsledků pro statistický výzkum a zlepšování aplikace, včetně údajů, které se mohou týkat zdraví (mobilita, tělesné míry, tepová frekvence). Je mi alespoň 15 let. Fotky, poznámky ani názvy se neodesílají. Souhlas můžu kdykoli odvolat.": "Ich willige ausdrücklich ein, dass der Betreiber der App (Filip Kovačević) Zahlen aus meinen Ergebnissen für statistische Forschung und die Verbesserung der App verarbeitet, auch Daten, die die Gesundheit betreffen können (Beweglichkeit, Körpermaße, Herzfrequenz). Ich bin mindestens 15 Jahre alt. Fotos, Notizen und Namen werden nicht gesendet. Die Einwilligung kann ich jederzeit widerrufen.",

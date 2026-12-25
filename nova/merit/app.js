@@ -9,7 +9,7 @@
 'use strict';
 {
   const { t, kod, procent } = window.wattifJazyk;
-  const V = window.wattifVyber, M = window.wattifMereni, K = window.wattifKamera, ZMENY = window.wattifZmeny, KRESBY = window.wattifKresby;
+  const V = window.wattifVyber, M = window.wattifMereni, K = window.wattifKamera, N = window.wattifNavod, KRESBY = window.wattifKresby;
   const $ = (s) => obsah.querySelector(s);
   const NB = '\u00a0';
   const SLAPANI = 10; // s
@@ -32,6 +32,7 @@
   const zapis = (klic, x) => { try { localStorage.setItem(klic, JSON.stringify(x)); return true; } catch { return false; } };
   // Stejný souhlas jako okno současné aplikace (terms.js), verze je z boot.js
   const souhlasi = () => cti(PODMINKY)?.v === window.AERO_TERMS_VER;
+  const ulozSouhlas = () => zapis(PODMINKY, { v: window.AERO_TERMS_VER, at: new Date().toISOString() });
 
   const FAZE = ['misto', 'p1', 'k1', 'zmena', 'p2', 'k2', 'vysledek'];
   const USEK = { misto: 0, p1: 1, k1: 1, zmena: 2, p2: 3, k2: 3, vysledek: 4 }; // komfort patří k pozici, kroků je 5
@@ -52,10 +53,7 @@
   const potize = (i) => { const o = stav.odpoved[i]; return [...rozpoznej(o.text).mista, ...o.mista]; };
   const najdi = (i) => { const m = stav.pozice[i].mereni; return stav.misto === 'bok' ? V.zBoku(m.uhly, potize(i)) : V.zepredu(m, potize(i)); };
   /** Změna s textem videa. U výšky sedla je {mm} posun spočítaný z úhlu v koleni. */
-  function zmenaS(n, m) {
-    const z = ZMENY.find((x) => x.id === n.zmena), posun = /^sedlo-(nahoru|dolu)$/.test(z.id) ? M.sedloMm(m) : null, mm = { mm: `${posun ?? ''}${NB}mm` };
-    return { ...z, posun, nadpis: t(`n.${z.id}`, mm), hotovo: t(`h.${z.id}`), kroky: z.kroky.map((k) => ({ ...k, text: t(k.text, mm) })) };
-  }
+  const zmenaS = (n, m) => N.zmena(n.zmena, /^sedlo-(nahoru|dolu)$/.test(n.zmena) ? M.sedloMm(m) : null);
   const Z = () => zmenaS(stav.nalez, stav.pozice[0].mereni);
   const zaver = () => M.porovnej(stav.nalez, stav.pozice.map((p) => p.mereni), stav.odpoved.map((o) => o.komfort));
   /** Co zkusit příště, když pozice 2 není horší. Stejnou změnu znovu jen tehdy, když pomohla. */
@@ -68,7 +66,7 @@
   // ---------- Stavební kameny ----------
   const IK = {
     zamek: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-    min: '<path d="M6 12h12"/>', vic: '<path d="M6 12h12M12 6v12"/>', zpet: '<path d="M14.5 5.5 8 12l6.5 6.5"/>', dal: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+    min: '<path d="M6 12h12"/>', vic: '<path d="M6 12h12M12 6v12"/>', zpet: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   };
   const ik = (k) => `<svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IK[k]}</svg>`;
   const hlavni = (akce, text) => `<button type="button" class="tlacitko-hlavni" data-akce="${akce}">${text}</button>`;
@@ -101,11 +99,7 @@
     const z = Z(), { co, potiz: p } = stav.nalez, u = stav.pozice[0].mereni.uhly;
     const proc = p ? t('e.duvod', { co: t(`i.${p}`) }) : /^(lokty|predlokti)$/.test(co) ? t(`e.${co}`) : t('e.maMit', { co: t(`u.${co}`), u: stupne(u[co]), r: `${V.PASMA[co].join('–')}°` });
     return `<div>${faze(z.nadpis)}${popis(proc + (!p && potize(0).length ? `. ${t('e.potom')}` : ''))}</div>
-      <div class="video-okno"><video class="video" id="video" controls playsinline preload="none" poster="merit/video/${z.id}.jpg" aria-label="${t('e.video', { co: z.nadpis })}">
-        <source src="merit/video/${z.id}.mp4" type="video/mp4"><source src="merit/video/${z.id}.webm" type="video/webm"></video></div>
-      <div class="krok-radek"><button type="button" class="kulate" data-akce="video-zpet" aria-label="${t('e.predchoziKrok')}">${ik('zpet')}</button>
-        <p class="krok-text" id="krok-text" aria-live="polite"></p>
-        <button type="button" class="kulate" data-akce="video-dal" aria-label="${t('e.dalsiKrok')}">${ik('dal')}</button></div>
+      ${N.html(z)}
       ${svetle('zmeneno', z.hotovo)}`;
   }
   function vysledek() {
@@ -123,9 +117,10 @@
       <figcaption><span>${t('e.pozice', { n: i + 1 })}</span>${cislo(i) ? `<b class="cislo">${cislo(i)}</b>` : ''}<span${cislo(i) ? '' : ' class="cislo"'}>${t('v.komfort')} ${k[i]}</span></figcaption></figure>`).join('')}</div>
       ${popis([plocha, rada].filter(Boolean).join(' '))}${lekar}${svetle('ulozit', t('ulozit'))}`;
   }
-  const souhlas = () => `<section class="krok">${faze(t('e.nezZacnes'))}
-      <label class="souhlas"><input type="checkbox" id="souhlas"><span>${t('souhlas', { podminky: `<a href="/podminky.html?zpet=merit">${t('podminky')}</a>` })}</span></label>
-      ${popis(`${t('e.videoZustane')} <a href="/soukromi.html?zpet=merit">${t('zasady')}</a>`)}${svetle('souhlasim', t('pokracovat'))}</section>`;
+  /** kam = obrazovka (merit, vykon), na kterou se z Podmínek vrací */
+  const souhlas = (kam) => `<section class="krok">${faze(t('e.nezZacnes'))}
+      <label class="souhlas"><input type="checkbox" id="souhlas"><span>${t('souhlas', { podminky: `<a href="/podminky.html?zpet=${kam}">${t('podminky')}</a>` })}</span></label>
+      ${popis(`${kam === 'merit' ? `${t('e.videoZustane')} ` : ''}<a href="/soukromi.html?zpet=${kam}">${t('zasady')}</a>`)}${svetle('souhlasim', t('pokracovat'))}</section>`;
 
   function navrh() {
     const i = USEK[stav.faze];
@@ -137,7 +132,7 @@
         : `${faze(t('e.kamDas'))}<div class="volby">${Object.entries(MISTA).map(([k, m]) => `<button type="button" class="volba" data-misto="${k}"><span class="volba-obraz"><span class="vrstva">${KRESBY[k]}</span></span><span class="volba-nazev">${m.nazev}<small>${m.meri}</small></span></button>`).join('')}</div>`),
       p1: () => natocit(0), k1: () => komfort(0), zmena, p2: () => natocit(1), k2: () => komfort(1), vysledek,
     }[stav.faze];
-    return `<h1 class="nadpis">${t('merit')}</h1>${souhlasi() ? `${pruh}<section class="krok">${stav.chyba ? potiz() : krok()}</section>` : souhlas()}`;
+    return `<h1 class="nadpis">${t('merit')}</h1>${souhlasi() ? `${pruh}<section class="krok">${stav.chyba ? potiz() : krok()}</section>` : souhlas('merit')}`;
   }
 
   // ---------- Snímek pozice s tím, co se změřilo ----------
@@ -182,7 +177,7 @@
   // ---------- Vykreslení ----------
   const kamera = document.createElement('video'); // jeden prvek pro celé měření, do hledáčku se jen přesune
   kamera.setAttribute('aria-label', t('e.obraz'));
-  let nacteno = null, naposledy = 0; // naposledy = předchozí krok, podle něj přijede další zprava, nebo zleva
+  let naposledy = 0; // naposledy = předchozí krok, podle něj přijede další zprava, nebo zleva
   function vykresli() {
     const lista = document.querySelector('.lista');
     lista.hidden = !!stav.misto; // v krocích vede jen jedno tlačítko a Zpět
@@ -197,8 +192,7 @@
     if ($('#nasednuti')) ukazNasednuti();
     if ($('#potiz')) $('#potiz').value = odpoved().text; // text jezdce jde jen do pole, nikdy do HTML
     for (const el of obsah.querySelectorAll('[data-snimek]')) el.append(snimekPozice(Number(el.dataset.snimek)));
-    const video = $('#video');
-    if (video) { for (const u of ['timeupdate', 'seeked']) video.addEventListener(u, ukazKrokVidea); ukazKrokVidea(); nacteno = window.wattifVideo(video); }
+    if ($('#video')) N.spust(obsah, Z());
   }
   const prekresli = () => { vykresli(); window.scrollTo(0, 0); };
   function ukazNasednuti(o = 0) { // bez překreslení, aby šlo klepat dál
@@ -206,22 +200,6 @@
     if (o) zapis(NASTAVENI, { nasednuti: stav.nasednuti });
     $('#nasednuti').textContent = `${stav.nasednuti}${NB}s`;
     $('[data-akce="min"]').disabled = stav.nasednuti <= NASEDNUTI.od; $('[data-akce="vic"]').disabled = stav.nasednuti >= NASEDNUTI.po;
-  }
-
-  // Malá rezerva: skok na začátek kapitoly může přistát o snímek dřív
-  const krokVidea = () => { const cas = $('#video').currentTime, k = Z().kroky; let i = k.length - 1; while (i > 0 && cas < k[i].od - 0.1) i--; return i; };
-  function ukazKrokVidea() {
-    if (!$('#video')) return; // událost odcházejícího videa
-    const i = krokVidea(), el = $('#krok-text'), k = Z().kroky;
-    if (el.dataset.i === String(i)) return;
-    el.dataset.i = i; el.textContent = k[i].text;
-    $('[data-akce="video-zpet"]').disabled = i === 0; $('[data-akce="video-dal"]').disabled = i === k.length - 1;
-  }
-  async function skocVideo(o) {
-    await nacteno;
-    const v = $('#video'), k = Z().kroky;
-    if (!v) return;
-    v.currentTime = k[Math.min(k.length - 1, Math.max(0, krokVidea() + o))].od; v.play().catch(() => {});
   }
 
   // ---------- Kamera a natáčení ----------
@@ -322,7 +300,7 @@
         id: crypto.randomUUID(), rid: crypto.randomUUID(), name: nazev, date: p.cas, note: '', mode: 'fixed',
         views: [{ view: pohled, video: true, frames: m.zaznam.n, edited: false }], rider: null, side: bok ? { [m.strana]: m.zaznam } : null,
         front: bok ? null : { elbW: m.zaznam.elbW }, back: null, mobility: null, area: null, cda: null, comfort: null, sentHash: null,
-        merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null, priste: i && dal ? { zmena: dal.id, mm: dal.posun } : null },
+        merit: { nazev, komfort: o.komfort, potiz: o.text, zmena, mm: i ? Z().posun : null, plocha: bok ? null : i ? podil() : 1, uhly: bok ? m.uhly : null, priste: i && dal ? { zmena: dal.id, mm: dal.posun } : null },
       });
     });
     if (!zapis(POZICE, P)) { po.hlaseni(NEULOZENO); return; }
@@ -336,7 +314,7 @@
   }
 
   const AKCE = {
-    souhlasim: () => { if (zapis(PODMINKY, { v: window.AERO_TERMS_VER, at: new Date().toISOString() })) vykresli(); else po.hlaseni(NEULOZENO); },
+    souhlasim: () => { if (ulozSouhlas()) vykresli(); else po.hlaseni(NEULOZENO); },
     stoji: () => { stav.faze = 'p1'; prekresli(); },
     natocit: natoc,
     zrusit: () => { stav.nataceni = null; vykresli(); },
@@ -351,7 +329,7 @@
       if (stav.cipy) stav.cipy = null; else if (stav.faze === 'misto') stav.misto = null; else posun(-1);
       vykresli();
     },
-    'video-zpet': () => skocVideo(-1), 'video-dal': () => skocVideo(1),
+    'video-zpet': () => N.skoc(-1), 'video-dal': () => N.skoc(1),
     ulozit: uloz,
   };
   let minule = null;
@@ -382,6 +360,7 @@
   });
 
   window.wattifMerit = {
+    souhlas: { dan: souhlasi, html: souhlas, uloz: ulozSouhlas }, // před prvním měřením ho chce i ../vykon/app.js
     /** Ukáže Měřit v el. ulozeno() po uložení, hlaseni(text) nad lištou. misto (bok, predek) vybere rovnou, dokud není nic natočené. */
     zobraz(el, volani, misto) {
       po = volani;

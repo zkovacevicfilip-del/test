@@ -4,7 +4,7 @@
 {
   const BASE = '/vendor/mediapipe/tasks-vision-0.10.14', MODEL = '/vendor/models/pose_landmarker_full.task';
   const STRANA = 960; // delší strana měřeného snímku v px, tělo se rozpoznává stejně dobře a obrys se stihne spočítat
-  let nacitani = null, model = null, proud = null, beh = 0, zvuk = null, zamek = null;
+  let nacitani = null, model = null, proud = null, beh = 0, zvuk = null, zamek = null, sviti = false;
   const platno = document.createElement('canvas');
 
   /** Načte rozpoznání těla (jednou, asi 15 MB). */
@@ -33,15 +33,21 @@
     if (video.srcObject !== proud) video.srcObject = proud;
     await video.play();
     if (muj !== beh) return false;
-    // Displej nesmí zhasnout, natáčení by se zastavilo. Po skrytí stránky prohlížeč zámek sám pustí.
-    if (!zamek || zamek.released) navigator.wakeLock?.request('screen').then((z) => { if (proud) zamek = z; else z.release(); }, () => {});
+    displej(true); // natáčení by se zhasnutím zastavilo
     return true;
   }
   function zhasni() {
     beh++;
     for (const t of proud?.getTracks() || []) t.stop();
     proud = null;
-    zamek?.release().catch(() => {}); zamek = null;
+    displej(false);
+  }
+
+  /** Displej nesmí zhasnout (true), nebo zase smí (false). Po skrytí stránky prohlížeč zámek sám pustí, potom zavolat znovu. */
+  function displej(ano) {
+    sviti = ano;
+    if (!ano) { zamek?.release().catch(() => {}); zamek = null; }
+    else if (!zamek || zamek.released) navigator.wakeLock?.request('screen').then((z) => { if (sviti) zamek = z; else z.release(); }, () => {});
   }
 
   /** Aktuální snímek: { platno, sirka, vyska }. */
@@ -71,5 +77,5 @@
     } catch { /* bez zvuku se měří dál, čas je i na displeji */ }
   }
 
-  window.wattifKamera = { nacti, zapni, zhasni, snimek, body, pip };
+  window.wattifKamera = { nacti, zapni, zhasni, snimek, body, pip, displej };
 }

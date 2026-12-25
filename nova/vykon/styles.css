@@ -1,0 +1,72 @@
+/* Výkon ve 2 pozicích, vybraný návrh B Profil (25. 12. 2026): společné kusy bere ze stylů Měřit, tady je jen profil testu, jízda,
+   čísla a výsledek. Barvy jen jako proměnné v :root. Do aplikace (nova/vykon/) ho kopíruje nastroje/mereni-do-aplikace.mjs. */
+:root {
+  --poz-1: #E4E3DE;
+  --na-poz-1: #17191B;
+  --poz-2: #8B3DFF;
+  --na-poz-2: #FFFFFF;
+}
+
+h1:focus { outline: none; }
+.stred { text-align: center; }
+.nasednuti .kulate { font-size: 24px; line-height: 1; }
+
+/* Profil testu: výška = watty proti závodu (čárkovaná čára nahoře), vyplněná část = kolik je za tebou */
+.profil-testu { position: relative; flex: 1 1 120px; display: flex; align-items: flex-end; min-height: 120px; max-height: 300px; padding-top: 28px; border-bottom: 2px solid var(--linka-2); --vyska: 0.7; }
+.profil-testu::before { content: ""; position: absolute; left: 0; right: 0; top: 26px; border-top: 2px dashed var(--tlumeny); }
+.bez-zavodu::before { display: none; }
+.zavod { position: absolute; right: 0; top: 0; color: var(--text-2); font-size: 15px; line-height: 22px; }
+.usek { position: relative; flex: 1 1 0; min-width: 0; height: calc(var(--vyska) * 100%); overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 12px 12px 0 0; background: var(--draha); transition: height 0.2s var(--ease); --hotovo: 1; }
+.usek i { position: absolute; inset: 0; transform: scaleX(var(--hotovo)); transform-origin: 0 50%; background: var(--barva); }
+.usek b { position: relative; padding-bottom: 10px; font-size: 24px; line-height: 1.15; text-align: center; white-space: nowrap; }
+.usek small { display: block; font-size: 17px; font-weight: 600; }
+.usek.je-1 { --barva: var(--poz-1); color: var(--na-poz-1); }
+.usek.je-2 { --barva: var(--poz-2); color: var(--na-poz-2); }
+.mezi { flex: 0 0 44px; display: grid; place-items: center; padding-bottom: 8px; color: var(--text-2); }
+
+/* Příprava */
+.lehce { margin: 0; color: var(--text-2); font-size: 17px; line-height: 1.45; }
+.lehce strong { display: block; color: var(--text); font-family: var(--pismo-display); font-size: 24px; line-height: 1.3; }
+.na-kole { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.na-kole > span { flex: 1 1 auto; font-weight: 600; }
+
+/* Jízda: jen to, co jde přečíst z trenažéru */
+[data-faze="jizda"] .obsah, [data-faze="zmena"] .obsah { padding-top: 12px; }
+[data-faze="jizda"] .krok { align-items: center; text-align: center; max-width: none; }
+[data-faze="jizda"] .profil-testu { order: -1; width: 100%; max-width: 900px; margin-bottom: 8px; }
+[data-faze="jizda"] .usek b { margin-bottom: 10px; padding: 0 12px; border-radius: 8px; background: var(--bg); color: var(--text); }
+[data-faze="jizda"] .nasednuti { width: 100%; max-width: 420px; text-align: left; }
+.co { margin: 0; font-size: clamp(34px, 10vw, 56px); font-weight: 700; line-height: 1.1; }
+.cas { margin: 0; font-size: clamp(72px, 22vw, 150px); line-height: 1; }
+.kolik { margin: 0; font-size: clamp(24px, 7vw, 40px); font-weight: 700; line-height: 1.2; }
+.tiche { width: 100%; max-width: 620px; min-height: 48px; border: 0; background: none; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Čísla z jízdy */
+summary { min-height: 48px; display: flex; align-items: center; font-size: 17px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.opis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.opis fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.opis legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+.opis label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.opis input { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--linka-2); border-radius: 14px; background: var(--plocha); color: var(--text); font: inherit; font-size: 18px; }
+.chyba { margin: 0; font-weight: 600; }
+.chyba:empty { display: none; }
+
+/* Výsledek: dvě pozice vedle sebe */
+.dvojice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+.dvojice > div { padding-left: 14px; border-left: 6px solid var(--poz-1); }
+.dvojice > .je-2 { border-color: var(--poz-2); }
+.dvojice dt { font-weight: 600; }
+.dvojice dd { margin: 0; font-size: 28px; line-height: 1.2; }
+[data-faze="vysledek"] .usek b { font-size: 17px; }
+
+/* Telefon na šířku (držák na řídítkách): profil a co jedu vlevo, čas a watty vpravo */
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-faze="jizda"] .obsah { padding-top: 8px; padding-bottom: 8px; }
+  [data-faze="jizda"] .krok { display: grid; grid-template-columns: 1fr 1fr; align-content: center; align-items: center; gap: 6px 24px; }
+  [data-faze="jizda"] .profil-testu { grid-row: 1 / span 4; height: 100%; margin: 0; }
+  [data-faze="jizda"] .krok > :not(.profil-testu) { grid-column: 2; }
+  .co { font-size: 34px; }
+  .cas { font-size: 30vh; }
+  .kolik { font-size: 24px; }
+}
+@media (forced-colors: active) { .usek { border: 1px solid CanvasText; } .usek i { background: Highlight; } }

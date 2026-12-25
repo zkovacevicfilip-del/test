@@ -40,9 +40,9 @@ const zastupci = s => (s.match(/\{\w+\}/g) || []).sort().join();
     ok(kod + ": slovník je úplný a přeložený", !vady.length, vady.slice(0, 6).join(" | "));
   }
   // Klíče v kódu: celé i složené (`e.${chyba}` = začátek „e.“)
-  const soubory = ["app.js", "index.html", "jazyk.js", "kalkulacka/app.js", "kalkulacka/pole.js", "kalkulacka/vypocet.js", "vysledky/app.js", "vysledky/vypocty.js", "profil/app.js", "vice/app.js", "merit/app.js", "merit/zmeny.js", "ucet/app.js", "ucet/index.html"];
+  const soubory = ["app.js", "index.html", "jazyk.js", "kalkulacka/app.js", "kalkulacka/pole.js", "kalkulacka/vypocet.js", "vysledky/app.js", "vysledky/vypocty.js", "profil/app.js", "vice/app.js", "merit/app.js", "merit/zmeny.js", "merit/navod.js", "vykon/app.js", "ucet/app.js", "ucet/index.html"];
   const kod = soubory.map(f => fs.readFileSync(path.join(ROOT, "nova", f), "utf8")).join("\n");
-  const cele = new Set([...kod.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)*)['"`]/gi)].map(m => m[1])), casti = [...kod.matchAll(/`((?:[a-z]+\.)?)\$\{[^`]*?\}((?:\.\w+)?)`/gi)].map(m => [m[1], m[2]]).filter(([a, b]) => a || b);
+  const cele = new Set([...kod.matchAll(/['"`]([a-z][\w-]*(?:\.[\w-]+)*)['"`]/gi)].map(m => m[1])), casti = [...kod.matchAll(/`((?:[a-z]+\.)*)\$\{[^`]*?\}((?:\.\w+)?)`/gi)].map(m => [m[1], m[2]]).filter(([a, b]) => a || b);
   const prime = [...new Set([...kod.matchAll(/\bt\('([^']+)'/g), ...kod.matchAll(/data-t(?:-popis)?="([^"]+)"/g), ...kod.matchAll(/"text": "([^"]+)"/g)].map(m => m[1]))];
   ok("kód používá jen klíče, které slovník má (" + prime.length + ")", prime.length > 250 && prime.every(k => k in CS), prime.filter(k => !(k in CS)).join());
   const zbytecne = KLICE.filter(k => !cele.has(k) && !casti.some(([a, b]) => k.startsWith(a) && k.endsWith(b)));
@@ -171,6 +171,35 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       await otevri("predek", { front: true });
       await natoc("zepředu 1"); await komfort("komfort", 5); await p.click('[data-akce="dal"]'); await p.locator("#video").waitFor(); await zkontroluj("změna zepředu", hlavni); await p.click('[data-akce="zmeneno"]');
       await kamera({ sirka: 144, lokty: 0.8 }); await natoc("zepředu 2"); await komfort("komfort", 6); await p.click('[data-akce="dal"]'); await p.locator('[data-akce="ulozit"]').waitFor(); await zkontroluj("výsledek zepředu", hlavni);
+
+      // Výkon ve 2 pozicích: rozjetý test se podvrhne začátky intervalů (s před teď), výsledek je z opsaných čísel
+      const V = "#obsah-vykon .krok > .tlacitko-hlavni";
+      const vykon = async (n, tlacitko, zmena, ...od) => {
+        await p.goto(base + "/pwa.js");
+        await p.evaluate(([zmena, od]) => {
+          if (zmena) localStorage.setItem("aero.pos.v1", JSON.stringify([{ id: "z", merit: { zmena } }]));
+          if (od.length) localStorage.setItem("aero.vykon", JSON.stringify({ prvni: 1, w: 155, mereni: zmena ? "z" : null, od: od.map(s => Date.now() - s * 1000) }));
+        }, [zmena, od]);
+        await p.goto(base + "/nova/#vykon"); await p.locator("#obsah-vykon h1").waitFor(); await zkontroluj(n, tlacitko);
+      };
+      const opis = async (...cisla) => { // watty a tep pozice 1, pak pozice 2
+        await p.evaluate(() => { document.querySelector("#obsah-vykon details").open = true; });
+        for (const [i, x] of cisla.entries()) await p.locator("[data-cislo]").nth(i).fill(String(x));
+        await p.click('[data-akce="spocitat"]');
+      };
+      await vykon("výkon příprava", V); await vykon("výkon jízda", '#obsah-vykon [data-akce="konec"]', "", 60); await vykon("výkon jízda po 5 min", '#obsah-vykon [data-akce="konec"]', "", 600);
+      await p.click('#obsah-vykon [data-akce="konec"]'); await zkontroluj("opravdu ukončit");
+      await vykon("přejdi do pozice", V, "", 1300);
+      for (const z of ["nastavce-dolu", "kufry-dopredu"]) { // videa, která Měřit nenabízí
+        await vykon("výkon " + z, V, z, 1300); await p.locator("#video").waitFor();
+        for (let i = 0; i < 12 && await p.evaluate(() => { const b = document.querySelector('[data-akce="video-dal"]'); if (b.disabled) return false; b.click(); return true; }); i++) await zkontroluj(z + " krok " + (i + 2), V);
+      }
+      await vykon("nahraj jízdu", V, "", 4000, 1300);
+      await p.setInputFiles("#fit", { name: "x.fit", mimeType: "application/octet-stream", buffer: Buffer.from("tohle neni fit soubor") }); await p.waitForFunction(() => document.getElementById("chyba").textContent); await zkontroluj("vadný soubor", V);
+      await opis("", ""); await zkontroluj("opsaná čísla s chybou");
+      await opis(150, 130, 140, 124); await zkontroluj("test neplatí", V); await p.click('[data-akce="znovu"]');
+      for (const [n, ...cisla] of [["pozice bere", 150, 124, 150, 134], ["pozice přidává", 150, 134, 150, 124], ["pozice nebere", 150, 130, 150, 130]]) { await vykon("nahraj jízdu", V, "", 4000, 1300); await opis(...cisla); await zkontroluj(n, V); }
+      await p.click('[data-akce="ulozit"]'); await p.waitForURL(/#vysledky$/); await zkontroluj("výsledky s testem výkonu");
     } catch (e) { vady.push("průchod se zastavil po „" + kde + "“: " + String(e.message || e).split("\n").slice(0, 3).join(" ")); }
     ok(kod + ": registrace, obrazovky a měření v jazyce volby, nic nepřetéká", !vady.length && !chyby.length, [...vady, ...chyby].slice(0, 14).join("\n    "));
     await c.close();
@@ -270,7 +299,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
     ok("současná aplikace: česky zůstává beze změny", await p2.innerText("#tgGo") === "Pokračovat do aplikace" && await p2.evaluate(() => document.documentElement.lang === "cs" && !window.wattifPreklad));
     await c2.close();
     // Slovník proti kódu: změněný český text by se bez úpravy slovníku ukázal česky
-    const zdroj = ["index.html", "aero.js", "pos.js", "history.js", "share.js", "terms.js", "pwa.js"].map(f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join(" ").replace(/\s+/g, " ");
+    const zdroj = ["index.html", "fit.js", "aero.js", "pos.js", "history.js", "share.js", "terms.js", "pwa.js"].map(f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join(" ").replace(/\s+/g, " ");
     const stare = Object.keys(staryText("en")).filter(k => k.split(/\{\d+\}/).some(cast => !zdroj.includes(cast.trim())));
     ok("slovník současné aplikace odpovídá textům v kódu", !stare.length, stare.slice(0, 8).join("\n    "));
     const klice = Object.keys(staryText("en")).join("\n"), vKodu = /\[(.*?)\]\.includes\(jazyk\)/.exec(fs.readFileSync(path.join(ROOT, "preklad.js"), "utf8"))[1].replace(/"/g, "").split(", ");

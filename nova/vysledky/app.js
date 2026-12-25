@@ -207,10 +207,11 @@
     </li>`;
   }
 
-  // Výsledek testu výkonu je zatím jen v současné aplikaci (převede se s měřením)
-  const zaznamVykon = () => `<li class="zaznam">
-      <h4 class="zaznam-nadpis"><span class="zaznam-typ">${t('v.testVykonu')}</span>${t('v.srovnani')}</h4>
-      <p class="zaznam-veta"><a class="zaznam-odkaz" href="${CIL.vykon}">${t('v.otevrit')}</a></p>
+  // v = výsledek z ../vykon/vypocet.js, nebo null u testu ze současné aplikace
+  const zaznamVykon = (v) => `<li class="zaznam">
+      <h4 class="zaznam-nadpis"><span class="zaznam-typ">${t('v.testVykonu')}</span>${v ? window.wattifTestVykonu.verdikt(v) : t('v.srovnani')}</h4>
+      ${v ? `<ul class="hodnoty">${v.watty.map((w, i) => hodnota(t('e.pozice', { n: i + 1 }), `${fmt(w, 0)}${NB}W`, '')).join('')}</ul><p class="pozn">${t('x.priTepu', { n: fmt(v.tep, 0) })}</p>`
+        : `<p class="zaznam-veta"><a class="zaznam-odkaz" href="${CIL.vykonDrive}">${t('v.otevrit')}</a></p>`}
     </li>`;
 
   function zaznamVarianty(D) {
@@ -228,7 +229,7 @@
       for (const zaz of den.zaznamy) {
         if (zaz.typ === 'pozice') for (const p of zaz.pozice) z.push(p.merit && !p.cdaJinak ? zaznamMerit(D, p) : zaznamPozice(D, p));
         if (zaz.typ === 'plocha') z.push(zaznamPlocha(D, zaz.pozice));
-        if (zaz.typ === 'vykon') z.push(zaznamVykon());
+        if (zaz.typ === 'vykon') z.push(...zaz.pozice.map(zaznamVykon));
         if (zaz.typ === 'jizda') z.push(zaznamJizda(D, zaz.pozice));
       }
       if (den.mobilita) z.push(zaznamMobilita(D));

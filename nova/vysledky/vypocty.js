@@ -143,7 +143,10 @@
 
     // Test výkonu a varianty čelní plochy (aero.v1)
     const pwr = aero.pwr || {};
-    const vykon = pwr.hotovo ? { datum: den(pwr.hotovo) } : null;
+    // Každý test se hodnotí i s předchozím (opačné pořadí se spojí). Test ze současné aplikace má jen datum.
+    const testy = koren.wattifVykon.testy(pwr);
+    const vykon = testy.length ? testy.map((x, i) => ({ datum: den(x.datum), vysledek: koren.wattifVykon.porovnej(testy.slice(0, i + 1)) })).filter((x) => x.vysledek.plati)
+      : pwr.hotovo ? [{ datum: den(pwr.hotovo), vysledek: null }] : [];
     const areas = Array.isArray(aero.areas) ? aero.areas : [];
     const ref = areas[aero.refIdx] || areas[0];
     const varianty = areas.filter((a) => a && cislo(a.area) && a.area > 0).map((a) => ({
@@ -158,7 +161,7 @@
       if (p.plocha) udalosti.push({ datum: p.datum, typ: 'plocha', pozice: p });
       if (p.jizda) udalosti.push({ datum: p.jizda.datum, typ: 'jizda', pozice: p });
     }
-    if (vykon && vykon.datum) udalosti.push({ datum: vykon.datum, typ: 'vykon', pozice: null });
+    for (const x of vykon) if (x.datum) udalosti.push({ datum: x.datum, typ: 'vykon', pozice: x.vysledek });
     const datumy = udalosti.map((u) => u.datum).concat(mobilita ? [mobilita.datum] : []);
     const dny = [...new Set(datumy)].sort().reverse().map((datum) => {
       const u = udalosti.filter((x) => x.datum === datum);
@@ -185,7 +188,7 @@
     return {
       pozice: P, vychozi, nejlepsi, refPlocha, mobilita, vykon, varianty, dny, srovnej,
       bezData: { varianty: varianty.length > 0 },
-      prazdne: !P.length && !varianty.length && !vykon,
+      prazdne: !P.length && !varianty.length && !vykon.length,
     };
   }
 

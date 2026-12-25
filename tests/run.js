@@ -441,7 +441,7 @@ async function runWidth(browser, base, width) {
       pod: [...document.querySelectorAll(".zastavka.je-hotovo:not(.je-start) .zastavka-pod")].map(e => e.textContent) }));
     ok(T + "nová aplikace: po pozici a čelní ploše je trasa na 60 %, u pozice datum měření a další je test výkonu",
       po.n === "60" && /^Výkon ve 2 pozicích/.test(po.ted) && po.pod[0].replace(/\u00a0/g, " ") === "Hotovo 5. 12." && po.pod.length === 2, JSON.stringify(po));
-    ok(T + "nová aplikace: test výkonu zatím otevře současná aplikace jedním tlačítkem Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "/#aero-pow");
+    ok(T + "nová aplikace: test výkonu otevře jedno tlačítko Začít", await page.locator('#obsah a.tlacitko-hlavni:visible').count() === 1 && await page.locator('#obsah a.tlacitko-hlavni:visible').getAttribute("href") === "#vykon");
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "nová aplikace: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);
     // Měření a úpravu pozic zatím otevírá současná aplikace rovnou ve správné části (odkaz.js)
@@ -595,7 +595,7 @@ async function runWidth(browser, base, width) {
     const v = await page.evaluate(() => { const h = document.querySelector("#obsah-vysledky .hero"); return { cislo: h.querySelector(".hero-cislo").textContent.replace(/\s+/g, " ").trim(), text: h.textContent, dny: [...document.querySelectorAll("#obsah-vysledky .osa-datum time")].map(t => t.getAttribute("datetime")), italika: document.querySelectorAll("#obsah-vysledky i").length, dalsi: (document.querySelector("#obsah-vysledky .dalsi-krok a.tlacitko") || {}).href }; });
     ok(T + "výsledky: souhrn o kolik rychleji na 70.3 souhlasí s nezávislým výpočtem a rozdíl je průkazný",
       v.cislo === clock(usetri) + " min" && v.text.includes("Průkazné") && v.text.includes("70.3 (90"), v.cislo + " čekáno " + clock(usetri));
-    ok(T + "výsledky: deník po dnech od nejnovějšího, další měření vede na test výkonu", v.dny.join() === "2026-12-04,2026-12-01,2026-11-30,2026-11-28" && /\/#aero-pow$/.test(v.dalsi), v.dny.join() + " " + v.dalsi);
+    ok(T + "výsledky: deník po dnech od nejnovějšího, další měření vede na test výkonu", v.dny.join() === "2026-12-04,2026-12-01,2026-11-30,2026-11-28" && /\/nova\/#vykon$/.test(v.dalsi), v.dny.join() + " " + v.dalsi);
     ok(T + "výsledky: název pozice se ukáže jako text, ne jako HTML", v.italika === 0 && v.text.includes("<i>užší</i>"));
     const box = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, win: window.innerWidth }));
     ok(T + "výsledky: stránka nepřetéká do strany", box.page <= box.win, box.page + " > " + box.win);

@@ -231,7 +231,7 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.waitForURL(/#vysledky$/);
     await page.click('nav.lista [data-cil="domu"]');
     const hotovo = await page.locator(".zastavka.je-hotovo:not(.je-start)").count();
-    ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je výkon ve 2 pozicích s tlačítkem Začít", hotovo === 2 && /Výkon ve 2 pozicích/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="/#aero-pow"]:visible').count() === 1, "hotovo " + hotovo);
+    ok(T + "Domů: pozice z boku i čelní plocha jsou hotové, další je výkon ve 2 pozicích s tlačítkem Začít", hotovo === 2 && /Výkon ve 2 pozicích/.test(await page.innerText('[aria-current="step"] .zastavka-nazev')) && await page.locator('#obsah a.tlacitko-hlavni[href="#vykon"]:visible').count() === 1, "hotovo " + hotovo);
     await page.click('.zastavka-odkaz[href="#merit/bok"]');
     const zastavky = [await faze() + " " + await page.innerText("#obsah-merit .popis")];
     await page.goBack();

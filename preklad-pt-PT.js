@@ -437,7 +437,6 @@ window.wattifPreklad = {
   "soubor není záloha ve formátu JSON.": "o ficheiro não é uma cópia em formato JSON.",
   "Načtení se nepovedlo: {0}": "Não foi possível carregar: {0}",
   "Smazat pozici „{0}“? Nejde to vrátit.": "Eliminar a posição «{0}»? Não dá para anular.",
-  "Záloha stažená.": "Cópia transferida.",
   "vznikne po udělení souhlasu": "é criado depois do teu consentimento",
   "Pomoz výzkumu (dobrovolné)": "Ajuda a investigação (opcional)",
   "Výslovně souhlasím, aby provozovatel aplikace (Filip Kovačević) zpracovával čísla z mých výsledků pro statistický výzkum a zlepšování aplikace, včetně údajů, které se mohou týkat zdraví (mobilita, tělesné míry, tepová frekvence). Je mi alespoň 15 let. Fotky, poznámky ani názvy se neodesílají. Souhlas můžu kdykoli odvolat.": "Autorizo expressamente que o responsável pela aplicação (Filip Kovačević) trate os números dos meus resultados para investigação estatística e melhoria da aplicação, incluindo dados que possam dizer respeito à saúde (mobilidade, medidas do corpo, frequência cardíaca). Tenho pelo menos 15 anos. Fotos, notas e nomes não são enviados. Posso retirar o consentimento a qualquer momento.",

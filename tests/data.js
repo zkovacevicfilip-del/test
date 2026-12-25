@@ -41,10 +41,9 @@ const file = (name, buffer) => ({ name, mimeType: "application/json", buffer });
 const CRC = [0, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400];
 const crc = b => { let c = 0; for (const x of b) for (const n of [x & 15, x >> 4]) c = (c >> 4) ^ CRC[c & 15] ^ CRC[n]; return c; };
 const u16 = x => { const b = Buffer.alloc(2); b.writeUInt16LE(x); return b; }, u32 = x => { const b = Buffer.alloc(4); b.writeUInt32LE(x); return b; };
-function fit(kola) {
+function fit(kola, t = 1e9) {
   const def = (typ, zprava, pole) => Buffer.concat([Buffer.from([0x40 | typ, 0, 0]), u16(zprava), Buffer.from([pole.length, ...pole.flat()])]);
   const venku = !!kola[0].v, casti = [def(0, 20, [[253, 4, 0x86], [7, 2, 0x84], [3, 1, 2], [4, 1, 2], ...(venku ? [[6, 2, 0x84], [2, 2, 0x84]] : [])]), def(1, 19, [[253, 4, 0x86], [2, 4, 0x86], [7, 4, 0x86]])], lapy = [];
-  let t = 1e9;
   for (const k of kola) {
     const od = t;
     for (let i = 0; i < k.s; i++, t++) {
