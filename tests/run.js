@@ -229,6 +229,8 @@ async function runWidth(browser, base, width) {
           ids(d) === ids(c) && !!d.querySelector('.jazyk a[href="' + cz + '?lang=cs"]') && !!c.querySelector('.jazyk a[href="' + u + '?lang=en"]');
       }
       const p = await get("privacy.html"), ucet = p.getElementById("ucet");
+      // Google Play odkazuje přímo na smazání účtu (znalosti/google-play.md ve wattIF)
+      out.smazani = [p, await get("soukromi.html")].every(d => /^6\.9(Deleting your account|Zrušení účtu)/.test(d.getElementById("smazani-uctu")?.textContent || ""));
       out.ucet = !!ucet && ["openid, email and profile", "Limited Use", "Resend", "Turnstile", "Ireland", "24 hours"].every(k => ucet.textContent.includes(k));
       return out;
     });
