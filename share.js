@@ -86,7 +86,20 @@
   }
   const forgetSent = () => { try { Object.keys(localStorage).filter(k => k.startsWith("aero.share.last.")).forEach(k => localStorage.removeItem(k)); } catch (e) { } };
 
+  // Uložit soubor: v prohlížeči stažení, v aplikaci pro Android výběr místa (doplněk Soubor v nativni/, stažení tam samo nefunguje).
+  // Vrátí false, když jezdec výběr místa zavřel.
+  async function uloz(nazev, text) {
+    const app = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Soubor;
+    if (app) return (await app.uloz({ nazev, text })).ulozeno;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    a.download = nazev; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return true;
+  }
+
   window.aeroShare = {
+    uloz,
     attach, detach, consent, revoke, deviceId,
     getMyData: () => rpc("get_my_data", { p_device: deviceId() }),
     deleteMyData: async () => { const n = await rpc("delete_my_data", { p_device: deviceId() }); forgetSent(); return n; }

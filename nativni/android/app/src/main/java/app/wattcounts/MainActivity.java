@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(Soubor.class);
         super.onCreate(savedInstanceState);
         // Při měření stojí telefon opodál a displej nesmí zhasnout, natáčení by se zastavilo.
         // shortcut: platí pro celou aplikaci, jen pro Měřit to půjde s vlastním doplňkem, až bude vadit baterii

@@ -49,11 +49,8 @@
     try {
       const rows = await S.getMyData();
       if (!rows.length) { msg(T.empty); return; }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify({ device_id: S.deviceId(), exported_at: new Date().toISOString(), records: rows }, null, 1)], { type: "application/json" }));
-      a.download = T.file + today() + ".json"; document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      msg(T.got(rows.length));
+      const ano = await S.uloz(T.file + today() + ".json", JSON.stringify({ device_id: S.deviceId(), exported_at: new Date().toISOString(), records: rows }, null, 1));
+      msg(ano ? T.got(rows.length) : "");
     } catch (e) { fail(e, T.get); }
   };
   $("md-del").onclick = async () => {

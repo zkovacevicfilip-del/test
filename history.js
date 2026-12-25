@@ -279,11 +279,8 @@
       const c = e.target.closest("[data-id]"), r = c && P.find(x => x.id === c.dataset.id);
       if (r && confirm("Smazat pozici „" + r.name + "“? Nejde to vrátit.")) { P = P.filter(x => x !== r); store(); render(); }
     } else if (h === "export") {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 1)], { type: "application/json" }));
-      a.download = "wattcounts-zaloha-" + today() + ".json"; document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      bmsg("Záloha stažená.");
+      window.aeroShare.uloz("wattcounts-zaloha-" + today() + ".json", JSON.stringify(P, null, 1))
+        .then(ano => { if (ano) bmsg("Záloha uložená."); }, () => bmsg("Zálohu se nepodařilo uložit."));
     }
   });
 

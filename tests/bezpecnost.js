@@ -13,6 +13,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const http = require("http");
+const vm = require("vm");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
@@ -104,9 +105,12 @@ function testKeys() {
     cap.appId === "app.wattcounts" && new URL(cap.server.url).origin === "https://wattcounts.app" && !cap.server.cleartext && !cap.server.allowNavigation && !skryt.some(x => /well-known/.test(x)), JSON.stringify(cap.server));
   // 23. 12. 2026: záloha u Googlu by odnesla míry a komfort jezdce, i když Zásady slibují, že zůstanou v zařízení
   const mf = read("nativni/android/app/src/main/AndroidManifest.xml");
-  ok("Android: data jezdce nejdou do zálohy Googlu, jen oprávnění internet a kamera, bez sítě česká stránka se Zkusit znovu",
+  ok("Android: data jezdce nejdou do zálohy Googlu, jen oprávnění internet a kamera, bez sítě stránka se Zkusit znovu",
     /android:allowBackup="false"/.test(mf) && [...mf.matchAll(/uses-permission android:name="([^"]+)"/g)].map(m => m[1].split(".").pop()).join() === "INTERNET,CAMERA" && !/usesCleartextTraffic="true"|debuggable/.test(mf) && !/debuggable\s+true/.test(gr) &&
     fs.existsSync(path.join(ROOT, "nativni/www", cap.server.errorPath)) && read("nativni/www/" + cap.server.errorPath).includes(`href="${cap.server.url}"`));
+  const bs = {}; vm.runInNewContext(read("nativni/www/bez-site.js").replace("const TEXTY", "bs.T").split("const kod")[0], { bs });
+  const rozdil = fs.readdirSync(path.join(ROOT, "nova/texty")).map(f => f.slice(0, -3)).filter(k => { const T = {}; vm.runInNewContext(read(`nova/texty/${k}.js`), { window: T }); const S = Object.values(T)[0]; return !bs.T[k] || bs.T[k][0] !== S.spojeni || bs.T[k][1] !== S["e.znovu"]; });
+  ok("Android bez sítě: věty ve všech jazycích aplikace a stejné jako v ní", rozdil.length === 0, rozdil.join(", "));
   ok("Android: heslo podpisového klíče obalu jen z prostředí sestavení, v repozitáři není", /storePassword System\.getenv\("WATT_KS_HESLO"\)/.test(gr) && !/(store|key)Password\s+["']/.test(gr));
 }
 
@@ -306,11 +310,29 @@ async function testBrowser() {
     await p2.waitForFunction(() => /Ve výzkumné databázi nejsou/.test(document.getElementById("md-msg").textContent), null, { timeout: 5000 }).catch(() => { });
     ok("ID zařízení: stažení vlastních dat ho pošle jen v těle požadavku (POST), nikdy v adrese", seen.length === 1 && seen[0].method === "POST" && !seen[0].url.includes(id) && seen[0].body.includes(id), JSON.stringify(seen.map(s => s.method + " " + s.url)));
     ok("ID zařízení: není v adrese stránky", !p2.url().includes(id));
+    // Uložení souboru (25. 12. 2026): v prohlížeči stažení, v obalu pro Android doplněk Soubor, po zrušení výběru žádné „uloženo“
+    await p2.unroute("https://*.supabase.co/**"); await p2.route("https://*.supabase.co/**", r => r.fulfill({ contentType: "application/json", body: '[{"kind":"cda","data":{"cda":0.25}}]' }));
+    const zprava = () => p2.locator("#md-msg").innerText();
+    const [stazeni] = await Promise.all([p2.waitForEvent("download"), p2.locator("#md-get").click()]);
+    const obsah = JSON.parse(fs.readFileSync(await stazeni.path(), "utf8"));
+    ok("uložení souboru: v prohlížeči se vlastní data stáhnou jako .json", /\.json$/.test(stazeni.suggestedFilename()) && obsah.device_id === id && obsah.records.length === 1, stazeni.suggestedFilename());
+    await p2.evaluate(() => { document.getElementById("md-msg").textContent = ""; window.__volani = []; window.Capacitor = { Plugins: { Soubor: { uloz: async o => { window.__volani.push(o); return { ulozeno: window.__volani.length > 1 }; } } } }; });
+    await p2.locator("#md-get").click(); await p2.waitForFunction(() => window.__volani.length === 1); await p2.waitForTimeout(100); const zruseno = await zprava();
+    await p2.locator("#md-get").click(); await p2.waitForFunction(() => window.__volani.length === 2 && document.getElementById("md-msg").textContent && !/…$/.test(document.getElementById("md-msg").textContent)).catch(() => { });
+    const volani = await p2.evaluate(() => window.__volani);
+    ok("uložení souboru: v aplikaci pro Android dostane doplněk název a obsah, zrušený výběr nehlásí uložení", zruseno === "" && await zprava() !== "" && /\.json$/.test(volani[0].nazev) && JSON.parse(volani[0].text).records.length === 1, JSON.stringify([zruseno, await zprava()]));
     // Uspaný projekt Supabase (23. 12. 2026) nemá ani adresu: jezdec se dozví, co s tím, a na práva z GDPR má e-mail
     await p2.unroute("https://*.supabase.co/**"); await p2.route("https://*.supabase.co/**", r => r.abort("namenotresolved"));
     await p2.locator("#md-get").click();
     await p2.waitForFunction(() => /neodpovídá.*e-mail/.test(document.getElementById("md-msg").textContent), null, { timeout: 5000 }).then(() => ok("uspaná databáze: stažení vlastních dat poradí e-mail", true), async () => ok("uspaná databáze: stažení vlastních dat poradí e-mail", false, await p2.locator("#md-msg").textContent()));
     await p2.close();
+    // Obal pro Android bez sítě: jazyk telefonu, věty stejné jako v aplikaci
+    const vet = {};
+    for (const [locale, kod] of [["cs-CZ", "cs"], ["de-AT", "de"], ["no", "nb"], ["pt-PT", "pt-PT"], ["ja-JP", "en"]]) {
+      const c = await browser.newContext({ locale }), p3 = await c.newPage(); await p3.goto(base + "nativni/www/bez-site.html");
+      vet[kod] = await p3.evaluate(() => [document.documentElement.lang, document.querySelector("p").textContent, document.querySelector("a").textContent]); await c.close();
+    }
+    ok("Android bez sítě: stránka je v jazyce telefonu, jinak anglicky", Object.entries(vet).every(([k, v]) => v[0] === k), JSON.stringify(vet));
   } finally { await browser.close(); server.close(); }
 }
 
