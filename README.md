@@ -159,7 +159,7 @@ Ruční nahrání (nouzově): na GitHubu Add file → Upload files → Commit ch
 
 ## Automatické testy
 
-Spouští se jedním příkazem `npm test` v Claude Code (soubory `tests/run.js` a `tests/data.js`, běh asi 15 s; obrazovka Měřit `tests/merit.js`, asi 30 s; účty `tests/ucet.js`, asi 30 s; zabezpečení `tests/bezpecnost.js`, viz Zabezpečení). Nic se neinstaluje, Playwright s prohlížečem je v cloudovém prostředí předinstalovaný. Na tabletu samotném spustit nejdou.
+Spouští se jedním příkazem `npm test` v Claude Code (soubory `tests/run.js` a `tests/data.js`, běh asi 15 s; hlavní výpočty proti nezávislému výpočtu `tests/vypocty.js`, asi 7 s; obrazovka Měřit `tests/merit.js`, asi 30 s; účty `tests/ucet.js`, asi 30 s; zabezpečení `tests/bezpecnost.js`, viz Zabezpečení). Nic se neinstaluje, Playwright s prohlížečem je v cloudovém prostředí předinstalovaný. Na tabletu samotném spustit nejdou.
 
 - **Co kontrolují** (na šířce 412 a 1000 px): landing page pro předběžný přístup, načtení bez chyb v konzoli a bez porušení CSP, okno s podmínkami (blokuje aplikaci, po přijetí zmizí), přepnutí tří částí hlavním menu, kalkulačku wattů proti nezávislému výpočtu v testu, načtení zálohy (platný soubor přijme, vadné odmítne).
 - **WebKit (engine Safari, iPhone a iPad):** `npm run test:webkit` spustí stejné testy ve WebKitu. Prohlížeč není předinstalovaný, v nové cloudové session ho nejdřív nainstaluj: `npx playwright install webkit && npx playwright install-deps webkit` (pár minut). Nástroj na hlas pro videa se ve WebKitu přeskakuje, na wattcounts.app není. Stav 20. 12. 2026: 116 ze 116 kontrol na 412 i 1000 px (třikrát za sebou).
