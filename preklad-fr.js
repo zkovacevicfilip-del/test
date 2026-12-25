@@ -699,5 +699,7 @@ window.wattifPreklad = {
   "reference": "référence",
   "Licence": "Licence",
   "Aero": "Aéro",
-  "{0} m n. m.": "{0} m d’altitude"
+  "{0} m n. m.": "{0} m d’altitude",
+  "jen jezdec, kolo": "cycliste seul, roue",
+  "jezdec + kolo, kolo": "cycliste + vélo, roue"
 };

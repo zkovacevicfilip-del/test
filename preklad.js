@@ -4,9 +4,9 @@
 (() => {
   let jazyk = null; try { jazyk = sessionStorage.getItem("wattif.jazyk") || localStorage.getItem("wattif.jazyk"); } catch (e) { }
   if (!jazyk || jazyk === "cs") return;
-  const kod = ["de", "fr", "es", "it", "nl"].includes(jazyk) ? jazyk : "en"; // jazyky se slovníkem
+  const kod = ["de", "fr", "es", "it", "nl", "sk", "pl"].includes(jazyk) ? jazyk : "en"; // jazyky se slovníkem
   document.documentElement.lang = kod;
-  document.write('<script src="preklad-' + kod + '.js?v=2"><\/script>');
+  document.write('<script src="preklad-' + kod + '.js?v=3"><\/script>');
 
   const ATRIBUTY = ["placeholder", "title", "aria-label", "alt"], pamet = new Map();
   let vzory = null;

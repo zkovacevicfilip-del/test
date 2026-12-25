@@ -491,7 +491,7 @@ function renderAreaList() {
     const d = (x.area / ref.area - 1) * 100, ok = same(x), p = M && ok ? M.pred(x.area) : null, w = p ? wattsAt(c, p.cda) : null;
     const out = p && (x.area < M.lo - 0.05 * M.lo || x.area > M.hi + 0.05 * M.hi);
     const hw = p && p.half != null ? wattsAt(c, p.cda + p.half) - w : null;
-    h += `<tr><td><label class="chk" style="margin:0"><input type="radio" name="arref" data-i="${i}"${i === S.refIdx ? " checked" : ""}><span>${esc(x.name)}<small>${x.bike ? "jezdec + kolo" : "jen jezdec"}, ${x.scale === "a4" ? "A4" : "kolo"}</small></span></label></td><td>${fmt(x.area, 3)}</td><td>${i === S.refIdx ? "reference" : sgn(d, 1) + " %"}</td>` +
+    h += `<tr><td><label class="chk" style="margin:0"><input type="radio" name="arref" data-i="${i}"${i === S.refIdx ? " checked" : ""}><span>${esc(x.name)}<small>${x.scale === "a4" ? (x.bike ? "jezdec + kolo" : "jen jezdec") + ", A4" : x.bike ? "jezdec + kolo, kolo" : "jen jezdec, kolo"}</small></span></label></td><td>${fmt(x.area, 3)}</td><td>${i === S.refIdx ? "reference" : sgn(d, 1) + " %"}</td>` +
       `<td><input type="text" inputmode="decimal" autocomplete="off" data-mc="${i}" value="${x.mcda > 0 ? String(x.mcda).replace(".", ",") : ""}" placeholder="–" style="width:80px;padding:6px"></td>` +
       (M ? (p ? `<td${out ? " class='flag'" : ""}>${fmt(p.cda, 3)}${p.half != null ? "<small>± " + fmt(p.half, 3) + "</small>" : ""}${out ? "<small>mimo změřený rozsah</small>" : ""}</td><td>${fmt(w, 0)}${hw != null ? "<small>± " + fmt(hw, 0) + "</small>" : ""}</td><td>${i === S.refIdx ? "–" : sgn(w - wRef, 0)}</td>` : `<td>–<small>měřeno jinak</small></td><td>–</td><td>–</td>`) : "") +
       `<td><button class="xbtn" data-del="${i}" aria-label="Smazat">×</button></td></tr>`;

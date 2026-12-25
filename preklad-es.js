@@ -699,5 +699,7 @@ window.wattifPreklad = {
   "reference": "referencia",
   "Licence": "Licencia",
   "Aero": "Aero",
-  "{0} m n. m.": "{0} m s. n. m."
+  "{0} m n. m.": "{0} m s. n. m.",
+  "jen jezdec, kolo": "solo ciclista, rueda",
+  "jezdec + kolo, kolo": "ciclista + bici, rueda"
 };
