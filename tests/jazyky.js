@@ -113,6 +113,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
           if (!videt(e) || e.closest("svg, video, dialog:not([open])") || ["inline", "contents"].includes(getComputedStyle(e).display) || /^(INPUT|TEXTAREA)$/.test(e.tagName)) continue;
           if (e.scrollWidth > e.clientWidth + (getComputedStyle(e).overflowX === "auto" ? 12 : 1) && e.clientWidth && !e.matches(".zastavka") && ![...e.children].some(d => d.scrollWidth > d.clientWidth + 1 && d.clientWidth) && e.textContent.trim()) v.push("nevejde se „" + e.textContent.trim().replace(/\s+/g, " ").slice(0, 50) + "“ " + e.className + " " + e.scrollWidth + ">" + e.clientWidth);
         }
+        for (const b of document.querySelectorAll(".usek b")) if (videt(b) && b.offsetHeight > b.parentElement.clientHeight) v.push("uříznutý popis bloku " + b.textContent);
         if (tlacitko) {
           const b = [...document.querySelectorAll(tlacitko)].find(videt), r = b && b.getBoundingClientRect(), lista = document.querySelector(".lista"), dno = lista && videt(lista) ? lista.getBoundingClientRect().top : innerHeight;
           if (!b || r.top < 0 || r.bottom > dno + 1) v.push("hlavní tlačítko není vidět " + (r && Math.round(r.bottom)) + ">" + dno);

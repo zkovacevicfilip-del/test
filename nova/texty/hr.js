@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "lagano",
   "x.lehke": "Lagan tempo",
   "x.mluvit": "Cijelo vrijeme moraš moći mirno govoriti punim rečenicama.",
+  "x.prepal": "Ako pretjeraš, cijelo mjerenje gubi smisao.",
   "x.watty": "Vati",
   "x.min": "5 W manje",
   "x.vic": "5 W više",

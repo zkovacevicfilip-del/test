@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "ușor",
   "x.lehke": "Ritm ușor",
   "x.mluvit": "Trebuie să poți vorbi liniștit în propoziții întregi tot timpul.",
+  "x.prepal": "Dacă mergi prea tare, toată măsurătoarea își pierde sensul.",
   "x.watty": "Wați",
   "x.min": "Cu 5 W mai puțin",
   "x.vic": "Cu 5 W mai mult",

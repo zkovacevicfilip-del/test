@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "rustig",
   "x.lehke": "Rustig tempo",
   "x.mluvit": "Je moet de hele tijd ontspannen in hele zinnen kunnen praten.",
+  "x.prepal": "Ga je te hard, dan is de hele meting waardeloos.",
   "x.watty": "Watt",
   "x.min": "5 W minder",
   "x.vic": "5 W meer",

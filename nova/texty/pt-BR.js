@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "leve",
   "x.lehke": "Ritmo leve",
   "x.mluvit": "Você tem que conseguir conversar com frases inteiras o tempo todo.",
+  "x.prepal": "Se você forçar demais, toda a medição perde o sentido.",
   "x.watty": "Watts",
   "x.min": "5 W a menos",
   "x.vic": "5 W a mais",

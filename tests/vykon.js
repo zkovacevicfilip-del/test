@@ -52,12 +52,15 @@ async function pruchod(browser, base, sirka, vyska) {
     const o = await page.evaluate(() => {
       const m = document.getElementById("obsah-vykon"), t = [...m.querySelectorAll(".krok > .tlacitko-hlavni, .krok > .tlacitko")], konec = m.querySelector(".tiche"), lista = document.querySelector(".lista");
       const dno = lista.hidden ? innerHeight : lista.getBoundingClientRect().top, vidim = e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= dno + 1; };
-      return { slov: m.innerText.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length, hlavnich: t.length, vidim: [...t, ...(konec ? [konec] : [])].every(vidim), siroka: document.documentElement.scrollWidth > innerWidth,
+      const slova = x => x.split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length; // varování chtěl autor navíc, do limitu se nepočítá
+      return { slov: slova(m.innerText) - slova(m.querySelector(".varovani")?.innerText || ""), hlavnich: t.length, vidim: [...t, ...(konec ? [konec] : [])].every(vidim), siroka: document.documentElement.scrollWidth > innerWidth,
         male: [...m.querySelectorAll("button, summary, input:not([hidden])")].filter(b => b.getClientRects().length).filter(b => { const k = (b.closest("label") || b).getBoundingClientRect(); return k.width < 44 || k.height < 44; }).map(b => b.textContent || b.id) };
     });
     if (o.slov > 45 || o.hlavnich !== hlavnich || !o.vidim || o.siroka || o.male.length) obrazovky.push(nazev + " " + JSON.stringify(o));
   };
   const lehce = () => page.evaluate(() => { const r = s => document.querySelector("#obsah-vykon " + s).getBoundingClientRect(); return /[Ll]eh[ck]/.test(document.getElementById("obsah-vykon").innerText) && r(".usek").height < 0.8 * (r(".profil-testu").bottom - r(".zavod").bottom); });
+  // Pokyn autora 25. 12. 2026: varování před přepálením je důrazné, vlastní plocha v barvě textu a velké písmo
+  const prepal = async () => await text(S + " .varovani") === "Když to přepálíš, celé měření ztrácí smysl." && await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#obsah-vykon .varovani")); return parseFloat(c.fontSize) >= 17 && c.backgroundColor === getComputedStyle(document.body).color; });
   const soubor = f => page.setInputFiles(S + " #fit", f);
 
   await krok("první den", async () => {
@@ -68,6 +71,7 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.check(S + " #souhlas"); await page.click(S + ' [data-akce="souhlasim"]');
     ok(T + "příprava: lehké tempo, pravidlo mluvení, 70 % závodních wattů pod čárou závodu", await lehce() && await ma("Celou dobu musíš v klidu mluvit celými větami") && await text("#watty") === "155" && await ma("závod 220 W"));
     ok(T + "příprava: po Měřit je na kole pozice 2, test začíná jí", await page.getAttribute(S + ' [data-prvni="2"]', "aria-pressed") === "true" && (await text(S + " .usek")).startsWith("2"));
+    ok(T + "důrazné varování před přepálením je před startem", await prepal());
     await obrazovka("příprava");
     await page.clock.pauseAt(ZACATEK + 60000); // přesně po rozjezdu v souboru
     await page.click(S + ' [data-akce="start"]');
@@ -76,6 +80,7 @@ async function pruchod(browser, base, sirka, vyska) {
     await page.click(S + ' [data-watty="-5"]');
     ok(T + "jízda: prvních 5 minut jde ubrat a změna zůstane uložená", await text("#watty") === "150" && await ma("Nemůžeš v klidu mluvit? Uber.") && await page.evaluate(() => JSON.parse(localStorage.getItem("aero.vykon")).w) === 150);
     await dal(301);
+    ok(T + "důrazné varování před přepálením zůstává i za jízdy", await prepal());
     ok(T + "jízda: po 5 minutách už se watty jen drží", await ma("Lehce, 150 W") && await page.locator("#watty").count() === 0 && await text("#cas") === "14:59");
     await obrazovka("jízda 2", 0);
     await page.click(S + ' [data-akce="konec"]'); const otazka = await text(S + " .tiche"); await dal(6);

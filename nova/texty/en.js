@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "easy",
   "x.lehke": "Easy pace",
   "x.mluvit": "You must be able to chat in full sentences the whole time.",
+  "x.prepal": "Go too hard and the whole test is worthless.",
   "x.watty": "Watts",
   "x.min": "5 W less",
   "x.vic": "5 W more",

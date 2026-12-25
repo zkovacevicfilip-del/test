@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "rolig",
   "x.lehke": "Rolig tempo",
   "x.mluvit": "Du må hele tiden kunne prate rolig i hele setninger.",
+  "x.prepal": "Kjører du for hardt, er hele målingen verdiløs.",
   "x.watty": "Watt",
   "x.min": "5 W mindre",
   "x.vic": "5 W mer",

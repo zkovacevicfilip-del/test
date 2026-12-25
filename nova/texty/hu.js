@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "könnyen",
   "x.lehke": "Könnyű tempó",
   "x.mluvit": "Végig nyugodtan, egész mondatokban kell tudnod beszélni.",
+  "x.prepal": "Ha túl erősen hajtasz, az egész mérés értelmét veszti.",
   "x.watty": "Watt",
   "x.min": "5 W-tal kevesebb",
   "x.vic": "5 W-tal több",

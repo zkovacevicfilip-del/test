@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "lugnt",
   "x.lehke": "Lugnt tempo",
   "x.mluvit": "Du ska kunna prata avslappnat i hela meningar hela tiden.",
+  "x.prepal": "Kör du för hårt blir hela mätningen värdelös.",
   "x.watty": "Watt",
   "x.min": "5 W mindre",
   "x.vic": "5 W mer",

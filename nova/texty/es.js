@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "suave",
   "x.lehke": "Ritmo suave",
   "x.mluvit": "Tienes que poder hablar con frases enteras todo el rato.",
+  "x.prepal": "Si te pasas de ritmo, toda la medición pierde el sentido.",
   "x.watty": "Vatios",
   "x.min": "5 W menos",
   "x.vic": "5 W más",

@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "lekko",
   "x.lehke": "Lekkie tempo",
   "x.mluvit": "Przez cały czas musisz spokojnie mówić pełnymi zdaniami.",
+  "x.prepal": "Jeśli pojedziesz za mocno, cały pomiar straci sens.",
   "x.watty": "Waty",
   "x.min": "O 5 W mniej",
   "x.vic": "O 5 W więcej",

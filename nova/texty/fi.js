@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "kevyesti",
   "x.lehke": "Kevyt vauhti",
   "x.mluvit": "Sinun pitää pystyä puhumaan rauhassa kokonaisia lauseita koko ajan.",
+  "x.prepal": "Jos ajat liian kovaa, koko mittaus on turha.",
   "x.watty": "Watit",
   "x.min": "5 W vähemmän",
   "x.vic": "5 W enemmän",

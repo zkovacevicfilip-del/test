@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "locker",
   "x.lehke": "Lockeres Tempo",
   "x.mluvit": "Du musst die ganze Zeit entspannt in ganzen Sätzen reden können.",
+  "x.prepal": "Fährst du zu hart, ist die ganze Messung wertlos.",
   "x.watty": "Watt",
   "x.min": "5 W weniger",
   "x.vic": "5 W mehr",

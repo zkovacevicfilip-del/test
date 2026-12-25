@@ -378,6 +378,7 @@ window.wattifTexty = {
   "x.lehce": "ľahko",
   "x.lehke": "Ľahké tempo",
   "x.mluvit": "Celý čas musíš v pokoji rozprávať celými vetami.",
+  "x.prepal": "Keď to prepáliš, celé meranie stráca zmysel.",
   "x.watty": "Watty",
   "x.min": "O 5 W menej",
   "x.vic": "O 5 W viac",

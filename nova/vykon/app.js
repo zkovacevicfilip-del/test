@@ -65,6 +65,8 @@
   const popis = (text) => `<p class="popis">${text}</p>`;
   const konec = () => `<button type="button" class="tiche" data-akce="konec">${t('x.konec')}</button>`;
   const KLIC = '<svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 6.5a4.8 4.8 0 0 1-6.6 5.4L7 18.800a2 2 0 0 1-2.800-2.800l6.900-6.900A4.800 4.800 0 0 1 16.500 2.500L13.800 5.200l.7 3.300 3.300.7z"/></svg>';
+  // Pokyn autora 25. 12. 2026: důrazně, kdo to přepálí, měří zbytečně. Před startem i po celou jízdu.
+  const prepal = () => `<p class="varovani"><svg class="ikona" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 22 20.5H2z"/><path d="M12 10v5M12 17.8v.01"/></svg>${t('x.prepal')}</p>`;
   /** Profil testu: výška = watty proti závodu (u výsledku už na závodu nezáleží), obsah(poz) = text v intervalu. */
   const profil = (obsahUseku) => {
     const zavod = vysledek ? NaN : P.zadane('pwr');
@@ -83,6 +85,7 @@
 
     priprava: () => `<h1 class="nadpis" tabindex="-1">${t('m.vykon')}</h1>
       ${profil((poz) => `${poz}<small>${t('x.lehce')}</small>`)}
+      ${prepal()}
       <p class="lehce"><strong>${t('x.lehke')}</strong> ${t('x.mluvit')}</p>
       ${nastavWatty()}
       <div class="na-kole" role="group" aria-label="${t('x.naKole')}"><span>${t('x.naKole')}</span>${[1, 2].map((p) => `<button type="button" class="cip" data-prvni="${p}" aria-pressed="${nastaveni.prvni === p}">${t('e.pozice', { n: p })}</button>`).join('')}</div>
@@ -91,6 +94,7 @@
     jizda: () => `<h1 class="co" tabindex="-1">${t('e.pozice', { n: poradi()[interval()] })}</h1>
       <p class="cas cislo" role="timer" id="cas"></p>
       ${ladi() ? `<p class="kolik">${t('x.uber')}</p>${nastavWatty()}` : `<p class="kolik">${t('x.tempo', { w: watty(beh.w) })}</p>${popis(t('x.drz'))}`}
+      ${prepal()}
       ${profil((poz) => poz)}${konec()}`,
 
     zmena: () => {
