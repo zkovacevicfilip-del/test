@@ -6,7 +6,7 @@ Interní dokument správce. Nemusí se zveřejňovat, ale na vyžádání ho mus
 - **Kontakt:** aeroanalysisapp@gmail.com
 - **Pověřenec pro ochranu osobních údajů:** nejmenován (není povinný podle čl. 37 GDPR: správce není orgán veřejné moci a jeho hlavní činností není rozsáhlé zpracování zvláštních kategorií údajů ani rozsáhlé systematické monitorování)
 - **Zástupce v EU:** nevyžaduje se (správce je usazen v EU)
-- **Datum vytvoření:** 8. 11. 2026, poslední revize: 15. 12. 2026 (účet, čekací listina, Cloudflare)
+- **Datum vytvoření:** 8. 11. 2026, poslední revize: 25. 12. 2026 (účet: čas a verze souhlasu, smazání v aplikaci)
 
 Proč záznam vedu, i když nemám zaměstnance: výjimka pro organizace do 250 zaměstnanců (čl. 30 odst. 5) neplatí, protože zpracování není příležitostné a zahrnuje údaje, které se mohou týkat zdraví (čl. 9).
 
@@ -48,7 +48,7 @@ Proč záznam vedu, i když nemám zaměstnance: výjimka pro organizace do 250 
 | **Účel** | Vytvoření a vedení účtu, přihlášení (e-mail a heslo, nebo Google), zabezpečení a ochrana proti hromadnému zakládání účtů. |
 | **Právní základ** | Plnění smlouvy podle Podmínek použití 2.0 (čl. 6 odst. 1 písm. b) GDPR); ochrana proti zneužití oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR). |
 | **Kategorie subjektů údajů** | Uživatelé, kteří si vytvoří účet. |
-| **Kategorie osobních údajů** | E-mail, otisk hesla, časy registrace, potvrzení a přihlášení, IP adresa a prohlížeč aktivního přihlášení; u Googlu jméno, e-mail, ověření e-mailu, odkaz na profilový obrázek a ID účtu Google; pseudonymizovaný otisk IP adresy (SHA-256) na 24 hodin. |
+| **Kategorie osobních údajů** | E-mail, otisk hesla, časy registrace, potvrzení a přihlášení, čas a verze souhlasu s Podmínkami, IP adresa a prohlížeč aktivního přihlášení; u Googlu jméno, e-mail, ověření e-mailu, odkaz na profilový obrázek a ID účtu Google; pseudonymizovaný otisk IP adresy (SHA-256) na 24 hodin. |
 | **Příjemci / zpracovatelé** | Supabase Pte. Ltd. (účty, projekt v Irsku), Plus Five Five, Inc. (Resend, e-maily s kódem a upozornění), Cloudflare, Inc. (Turnstile; pro vylepšování rozpoznávání robotů samostatný správce). |
 | **Předávání do třetích zemí** | Supabase: standardní smluvní doložky (2021/914). Resend a Cloudflare (USA): EU-US Data Privacy Framework (2023/1795), případně standardní smluvní doložky. |
 | **Lhůta pro výmaz** | Po dobu trvání účtu, po zrušení nejpozději do 1 měsíce; otisk IP adresy 24 hodin. |

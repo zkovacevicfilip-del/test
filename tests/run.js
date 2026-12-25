@@ -159,24 +159,24 @@ async function runWidth(browser, base, width) {
     const name = await page.evaluate(async () => {
       const m = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
       const wm = document.querySelector("#appVer .wm i");
-      return { title: document.title, short: m.short_name, full: m.name, foot: document.getElementById("appVer").innerText,
+      return { main: !!document.querySelector("main #s-mode"), title: document.title, short: m.short_name, full: m.name, foot: document.getElementById("appVer").innerText,
         purple: wm ? getComputedStyle(wm).color : "", old: /Aero pozice|wattIF/.test(document.body.innerText + document.title + JSON.stringify(m)),
         // soubory ke stažení (záloha, moje data) už nesou nový název
         oldFile: /"wattif-/.test((await (await fetch("history.js")).text()) + (await (await fetch("mydata.js")).text())) };
     });
-    ok(T + "aplikace se všude jmenuje wattCOUNTS (titulek, plocha, patička s fialovým COUNTS), starý název nikde",
-      /^wattCOUNTS/.test(name.title) && name.short === "wattCOUNTS" && name.full === "wattCOUNTS" && /^wattCOUNTS · verze/.test(name.foot) && name.purple === "rgb(139, 61, 255)" && !name.old && !name.oldFile, JSON.stringify(name));
+    ok(T + "aplikace se všude jmenuje wattCOUNTS (titulek, plocha, patička s fialovým COUNTS čitelným i v drobném textu), starý název nikde, obsah v <main>",
+      /^wattCOUNTS/.test(name.title) && name.short === "wattCOUNTS" && name.full === "wattCOUNTS" && /^wattCOUNTS · verze/.test(name.foot) && name.purple === "rgb(166, 111, 245)" && name.main && !name.old && !name.oldFile, JSON.stringify(name));
     const legal = await page.evaluate(async () => {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const out = {};
-      // Podmínky 2.0, Zásady 3.0 i Licence nesou nový název wattCOUNTS (15. 12. 2026)
-      for (const [u, ver, nazev] of [["podminky.html", "verze 2.1", "wattCOUNTS"], ["soukromi.html", "verze 3.0", "wattCOUNTS"], ["licence.html", "stav k", "wattCOUNTS"]]) {
+      // Podmínky 2.0, Zásady 3.1 i Licence nesou nový název wattCOUNTS (15. 12. 2026)
+      for (const [u, ver, nazev] of [["podminky.html", "verze 2.1", "wattCOUNTS"], ["soukromi.html", "verze 3.1", "wattCOUNTS"], ["licence.html", "stav k", "wattCOUNTS"]]) {
         const d = await get(u), head = d.querySelector("#doc .muted"), t = d.body.textContent;
         out[u] = !!head && head.textContent.includes("Aplikace " + nazev + " · " + ver) && !!head.querySelector(".wm i") && d.title.endsWith("– " + nazev) && !/Aplikace Aero pozice|aplikace Aero pozice /.test(t);
       }
-      // Zásady 3.0 popisují účet, přihlášení Googlem, e-maily Resend, Turnstile a čekací listinu v Kitu
+      // Zásady 3.1 popisují účet (i kdy je potřeba, co ukládá a jak ho jezdec smaže sám), přihlášení Googlem, e-maily Resend, Turnstile a čekací listinu v Kitu
       const z = await get("soukromi.html"), ucet = z.getElementById("ucet"), kit = z.getElementById("cekaci-listina");
-      out.ucet = !!ucet && ["openid, email a profile", "Limited Use", "Resend", "Turnstile", "Irsku", "24 hodin"].every(k => ucet.textContent.includes(k));
+      out.ucet = !!ucet && ["openid, email a profile", "Limited Use", "Resend", "Turnstile", "Irsku", "24 hodin", "čas souhlasu s Podmínkami", "bez účtu nefunguje", "tlačítkem Smazat účet"].every(k => ucet.textContent.includes(k));
       out.cekaci = !!kit && ["Kit, Inc.", "dvojité potvrzení", "čl. 6 odst. 1 písm. a)", "2 roky"].every(k => kit.textContent.includes(k));
       out.mojeData = !!z.getElementById("moje-data");
       const pod = await get("podminky.html");
@@ -187,7 +187,7 @@ async function runWidth(browser, base, width) {
       out.placene = /samostatnou smlouvou/.test(pod.getElementById("doc").textContent) && /separate contract/.test(en.getElementById("doc").textContent);
       return out;
     });
-    ok(T + "právní stránky nesou nový název a verzi (Podmínky 2.1, Zásady 3.0 s účtem a čekací listinou)", Object.values(legal).every(Boolean), JSON.stringify(legal));
+    ok(T + "právní stránky nesou nový název a verzi (Podmínky 2.1, Zásady 3.1 s účtem a čekací listinou)", Object.values(legal).every(Boolean), JSON.stringify(legal));
     // kdo přijal podmínky 2.0 (verze tehdy datem), musí přijmout verzi 2.1
     await page.evaluate(() => localStorage.setItem("aero.terms", JSON.stringify({ v: "2026-12-15", at: "2026-12-15T10:00:00.000Z" })));
     await page.reload({ waitUntil: "load" });
@@ -223,7 +223,7 @@ async function runWidth(browser, base, width) {
       const get = async u => new DOMParser().parseFromString(await (await fetch(u, { cache: "no-store" })).text(), "text/html");
       const ids = d => [...d.querySelectorAll("#doc [id]")].map(e => e.id).join(",");
       const out = {};
-      for (const [u, cz, ver] of [["privacy.html", "soukromi.html", "version 3.0"], ["terms.html", "podminky.html", "version 2.1"]]) {
+      for (const [u, cz, ver] of [["privacy.html", "soukromi.html", "version 3.1"], ["terms.html", "podminky.html", "version 2.1"]]) {
         const d = await get(u), c = await get(cz), head = d.querySelector("#doc .muted");
         out[u] = d.documentElement.lang === "en" && d.title.endsWith("– wattCOUNTS") && !!head && head.textContent.includes("App wattCOUNTS · " + ver) &&
           ids(d) === ids(c) && !!d.querySelector('.jazyk a[href="' + cz + '?lang=cs"]') && !!c.querySelector('.jazyk a[href="' + u + '?lang=en"]');
@@ -232,7 +232,7 @@ async function runWidth(browser, base, width) {
       out.ucet = !!ucet && ["openid, email and profile", "Limited Use", "Resend", "Turnstile", "Ireland", "24 hours"].every(k => ucet.textContent.includes(k));
       return out;
     });
-    ok(T + "anglické Zásady 3.0 a Podmínky 2.1 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
+    ok(T + "anglické Zásady 3.1 a Podmínky 2.1 mají stejné oddíly jako české a odkaz na druhý jazyk", Object.values(en).every(Boolean), JSON.stringify(en));
     const kam = async (volba, u) => {
       await page.evaluate(v => { sessionStorage.setItem("bezVolby", "1"); if (v === null) localStorage.removeItem("wattif.jazyk"); else localStorage.setItem("wattif.jazyk", v); }, volba);
       await page.goto(base + "/" + u, { waitUntil: "load" });

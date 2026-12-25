@@ -313,7 +313,7 @@ function renderCalc() {
       <tr><td>Čas na ${fmt(c.dist, 1)} km při ${fmt(c.pwr, 0)} W</td><td>${hms(tP)}</td></tr>
     </table>
     <h3>Co udělá změna CdA</h3>
-    <div class="scroll"><table class="wide"><tr><td>CdA (m²)</td><td>Watty při ${fmt(c.spd, 0)} km/h</td><td>Čas na ${fmt(c.dist, 0)} km při ${fmt(c.pwr, 0)} W</td><td>Rozdíl</td></tr>${rows}</table></div>
+    <div class="scroll" tabindex="0"><table class="wide"><tr><td>CdA (m²)</td><td>Watty při ${fmt(c.spd, 0)} km/h</td><td>Čas na ${fmt(c.dist, 0)} km při ${fmt(c.pwr, 0)} W</td><td>Rozdíl</td></tr>${rows}</table></div>
     <p class="muted" style="margin-top:8px">Bez větru a na rovině. Vítr, kopce a zatáčky výsledek mění, rozdíly mezi hodnotami CdA ale zůstávají vypovídající.</p>`;
 }
 renderCalc();
@@ -486,7 +486,7 @@ function renderAreaList() {
   const ref = L[S.refIdx], c = calcParams(), same = x => x.bike === ref.bike && x.scale === ref.scale;
   const M = areaModel(L.filter(x => same(x) && x.mcda > 0)), mixed = L.some(x => !same(x));
   const refP = M ? M.pred(ref.area) : null, wRef = M ? wattsAt(c, refP.cda) : null;
-  let h = `<div class="scroll"><table class="wide"><tr><td>Varianta</td><td>Plocha m²</td><td>Rozdíl</td><td>Změřené CdA</td>${M ? `<td>Odhad CdA</td><td>W</td><td>ΔW</td>` : ""}<td></td></tr>`;
+  let h = `<div class="scroll" tabindex="0"><table class="wide"><tr><td>Varianta</td><td>Plocha m²</td><td>Rozdíl</td><td>Změřené CdA</td>${M ? `<td>Odhad CdA</td><td>W</td><td>ΔW</td>` : ""}<td></td></tr>`;
   L.forEach((x, i) => {
     const d = (x.area / ref.area - 1) * 100, ok = same(x), p = M && ok ? M.pred(x.area) : null, w = p ? wattsAt(c, p.cda) : null;
     const out = p && (x.area < M.lo - 0.05 * M.lo || x.area > M.hi + 0.05 * M.hi);
@@ -657,7 +657,7 @@ function renderPwSum() {
   rows.forEach(r => { r.wpb = r.hr ? r.p / r.hr : null; });
   const b = rows.find(r => r.k === "1") || rows[0], plati = r => !!(r.wpb && b.wpb) && !pwDuvod(r, b);
   if (!S.pwr.hotovo && rows.some(r => r !== b && plati(r))) { S.pwr.hotovo = new Date().toLocaleDateString("sv"); save(); } // den prvního platného srovnání pro Domů a Výsledky v nové aplikaci (/nova/)
-  let h = `<h2>Srovnání pozic</h2><div class="scroll"><table class="wide"><tr><td>Pozice</td><td>Čas</td><td>Ø W</td><td>Ø tep</td><td>W/tep</td><td>Rozdíl W/tep</td><td>Pohodlí</td></tr>`;
+  let h = `<h2>Srovnání pozic</h2><div class="scroll" tabindex="0"><table class="wide"><tr><td>Pozice</td><td>Čas</td><td>Ø W</td><td>Ø tep</td><td>W/tep</td><td>Rozdíl W/tep</td><td>Pohodlí</td></tr>`;
   rows.forEach(r => { const d = plati(r) ? (r.wpb / b.wpb - 1) * 100 : null; h += `<tr><td>${esc(posName(r.k))}<small>${r.n} ${cz(r.n, "interval", "intervaly", "intervalů")}${r.cad ? ", " + fmt(r.cad, 0) + " ot/min" : ""}</small></td><td>${hms(r.t)}</td><td>${fmt(r.p, 0)}</td><td>${r.hr ? fmt(r.hr, 0) : "–"}</td><td>${r.wpb ? fmt(r.wpb, 2) : "–"}</td><td${d != null && d < -3 ? " class='flag'" : ""}>${r === b ? "reference" : d != null ? sgn(d, 1) + " %" : r.wpb && b.wpb ? "neplatí" : "–"}</td><td>${r.cf != null ? fmt(r.cf, 0) + "/10" : "–"}</td></tr>`; });
   h += "</table></div>";
   const notes = [];
@@ -859,7 +859,7 @@ function renderCdRes() {
   if (R.wind && R.wind.w > 4) warns.push("Vítr " + fmt(R.wind.w, 1) + " m/s ve výšce jezdce je silný. Korekce je jen přibližná, výsledek ber s rezervou a test raději zopakuj za klidnějšího počasí.");
   if (CD.laps.filter(l => l.inc).length < 3) warns.push("Méně než 3 kola. Pro spolehlivý výsledek jeď aspoň 4 až 6 kol.");
   const b = perLab[0];
-  let h = `<h3>Výsledek</h3><div class="scroll"><table class="wide"><tr><td>Pozice</td><td>CdA</td><td>Rozptyl kol</td><td>W při ${fmt(c.spd, 0)} km/h</td><td>Rozdíl</td><td>Rozdíl je</td></tr>`;
+  let h = `<h3>Výsledek</h3><div class="scroll" tabindex="0"><table class="wide"><tr><td>Pozice</td><td>CdA</td><td>Rozptyl kol</td><td>W při ${fmt(c.spd, 0)} km/h</td><td>Rozdíl</td><td>Rozdíl je</td></tr>`;
   perLab.forEach((x, i) => { h += `<tr><td>${esc(x.lab)}<small>${x.n} ${x.n === 1 ? "kolo" : x.n < 5 ? "kola" : "kol"}</small></td><td>${fmt(x.cda, 3)} m²</td><td>${x.sd != null ? "± " + fmt(x.sd, 3) + "<small>" + fmt(x.sd / x.cda * 100, 1) + " %</small>" : "–"}</td><td>${fmt(x.w, 0)}</td><td>${i === 0 ? "reference" : sgn(x.w - b.w, 0) + " W"}</td><td${x.vd === "průkazný" ? "" : " class='flag'"}>${i === 0 ? "–" : x.vd}</td></tr>`; });
   h += `</table></div><table style="margin-top:8px"><tr><td>Valivý odpor Crr<small>${R.crrFixed == null ? "odhadnuto z dat" : "pevná hodnota"}</small></td><td>${fmt(R.crr, 4)}</td></tr><tr><td>Hustota vzduchu<small>${fmt(R.tC, 1)} °C, ${fmt(R.alt, 0)} m n. m.</small></td><td>${fmt(R.rho, 3)} kg/m³</td></tr><tr><td>Vítr<small>${R.wind ? "korekce podle zadání" : "výpočet předpokládá bezvětří"}</small></td><td>${esc(windTxt)}</td></tr><tr><td>Průměrná odchylka výšky<small>čím menší, tím lépe sedí model</small></td><td>${fmt(R.rmse, 2)} m</td></tr></table>`;
   if (perLab.length > 1) h += `<h3>Je rozdíl skutečný?</h3><p style="margin-top:4px">${verdicts.map(esc).join("<br>")}</p><p class="muted">± je 95% nejistota spočítaná z rozptylu jednotlivých kol. Rozdíl je průkazný, když je větší než nejistota. Rozptyl kol v % ukazuje opakovatelnost: pro srovnání ve větrném tunelu dosahují nejlepší testeři asi 0,5 až 1 %, zkušení jezdci 2 %, začátečníci 3 %. Pozice jezdi střídavě (A, B, A, B), ať je změna větru nezkreslí. Watty jsou přepočtené na podmínky z kalkulačky.</p>`;
