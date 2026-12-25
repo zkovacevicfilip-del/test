@@ -53,3 +53,18 @@ html.framed body { display: none !important; }
 
 /* Bez přihlášení se aplikace neukáže, otevírá se ucet/ (ucet/ucet.js) */
 html.bez-uctu body { display: none !important; }
+
+/* Delší jazyky a úzké telefony: popisky lišty a tabulky se vejdou celé */
+.polozka { padding-inline: 0; }
+@media (max-width: 400px) {
+  .lista { padding-inline: 2px; }
+  .lista-polozky { grid-template-columns: repeat(2, minmax(0, 1fr)) 80px repeat(2, minmax(0, 1fr)); }
+  .polozka { font-size: 11px; }
+  .osa-den { column-gap: 8px; }
+  .osa-telo { padding-inline-start: 16px; }
+  .zaznam::before { left: -24px; }
+  .tab { font-size: 14px; }
+  .tab th, .tab td { padding-inline-start: 5px; }
+  .tab thead th { font-size: 12px; }
+}
+.podrobnosti-telo { overflow-x: auto; }

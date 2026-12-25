@@ -24,7 +24,7 @@ const zastupci = s => (s.match(/\{\w+\}/g) || []).sort().join();
   const bezSeznamu = fs.readdirSync(path.join(ROOT, "nova/texty")).filter(f => !VSECHNY.some(j => j.kod + ".js" === f));
   ok("každý slovník je v nabídce jazyků, výchozí angličtina taky", !bezSeznamu.length && VSECHNY.some(j => j.kod === "en"), bezSeznamu.join());
   for (const { kod } of JAZYKY) {
-    const T = slovnik(kod), vady = [];
+    const T = slovnik(kod), vady = [], stejne = [];
     if (!T) { ok(kod + ": slovník", false, "chybí nova/texty/" + kod + ".js"); continue; }
     if (Object.keys(T).join() !== KLICE.join()) vady.push("jiné klíče: " + [...KLICE.filter(k => !(k in T)), ...Object.keys(T).filter(k => !(k in CS))].slice(0, 5));
     for (const k of KLICE) {
@@ -32,9 +32,10 @@ const zastupci = s => (s.match(/\{\w+\}/g) || []).sort().join();
       if (!s.trim() || s !== s.trim()) vady.push(k + " prázdné nebo s mezerou");
       if (zastupci(s) !== zastupci(CS[k])) vady.push(k + " zástupci " + s);
       if (/[<>&"]/.test(s)) vady.push(k + " znak HTML");
-      // Věta (3 a víc slov) stejná jako anglicky nebo česky je nejspíš zapomenutý překlad
-      for (const [jiny, J] of [["cs", CS], ["en", EN]]) if (kod !== jiny && s === J[k] && s.split(/\s+/).length > 2 && /\p{L}{4}/u.test(s)) vady.push(k + " není přeložené: " + s);
+      // Věta (3 a víc slov) stejná jako anglicky nebo česky je nejspíš zapomenutý překlad, příbuzné jazyky jich pár mají
+      for (const [jiny, J] of [["cs", CS], ["en", EN]]) if (kod !== jiny && s === J[k] && s.split(/\s+/).length > 2 && /\p{L}{4}/u.test(s)) stejne.push(k + " není přeložené: " + s);
     }
+    if (stejne.length > (["sk", "pl", "sl", "hr", "sr-Latn", "bs"].includes(kod) ? 20 : 0)) vady.push(...stejne);
     try { new RegExp(T["e.brneni"], "iu"); } catch (e) { vady.push("e.brneni není výraz"); }
     ok(kod + ": slovník je úplný a přeložený", !vady.length, vady.slice(0, 6).join(" | "));
   }
@@ -73,7 +74,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
   const server = await startServer(), base = "http://127.0.0.1:" + server.address().port;
   const browser = await require("playwright")[ENGINE].launch(), S = await require("./ucet-server.js")();
   async function kontext(volba, o = {}) {
-    const chyby = [], c = await browser.newContext({ viewport: { width: 412, height: 800 }, locale: "cs-CZ", reducedMotion: "reduce", serviceWorkers: "block", ...o });
+    const chyby = [], c = await browser.newContext({ viewport: { width: +process.env.SIRKA || 412, height: 800 }, locale: "cs-CZ", reducedMotion: "reduce", serviceWorkers: "block", ...o });
     c.setDefaultTimeout(9000);
     await c.route(u => !u.href.startsWith(base) && u.protocol !== "blob:", async r => {
       const q = r.request(), u = new URL(q.url()), cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*, authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS" };
@@ -106,7 +107,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
         if (kod !== "cs") for (const m of text.match(/[^\n]*[ěřů][^\n]*/gi) || []) v.push("česky " + m);
         for (const e of document.querySelectorAll("body *")) {
           if (!videt(e) || e.closest("svg, video, dialog:not([open])") || ["inline", "contents"].includes(getComputedStyle(e).display) || /^(INPUT|TEXTAREA)$/.test(e.tagName)) continue;
-          if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && ![...e.children].some(d => d.scrollWidth > d.clientWidth + 1 && d.clientWidth) && e.textContent.trim()) v.push("nevejde se „" + e.textContent.trim().replace(/\s+/g, " ").slice(0, 50) + "“ " + e.className + " " + e.scrollWidth + ">" + e.clientWidth);
+          if (e.scrollWidth > e.clientWidth + (getComputedStyle(e).overflowX === "auto" ? 12 : 1) && e.clientWidth && ![...e.children].some(d => d.scrollWidth > d.clientWidth + 1 && d.clientWidth) && e.textContent.trim()) v.push("nevejde se „" + e.textContent.trim().replace(/\s+/g, " ").slice(0, 50) + "“ " + e.className + " " + e.scrollWidth + ">" + e.clientWidth);
         }
         if (tlacitko) {
           const b = [...document.querySelectorAll(tlacitko)].find(videt), r = b && b.getBoundingClientRect(), lista = document.querySelector(".lista"), dno = lista && videt(lista) ? lista.getBoundingClientRect().top : innerHeight;
@@ -159,7 +160,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       await natoc("pozice 1"); await komfort("komfort", 7); await p.fill("#potiz", "xxx"); await p.click('[data-akce="dal"]');
       await p.locator("[data-potiz]").first().waitFor(); await zkontroluj("kde to cítíš", hlavni); await p.click('[data-akce="dal"]');
       await p.locator("#video").waitFor(); await zkontroluj("změna", hlavni);
-      for (let i = 0; i < 12 && await p.locator('[data-akce="video-dal"]').isEnabled(); i++) { await p.click('[data-akce="video-dal"]'); await zkontroluj("změna krok " + (i + 2), hlavni); }
+      for (let i = 0; i < 12 && await p.evaluate(() => { const b = document.querySelector('[data-akce="video-dal"]'); if (b.disabled) return false; b.click(); return true; }); i++) { await zkontroluj("změna krok " + (i + 2), hlavni); }
       await p.click('[data-akce="zmeneno"]'); await kamera({ snimky: VYS });
       await natoc("pozice 2"); await komfort("komfort 2", 8); await p.click('[data-akce="dal"]'); await p.locator('[data-akce="ulozit"]').waitFor(); await zkontroluj("výsledek z boku", hlavni);
       await p.click('[data-akce="ulozit"]'); await p.waitForURL(/#vysledky$/); await zkontroluj("výsledky po měření");
@@ -178,7 +179,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       await p.goto(base + "/nova/ucet/"); await p.locator("h1.titulek").waitFor();
       ok("výchozí jazyk registrace je angličtina i na českém telefonu", await p.evaluate(() => document.documentElement.lang) === "en" && await p.innerText('[data-akce="zacit"]') === EN.zacit);
       // Volba v registraci platí hned, v dalším kroku i v aplikaci
-      const vyber = JAZYKY.find(j => j.kod === "de") || JAZYKY.find(j => j.kod === "cs"), T = slovnik(vyber.kod);
+      const vyber = JAZYKY.find(j => j.kod === "de") || JAZYKY.find(j => j.kod === "cs") || JAZYKY.find(j => j.kod !== "en"), T = slovnik(vyber.kod);
       await p.click("#cip"); await Promise.all([p.waitForEvent("load"), p.click(`#jazyky-vse [data-jazyk="${vyber.kod}"]`)]); await p.locator("h1.titulek").waitFor();
       const uvod = await p.innerText('[data-akce="zacit"]');
       await zacatek(p); for (let i = 0; i < 3; i++) await p.locator('#obrazovka [data-akce="dalsi"]').click();

@@ -7,6 +7,15 @@
   const JAZYKY = [
     { kod: 'cs', nazev: 'Čeština', cesky: 'čeština' },
     { kod: 'en', nazev: 'English', cesky: 'angličtina' },
+    { kod: 'sk', nazev: 'Slovenčina', cesky: 'slovenština' },
+    { kod: 'de', nazev: 'Deutsch', cesky: 'němčina' },
+    { kod: 'pl', nazev: 'Polski', cesky: 'polština' },
+    { kod: 'fr', nazev: 'Français', cesky: 'francouzština' },
+    { kod: 'es', nazev: 'Español', cesky: 'španělština' },
+    { kod: 'it', nazev: 'Italiano', cesky: 'italština' },
+    { kod: 'pt-PT', nazev: 'Português (Portugal)', cesky: 'portugalština (Portugalsko)' },
+    { kod: 'pt-BR', nazev: 'Português (Brasil)', cesky: 'portugalština (Brazílie)' },
+    { kod: 'nl', nazev: 'Nederlands', cesky: 'nizozemština' },
   ];
 
   // Jazyk telefonu (navigator.languages) → jazyk ze seznamu: přesná značka, jinak podle základu (en-US → en)
