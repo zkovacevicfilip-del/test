@@ -249,6 +249,11 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
     const smazat = p.locator("#s-hist button", { hasText: S.Smazat }).first(); if (await smazat.count()) await smazat.click(); await cesky("po smazání");
     await p.click('#topnav [data-top="pos"]'); await cesky("režim"); await p.locator("#s-mode button").first().click(); await cesky("pozice a mobilita");
     for (const b of await p.locator("#s-work .seg button, #s-work [data-v]").all()) if (await b.isVisible()) { await b.click(); await cesky("pohled"); }
+    // Tlačítko souboru kreslí prohlížeč ve svém jazyce („Choose File“): schované, vybírá se popiskem, i z klávesnice je vidět, kde jsem
+    const soubory = await p.locator("input[type=file]").evaluateAll(e => e.filter(i => getComputedStyle(i).opacity !== "0" || !i.labels[0]?.matches(".lbtn")).map(i => i.id || i.outerHTML));
+    await p.click('#topnav [data-top="aero"]'); await p.click('#aTabs [data-a="area"]'); const vyber = p.waitForEvent("filechooser", { timeout: 3000 }).catch(() => null); await p.click("label[for=ar_file]"); const otevrel = !!await vyber;
+    await p.keyboard.press("Tab"); await p.focus("#ar_file"); const obrys = await p.locator("label[for=ar_file]").evaluate(e => getComputedStyle(e).outlineStyle);
+    ok(jmeno + "výběr souboru má text z aplikace a jde i z klávesnice", !soubory.length && otevrel && obrys === "solid", soubory.join() + " | výběr " + otevrel + " | obrys " + obrys);
     // Překlad se nesmí překládat znovu: pozorovatel stránky vidí i vlastní změny, jiný výsledek by ho zacyklil
     const dokola = await p.evaluate(async () => {
       const bez = Object.entries(window.wattifPreklad).filter(([k]) => !/\{\d/.test(k)), box = document.body.appendChild(document.createElement("div"));

@@ -227,7 +227,7 @@
     h += P.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(r => card(r, best)).join("");
     h += modelHtml(M, best);
     h += `<div class="card"><h2>Záloha</h2><p class="muted">Pozice jsou uložené jen v prohlížeči. Při smazání dat prohlížeče nebo odinstalaci by se ztratily.</p>
-      <div class="row"><button class="btn ghost" data-h="export"${P.length ? "" : " disabled"}>Stáhnout zálohu</button><label class="lbtn">Načíst zálohu<input type="file" accept=".json,application/json" data-h="import" style="display:none"></label><span class="muted" data-h="bmsg"></span></div></div>`;
+      <div class="row"><button class="btn ghost" data-h="export"${P.length ? "" : " disabled"}>Stáhnout zálohu</button><label class="lbtn">Načíst zálohu<input type="file" accept=".json,application/json" data-h="import"></label><span class="muted" data-h="bmsg"></span></div></div>`;
     root.innerHTML = h;
     // nabídka sdílení je mimo překreslovanou část, aby po odeslání zůstala hláška
     if (window.aeroShare) {

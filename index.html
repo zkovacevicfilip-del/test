@@ -93,9 +93,8 @@ input[type=number]:focus,input[type=text]:focus,select:focus,textarea:focus{bord
 select{max-width:100%;-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
 select option{background:var(--surface-2);color:var(--ink)}
 textarea{min-height:260px;font:.84rem/1.5 ui-monospace,Menlo,Consolas,monospace}
-input[type=file]{display:block;width:100%;color:var(--muted);font:inherit;font-size:.88rem;margin:2px 0 8px}
-input[type=file]::file-selector-button{font:inherit;font-size:.9rem;font-weight:600;margin-right:12px;padding:9px 16px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--ink);cursor:pointer;transition:border-color .2s,background-color .2s}
-input[type=file]::file-selector-button:hover{border-color:var(--ink);background:rgba(228,227,222,.05)}
+/* Tlačítko prohlížeče „Choose File“ mluví jazykem telefonu, ne volby v aplikaci: klepá se na popisek .lbtn */
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 input[type=checkbox],input[type=radio]{accent-color:var(--ink);width:18px;height:18px;flex:none}
 .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:.92rem;margin:12px 0 0}
 .chk input{margin-top:2px}
@@ -108,6 +107,7 @@ button.ghost{background:transparent;color:var(--ink);border-color:var(--line-2)}
 button.ghost:hover{background:rgba(228,227,222,.05);border-color:var(--ink)}
 button:disabled,button:disabled:hover{opacity:.35;cursor:default;transform:none}
 .lbtn{display:inline-block;font:inherit;font-size:.95rem;font-weight:600;padding:11px 20px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink);cursor:pointer;margin:0;transition:border-color .25s,background-color .25s}
+.lbtn:focus-within,.lbtn:has(+input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
 .lbtn:hover{border-color:var(--ink);background:rgba(228,227,222,.05)}
 .xbtn{font:inherit;font-size:.85rem;border:1px solid var(--line-2);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer;transition:border-color .2s,background-color .2s}
 .xbtn:hover{border-color:var(--ink)}
@@ -252,11 +252,11 @@ html.terms-needed body>:not(#termsGate):not(script){visibility:hidden}
     <h2 id="viewTitle"></h2>
     <p class="muted" id="tip"></p>
     <p class="muted" id="vidHint">Fotka, nebo video 5 až 15 s se 3 až 5 otáčkami kliky. Z videa se vyhodnotí celý cyklus šlapání (minimum, maximum, průměr). Video natáčej ze stativu nebo podložky, ne z ruky.</p>
-    <label for="file">Vybrat fotku nebo video z galerie</label>
+    <label class="lbtn" for="file">Vybrat fotku nebo video z galerie</label>
     <input id="file" type="file" accept="image/*,video/*">
-    <label for="cam" style="margin-top:8px">Vyfotit fotoaparátem</label>
+    <label class="lbtn" for="cam" style="margin-top:8px">Vyfotit fotoaparátem</label>
     <input id="cam" type="file" accept="image/*" capture="environment">
-    <label for="vcam" id="vcamLab" style="margin-top:8px">Natočit video fotoaparátem</label>
+    <label class="lbtn" for="vcam" id="vcamLab" style="margin-top:8px">Natočit video fotoaparátem</label>
     <input id="vcam" type="file" accept="video/*" capture="environment">
     <div id="stepBox" class="step"></div>
     <div id="mobVal" class="muted warn hidden"></div>
@@ -289,9 +289,9 @@ html.terms-needed body>:not(#termsGate):not(script){visibility:hidden}
 
 <script type="module" src="pos.js?v=2"></script>
 <p class="foot" id="appVer"><span class="wm">watt<i>COUNTS</i></span> · verze 15. 12. 2026 (logo 11, podmínky 2.1, zabezpečení 3)<br><a href="podminky.html">Podmínky použití</a> · <a href="soukromi.html">Ochrana osobních údajů</a> · <a href="licence.html">Licence</a></p>
-<script type="module" src="aero.js?v=24"></script>
+<script type="module" src="aero.js?v=25"></script>
 <script src="share.js?v=18"></script>
-<script src="history.js?v=23"></script>
+<script src="history.js?v=24"></script>
 <script src="pwa.js?v=18"></script>
 <script src="ui.js?v=15"></script>
 <script src="terms.js?v=7"></script>

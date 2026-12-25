@@ -180,8 +180,8 @@ $("s-aero").innerHTML = `
       <div id="ar_wbox" class="hidden">${field("ar_wd", "Průměr kola s pláštěm (mm)", 672)}</div>
     </div>
     <label class="chk"><input type="checkbox" id="ar_bike" checked><span>Započítat i kolo (CdA zahrnuje jezdce i kolo)</span></label>
-    <label for="ar_file" style="margin-top:10px">Vybrat fotku z galerie</label><input id="ar_file" type="file" accept="image/*">
-    <label for="ar_cam" style="margin-top:8px">Vyfotit fotoaparátem</label><input id="ar_cam" type="file" accept="image/*" capture="environment">
+    <label class="lbtn" for="ar_file" style="margin-top:10px">Vybrat fotku z galerie</label><input id="ar_file" type="file" accept="image/*">
+    <label class="lbtn" for="ar_cam" style="margin-top:8px">Vyfotit fotoaparátem</label><input id="ar_cam" type="file" accept="image/*" capture="environment">
     <div id="ar_step" class="step hidden"></div>
     <canvas id="ar_cv" class="hidden"></canvas>
     <p id="ar_status" class="muted status"></p>
@@ -210,7 +210,7 @@ $("s-aero").innerHTML = `
       <button class="tab" data-s="man">Zadat ručně</button>
     </div>
     <div id="pw_fitbox" style="margin-top:10px">
-      <label for="pw_file">Vybrat .fit soubory</label><input id="pw_file" type="file" multiple>
+      <label class="lbtn" for="pw_file">Vybrat .fit soubory</label><input id="pw_file" type="file" multiple>
       <div class="grid" style="margin-top:8px">${field("pw_min", "Nejkratší započítané kolo (s)", 120)}</div>
       <p id="pw_status" class="muted status"></p>
       <div id="pw_laps" class="scroll"></div>
@@ -231,7 +231,7 @@ $("s-aero").innerHTML = `
   <div class="card">
     <h2>CdA z jízdy (virtual elevation)</h2>
     <p class="muted">Potřebuješ wattmetr, snímač rychlosti na kole (ne rychlost z GPS) a barometrický výškoměr. Jezdi okruh 1 až 3 min bez brzdění za bezvětří, 4 až 6 kol s různým výkonem, start a cíl kola na stejném místě a na každém průjezdu zmáčkni Lap. Pozici během kola neměň. Pro srovnání pozic jeď několik kol v každé a označ je níže.</p>
-    <label for="cd_file">Vybrat .fit soubor z jízdy</label><input id="cd_file" type="file">
+    <label class="lbtn" for="cd_file">Vybrat .fit soubor z jízdy</label><input id="cd_file" type="file">
     <div class="grid" style="margin-top:8px">
       ${field("cd_m", "Celková hmotnost jezdec + kolo (kg)", 84)}
       <div><label for="cd_pm">Wattmetr</label><select id="cd_pm"><option value="0.975">Klika nebo pedály (ztráty 2,5 %)</option><option value="1">Zadní náboj (bez ztrát)</option></select></div>
