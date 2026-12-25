@@ -31,7 +31,8 @@
   /** „82 %“, anglicky „82%“, turecky „%82“; x je číslo nebo hotový text. */
   const procent = (x) => VZOR_PROCENT.replace('1', x);
   const vDen = (iso, tvar) => new Intl.DateTimeFormat(MISTNI, tvar).format(new Date(`${iso}T12:00:00`)).replace(/ /g, '\u00a0');
-  const datum = (iso, rok) => vDen(iso, { day: 'numeric', month: 'short', ...(rok && { year: 'numeric' }) });
+  // Finsky je „marrask.“ na úzký sloupec moc dlouhé, 30.11. je tam běžný zápis
+  const datum = (iso, rok) => vDen(iso, { day: 'numeric', month: kod === 'fi' ? 'numeric' : 'short', ...(rok && { year: 'numeric' }) });
   const denVTydnu = (iso) => vDen(iso, { weekday: 'short' });
 
   /** Uloží jazyk a načte stránku znovu. Výběr jazyka má vlastní krok v historii, ten se nejdřív vrátí. */

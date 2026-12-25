@@ -16,6 +16,14 @@
     { kod: 'pt-PT', nazev: 'Português (Portugal)', cesky: 'portugalština (Portugalsko)' },
     { kod: 'pt-BR', nazev: 'Português (Brasil)', cesky: 'portugalština (Brazílie)' },
     { kod: 'nl', nazev: 'Nederlands', cesky: 'nizozemština' },
+    { kod: 'da', nazev: 'Dansk', cesky: 'dánština' },
+    { kod: 'sv', nazev: 'Svenska', cesky: 'švédština' },
+    { kod: 'nb', nazev: 'Norsk bokmål', cesky: 'norština (bokmål)' },
+    { kod: 'fi', nazev: 'Suomi', cesky: 'finština' },
+    { kod: 'hu', nazev: 'Magyar', cesky: 'maďarština' },
+    { kod: 'ro', nazev: 'Română', cesky: 'rumunština' },
+    { kod: 'sl', nazev: 'Slovenščina', cesky: 'slovinština' },
+    { kod: 'hr', nazev: 'Hrvatski', cesky: 'chorvatština' },
   ];
 
   // Jazyk telefonu (navigator.languages) → jazyk ze seznamu: přesná značka, jinak podle základu (en-US → en)
