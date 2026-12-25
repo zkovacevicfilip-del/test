@@ -7,6 +7,8 @@
   const cti = (uloziste) => { try { return window[uloziste].getItem(KLIC); } catch (e) { return null; } };
   const jazyk = J.najdi(cti('sessionStorage')) || J.najdi(cti('localStorage')) || J.najdi('en');
   const { kod } = jazyk;
+  // I výchozí volba se uloží: podle ní se otevřou Podmínky a části současné aplikace (legal.js, preklad.js)
+  if (!cti('localStorage')) try { localStorage.setItem(KLIC, kod); } catch (e) { /* plné úložiště */ }
   document.documentElement.lang = kod;
   document.documentElement.dir = jazyk.smer || 'ltr';
 

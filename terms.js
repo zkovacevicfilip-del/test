@@ -12,8 +12,8 @@
   const others = [...document.body.children].filter(e => e !== gate && e.tagName !== "SCRIPT");
   others.forEach(e => { e.inert = true; e.setAttribute("aria-hidden", "true"); });
 
-  // celé znění podmínek z jediného zdroje (podminky.html)
-  fetch("podminky.html?v=4", { cache: "no-cache" })
+  // celé znění podmínek z jediného zdroje (podminky.html, v jiném jazyce než češtině terms.html)
+  fetch((document.documentElement.lang === "en" ? "terms" : "podminky") + ".html?v=4", { cache: "no-cache" })
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(t => { const main = new DOMParser().parseFromString(t, "text/html").getElementById("doc"); if (!main) throw new Error("bez obsahu"); doc.innerHTML = main.innerHTML; doc.scrollTop = 0; })
     .catch(() => { doc.innerHTML = '<p>Podmínky se nepodařilo načíst. Otevři je prosím <a href="podminky.html" target="_blank" rel="noopener">zde</a> a pak se vrať.</p>'; });

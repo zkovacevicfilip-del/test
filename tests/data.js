@@ -36,20 +36,20 @@ function validBackup(n) {
 const json = x => Buffer.from(JSON.stringify(x, null, 1), "utf8");
 const file = (name, buffer) => ({ name, mimeType: "application/json", buffer });
 
-// Soubor .fit z trenažéru (bez GPS). kola: [{ s: délka v s, w: i => watty nebo null, hr: i => tep nebo null, cad, pauza: s po kole, dira: [od, do] bez záznamu }]
+// Soubor .fit z trenažéru (bez GPS), s v: i => m/s a alt: i => m v prvním kole i s rychlostí a výškou z jízdy venku. kola: [{ s: délka v s, w: i => watty nebo null, hr: i => tep nebo null, cad, pauza: s po kole, dira: [od, do] bez záznamu }]
 const CRC = [0, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400];
 const crc = b => { let c = 0; for (const x of b) for (const n of [x & 15, x >> 4]) c = (c >> 4) ^ CRC[c & 15] ^ CRC[n]; return c; };
 const u16 = x => { const b = Buffer.alloc(2); b.writeUInt16LE(x); return b; }, u32 = x => { const b = Buffer.alloc(4); b.writeUInt32LE(x); return b; };
 function fit(kola) {
   const def = (typ, zprava, pole) => Buffer.concat([Buffer.from([0x40 | typ, 0, 0]), u16(zprava), Buffer.from([pole.length, ...pole.flat()])]);
-  const casti = [def(0, 20, [[253, 4, 0x86], [7, 2, 0x84], [3, 1, 2], [4, 1, 2]]), def(1, 19, [[253, 4, 0x86], [2, 4, 0x86], [7, 4, 0x86]])], lapy = [];
+  const venku = !!kola[0].v, casti = [def(0, 20, [[253, 4, 0x86], [7, 2, 0x84], [3, 1, 2], [4, 1, 2], ...(venku ? [[6, 2, 0x84], [2, 2, 0x84]] : [])]), def(1, 19, [[253, 4, 0x86], [2, 4, 0x86], [7, 4, 0x86]])], lapy = [];
   let t = 1e9;
   for (const k of kola) {
     const od = t;
     for (let i = 0; i < k.s; i++, t++) {
       if (k.dira && i >= k.dira[0] && i < k.dira[1]) continue;
       const w = k.w(i), h = k.hr(i);
-      casti.push(Buffer.concat([Buffer.from([0]), u32(t), u16(w == null ? 0xffff : Math.round(w)), Buffer.from([h == null ? 0xff : Math.round(h), k.cad || 90])]));
+      casti.push(Buffer.concat([Buffer.from([0]), u32(t), u16(w == null ? 0xffff : Math.round(w)), Buffer.from([h == null ? 0xff : Math.round(h), k.cad || 90]), ...(venku ? [u16(Math.round(k.v(i) * 1000)), u16(Math.round((k.alt(i) + 500) * 5))] : [])]));
     }
     lapy.push(Buffer.concat([Buffer.from([1]), u32(t), u32(od), u32((t - od) * 1000)])); t += k.pauza || 0;
   }

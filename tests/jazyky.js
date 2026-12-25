@@ -7,7 +7,7 @@
 "use strict";
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), ENGINE = process.env.ENGINE || "chromium", SUPABASE = "https://shwcmsuxdhgcelainmnt.supabase.co";
-const { jezdec, nahradni } = require("./jezdec.js");
+const { jezdec, nahradni } = require("./jezdec.js"), { fit } = require("./data.js");
 let passed = 0, failed = 0;
 function ok(label, cond, detail) { if (cond) { passed++; console.log("✓ " + label); } else { failed++; console.log("✗ " + label + (detail ? " → " + detail : "")); } }
 
@@ -68,6 +68,10 @@ const POZICE = [
   poz("A", "2026-11-28", [14, 98.1, 87.6, 89.1, 147.1], { mobility: { m1: 64, m2: 172 }, area: { m2: 0.368 }, cda: { value: 0.252, sd: 0.0024, laps: 6, source: "jízda", date: "2026-12-01" } }),
   poz("B", "2026-11-30", [13.7, 95.6, 85.1, 88.8, 147.2], { area: { m2: 0.352 }, cda: { value: 0.2412, sd: 0.0021, laps: 5, source: "jízda", date: "2026-12-01" } }),
 ];
+// Text s písmeny z češtiny, nebo se slovem z českých textů, které v anglických není („fotky“); názvy z ukázky se nepočítají
+const ceskySlovnik = () => { const w = {}; new Function("window", fs.readFileSync(path.join(ROOT, "preklad-en.js"), "utf8"))(w); return w.wattifPreklad; };
+const slova = a => new Set(a.join(" ").toLowerCase().match(/\p{L}+/gu)), ANGLICKA = slova(Object.values(ceskySlovnik()));
+const CESKA = [...slova(Object.keys(ceskySlovnik()))].filter(s => s.length > 2 && !ANGLICKA.has(s));
 const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = jezdec({ sedlo: 722, sum: 2, y0: 560, px: 0.42 }).snimky;
 
 (async () => {
@@ -179,7 +183,7 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       await p.goto(base + "/nova/ucet/"); await p.locator("h1.titulek").waitFor();
       ok("výchozí jazyk registrace je angličtina i na českém telefonu", await p.evaluate(() => document.documentElement.lang) === "en" && await p.innerText('[data-akce="zacit"]') === EN.zacit);
       // Volba v registraci platí hned, v dalším kroku i v aplikaci
-      const vyber = JAZYKY.find(j => j.kod === "de") || JAZYKY.find(j => j.kod === "cs") || JAZYKY.find(j => j.kod !== "en"), T = slovnik(vyber.kod);
+      const vyber = JAZYKY.find(j => j.kod === "de") || JAZYKY.find(j => j.kod !== "en") || VSECHNY.find(j => j.kod === "de"), T = slovnik(vyber.kod);
       await p.click("#cip"); await Promise.all([p.waitForEvent("load"), p.click(`#jazyky-vse [data-jazyk="${vyber.kod}"]`)]); await p.locator("h1.titulek").waitFor();
       const uvod = await p.innerText('[data-akce="zacit"]');
       await zacatek(p); for (let i = 0; i < 3; i++) await p.locator('#obrazovka [data-akce="dalsi"]').click();
@@ -203,7 +207,63 @@ const NIZKO = jezdec({ sedlo: 700, sum: 2, y0: 560, px: 0.42 }).snimky, VYS = je
       await c.close();
     }
   }
-  const t0 = Date.now(), fronta = [...JAZYKY.map(j => () => pruchod(j)), volba];
+  // Části současné aplikace, které nová otevírá: v jiném jazyce než češtině a slovenštině anglicky (preklad.js, preklad-en.js)
+  async function soucasna() {
+    const { c, p, chyby } = await kontext("de"), vady = new Set();
+    p.on("dialog", d => { if (/[ěščřžý]/i.test(d.message())) vady.add("otázka: " + d.message()); d.accept(); });
+    const cesky = async kde => { await p.waitForTimeout(60); for (const v of await p.evaluate(ceska => {
+      const s = new Set(ceska), v = [], zkus = t => { t = t.replace(/\s+/g, " ").replace(/Var \d|Aero pozice|Kovačević/g, "").trim(); if (/[ěščřžýůťďň]/i.test(t) || (t.toLowerCase().match(/\p{L}+/gu) || []).some(x => s.has(x))) v.push(t); };
+      const jdi = n => { if (n.id === "tgDoc" && n.querySelector("h2")) return; if (n.nodeType === 3) { if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) zkus(n.data); } else if (n.nodeType === 1) { for (const a of ["placeholder", "title", "aria-label", "alt"]) if (n.hasAttribute(a)) zkus(n.getAttribute(a)); if (n.nodeName === "TEXTAREA") n.value.split("\n").forEach(zkus); n.childNodes.forEach(jdi); } };
+      jdi(document.body); if (document.documentElement.scrollWidth > innerWidth) v.push("přetéká " + document.documentElement.scrollWidth); return v;
+    }, CESKA)) vady.add(kde + ": " + v.slice(0, 200)); };
+    const interval = (pos, w, hr) => ({ pos, min: 8, p: w, hr, cad: 90 });
+    await p.goto(base + "/pwa.js");
+    await p.evaluate(() => localStorage.clear());
+    await p.goto(base + "/#aero-pow"); await p.locator("#tgDoc h2").first().waitFor();
+    ok("současná aplikace: Podmínky při prvním otevření jsou anglicky", /Terms of Use/.test(await p.innerText("#tgDoc")) && await p.innerText("#tgGo") === "Continue to the app"); await cesky("podmínky");
+    await p.check("#tgOk"); await p.click("#tgGo"); await cesky("prázdný test výkonu");
+    const nabidka = await p.locator("#topnav").innerText();
+    await p.evaluate(([P, A]) => { const e = [...P, { ...P[0], id: "C", rid: "C", name: "C", date: "2026-12-03T09:00:00.000Z", cda: { ...P[0].cda, value: 0.262 }, area: { m2: 0.381 } }, { ...P[1], id: "D", rid: "D", name: "D", cda: { value: 0.231, source: "ručně" }, area: { m2: 0.34 } }, { id: "E", rid: "E", name: "E", date: "2026-12-05T09:00:00.000Z", views: [], mobility: { m1: 60 }, area: { m2: 0.36 } }, { id: "F", rid: "F", name: "F", date: "2026-12-05T09:00:00.000Z", views: [] }];
+      localStorage.setItem("aero.pos.v1", JSON.stringify(e)); localStorage.setItem("aero.v1", JSON.stringify(A)); },
+      [POZICE, { areas: [{ name: "Var 1", area: 0.35, bike: true, scale: "a4", cda: 0.24 }, { name: "Var 2", area: 0.38, bike: true, scale: "a4", cda: 0.26 }, { name: "Var 3", area: 0.33, bike: false, scale: "wheel" }], refIdx: 0, pwr: { src: "man", comfort: { 1: 8, 2: 5 }, man: [interval("1", 250, 150), interval("2", 251, 157), interval("2", 249, 158), interval("1", 250, 151)] } }]);
+    await p.reload(); await cesky("test výkonu");
+    ok("současná aplikace: test výkonu má verdikt anglicky", /watts per heartbeat/.test(await p.innerText("#s-aero")), (await p.innerText("#s-aero")).slice(0, 300));
+    for (const z of ["calc", "area", "pow", "cda"]) { await p.click(`#aTabs [data-a="${z}"]`); await cesky("aero " + z); }
+    for (const m of await p.locator('[data-a="pow"], #pw_src button').all()) if (await m.isVisible()) { await m.click(); await cesky("výkon"); }
+    // CdA z jízdy: okruh 1,2 km s kopcem 2 m, dvě pozice (CdA 0,24 a 0,28) střídavě, šum výkonu ze sinusů
+    await p.click('#aTabs [data-a="cda"]');
+    const okruh = (v, cda) => { const s = i => v * i / 1200 * 2 * Math.PI; return { s: Math.round(1200 / v), v: () => v, alt: i => 200 + Math.sin(s(i)), hr: () => 150, w: i => (0.6 * cda * v ** 3 + 0.004 * 84 * 9.81 * v + 84 * 9.81 * v * Math.cos(s(i)) * 2 * Math.PI / 1200) / 0.975 + 6 * Math.sin(i * 1.7 + v) }; };
+    await p.setInputFiles("#cd_file", fit([okruh(9, 0.24), okruh(10, 0.28), okruh(12, 0.24), okruh(11, 0.28), okruh(10, 0.24), okruh(9, 0.28), okruh(11, 0.24), okruh(12, 0.28)])); await p.locator("#cd_run").waitFor(); await cesky("nahraná jízda");
+    await p.click("#cd_run"); await cesky("chybí teplota");
+    await p.fill("#cd_temp", "20"); await p.fill("#cd_alt", "200"); for (const [i, l] of [...await p.locator("[data-cl]").all()].entries()) await l.fill(i % 2 ? "B" : "A");
+    await p.click("#cd_run"); await p.locator("#cd_out").waitFor(); await cesky("CdA z jízdy");
+    ok("současná aplikace: výsledek CdA z jízdy je anglicky a sedí", /B vs A: \+0\.0[34]/.test((await p.innerText("#cd_res")).replace(/Position /g, "")), await p.innerText("#cd_res"));
+    for (const [sel, akce] of [["#cd_crrm", "fix"], ["#cd_wdir", "90"]]) await p.selectOption(sel, akce); await p.click("#cd_run"); await cesky("vítr"); await p.locator("[data-ci]").first().uncheck(); for (const b of await p.locator("#cd_res button").all()) if (await b.isVisible() && await b.isEnabled()) { await b.click(); await cesky("tlačítko CdA"); }
+    await p.goto(base + "/#hist"); await p.reload(); await cesky("moje pozice");
+    for (const d of await p.locator("#s-hist details, #s-hist summary").all()) await d.evaluate(e => { (e.closest("details") || e).open = true; });
+    const srovnat = p.locator("#s-hist [data-cmp], #s-hist input[type=checkbox]"); for (let i = 0; i < 2 && i < await srovnat.count(); i++) await srovnat.nth(i).check(); await cesky("srovnání pozic");
+    const smazat = p.locator("#s-hist button", { hasText: "Delete" }).first(); if (await smazat.count()) await smazat.click(); await cesky("po smazání");
+    await p.click('#topnav [data-top="pos"]'); await cesky("režim"); await p.locator("#s-mode button").first().click(); await cesky("pozice a mobilita");
+    for (const b of await p.locator("#s-work .seg button, #s-work [data-v]").all()) if (await b.isVisible()) { await b.click(); await cesky("pohled"); }
+    // Překlad se nesmí překládat znovu: pozorovatel stránky vidí i vlastní změny, jiný výsledek by ho zacyklil
+    const dokola = await p.evaluate(async () => {
+      const bez = Object.entries(window.wattifPreklad).filter(([k]) => !/\{\d/.test(k)), box = document.body.appendChild(document.createElement("div"));
+      const vloz = t => { const e = box.appendChild(document.createElement("p")); e.textContent = t; return e; }, cz = bez.map(([k]) => vloz(k)), en = Object.values(window.wattifPreklad).map(v => vloz(v.replace(/\{\d+\}/g, "7")));
+      const cekane = en.map(e => e.textContent); await new Promise(r => setTimeout(r, 300));
+      const v = [...bez.filter(([, a], i) => cz[i].textContent !== a).map(([k], i) => "cs " + k), ...cekane.filter((t, i) => en[i].textContent !== t).map((t, i) => "en " + t)]; box.remove(); return v;
+    });
+    ok("současná aplikace: každý text ze slovníku se přeloží právě jednou", !dokola.length, dokola.slice(0, 12).join("\n    "));
+    ok("současná aplikace: test výkonu, CdA z jízdy, čelní plocha, Moje pozice a mobilita bez češtiny", nabidka.includes("Aero") && !vady.size && !chyby.length, [...vady, ...chyby].slice(0, 25).join("\n    "));
+    await c.close();
+    const { c: c2, p: p2 } = await kontext("cs"); await p2.goto(base + "/#hist"); await p2.locator("#tgDoc h2").first().waitFor();
+    ok("současná aplikace: česky zůstává beze změny", await p2.innerText("#tgGo") === "Pokračovat do aplikace" && await p2.evaluate(() => document.documentElement.lang === "cs" && !window.wattifPreklad));
+    await c2.close();
+    // Slovník proti kódu: změněný český text by se bez úpravy slovníku ukázal česky
+    const zdroj = ["index.html", "aero.js", "pos.js", "history.js", "share.js", "terms.js", "pwa.js"].map(f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")).join(" ").replace(/\s+/g, " ");
+    const stare = Object.keys(ceskySlovnik()).filter(k => k.split(/\{\d+\}/).some(cast => !zdroj.includes(cast.trim())));
+    ok("slovník současné aplikace odpovídá textům v kódu", !stare.length, stare.slice(0, 8).join("\n    "));
+  }
+  const t0 = Date.now(), fronta = [...JAZYKY.map(j => () => pruchod(j)), soucasna, volba];
   await Promise.all(Array.from({ length: +process.env.NARAZ || 6 }, async () => { while (fronta.length) await fronta.shift()().catch(e => ok("průchod", false, String(e.message || e).split("\n")[0])); }));
   await browser.close(); server.close();
   console.log("\nÚspěšných: " + passed + ", neúspěšných: " + failed + ", jazyků " + JAZYKY.length + ", doba " + Math.round((Date.now() - t0) / 1000) + " s");

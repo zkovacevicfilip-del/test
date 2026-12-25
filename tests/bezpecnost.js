@@ -299,7 +299,7 @@ async function testBrowser() {
     // ID zařízení: stažení vlastních dat ho pošle v těle požadavku, nikdy v adrese
     const id = crypto.randomUUID(), seen = [];
     const p2 = await ctx.newPage();
-    await p2.addInitScript(i => { localStorage.setItem("aero.device", i); localStorage.setItem("aero.share.consent", JSON.stringify({ v: "2026-11-08", at: new Date().toISOString() })); }, id);
+    await p2.addInitScript(i => { localStorage.setItem("wattif.jazyk", "cs"); localStorage.setItem("aero.device", i); localStorage.setItem("aero.share.consent", JSON.stringify({ v: "2026-11-08", at: new Date().toISOString() })); }, id);
     await p2.route("https://*.supabase.co/**", r => { seen.push({ url: r.request().url(), method: r.request().method(), body: r.request().postData() || "" }); r.fulfill({ contentType: "application/json", body: "[]" }); });
     await p2.goto(base + "soukromi.html");
     await p2.locator("#md-get").click();
